@@ -72,6 +72,13 @@ func _ready() -> void:
 		_clock_anchor_msec = Time.get_ticks_msec()
 	set_process(true)
 
+func _exit_tree() -> void:
+	# Release the stream/playback before teardown so quitting while the music
+	# plays does not report leaked audio instances.
+	stop()
+	if use_generated_track:
+		stream = null
+
 func _process(_delta: float) -> void:
 	# Beat *timing* comes from the audio position, not this delta. The frame is
 	# only used as a moment to check whether a new beat has been crossed.

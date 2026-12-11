@@ -28,17 +28,20 @@ signal-rider/
 │   ├── Signal_Rider_Core_Mechanics_Implementation_Plan.txt
 │   └── IMPLEMENTATION_NOTES.md    # this file
 ├── src/
-│   ├── main.tscn                  # Main scene: lighting, track, bike, GameManager
+│   ├── main.tscn                  # Main scene: lighting, track, bike, GameManager, conductor
 │   ├── core/
 │   │   ├── game_manager.gd        # game-state owner (placeholder)
-│   │   └── chase_camera.gd        # third-person chase camera
+│   │   ├── chase_camera.gd        # third-person chase camera
+│   │   ├── music_conductor.gd     # music playback + audio-clock beat timing
+│   │   └── rhythm_judge.gd        # pedal press → beat comparison (Phase 3 foundation)
 │   └── player/
 │       ├── bike.tscn              # Bike scene (model + collision + pedal + camera)
 │       ├── bike.gd                # bicycle movement/steering + momentum
 │       └── pedal_input.gd         # pedal tap/hold input, decoupled from movement
 └── tools/
     ├── phase1_test.gd             # movement/steering test (run manually)
-    └── phase2_test.gd             # pedal/momentum test (run manually)
+    ├── phase2_test.gd             # pedal/momentum test (run manually)
+    └── phase3_test.gd             # music timing/buffer/calibration test (run manually)
 ```
 
 ### Scene tree (`src/main.tscn`)
@@ -51,7 +54,10 @@ Main (Node3D)
 │   ├── TrackMesh (MeshInstance3D)   # 100×100 ground plane
 │   └── TrackCollision (CollisionShape3D)
 ├── Bike (instance of src/player/bike.tscn)  # at y = 0.52
-└── GameManager (Node)
+├── GameManager (Node)
+├── MusicConductor (AudioStreamPlayer)  # generated placeholder loop + beat clock
+├── RhythmJudge (Node)                  # connects PedalInput to the beat clock
+└── Obstacles (Node3D)                  # user-authored CSG obstacle boxes
 ```
 
 ### Bike scene tree (`src/player/bike.tscn`)
@@ -103,6 +109,20 @@ Bike (CharacterBody3D, group "bike")
 | Uphill/downhill modifiers can be applied | ✅ | `set_grade(-1…+1)` |
 | Pedal input exposed independently | ✅ | `PedalInput` node, signals + getters |
 | Feels responsive without music | ✅ | Real-time loop verified |
+
+---
+
+## 2c. Phase 3 Status — Exit Criteria
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Music plays reliably | ✅ | Loop starts automatically, survives loop wraps |
+| Beat timing derived from audio DSP time | ✅ | `get_playback_position()` + `get_time_since_last_mix()` |
+| Beat timing does not drift with frame rate | ✅ | Beat *position* is audio-derived; signals only frame-quantised |
+| Pedal timestamps comparable with beat times | ✅ | `RhythmJudge` samples the clock on `pedal_pressed` |
+| 100 ms input buffer supported | ✅ | `input_buffer_ms` (configurable) |
+| Calibration offset configurable within ±200 ms | ✅ | `calibration_offset_ms`, clamped |
+| Timing stable on target hardware | ✅ | Verified on this machine over multiple loops |
 
 ---
 
@@ -242,6 +262,85 @@ Will grow into run structure, segments, scoring and win/lose flow (Phases 6–9)
   shadows enabled.
 - `Track`: `PlaneMesh` 100×100 with a muted green material and a matching
   `BoxShape3D` collision.
+
+### 3.7 Music conductor — `src/core/music_conductor.gd`
+
+`class_name MusicConductor extends AudioStreamPlayer`, added to `main.tscn` as
+`MusicConductor`. It owns music playback **and** turns the audio clock into beat
+timing. It does not move the bike.
+
+**Exported tuning values** (Inspector):
+
+| Export | Default | Meaning |
+---|---|---|
+| `bpm` | `80.0` | Tempo (GDD: Village 80, Tea Fields 100, Summit 120) |
+| `beats_per_bar` | `4` | Bar length for accents/`bar` signal |
+| `calibration_offset_ms` | `0.0` | Audio/visual calibration, clamped to ±200 ms |
+| `input_buffer_ms` | `100.0` | Timing window for a press to count as on-beat |
+| `generated_volume_db` | `-8.0` | Volume of the placeholder track |
+| `use_generated_track` | `true` | Build the placeholder loop at runtime |
+| `generated_beats` | `8` | Beats per placeholder loop |
+| `auto_start` | `true` | Start music when the scene loads |
+
+**Audio clock (DSP time, never frame delta):**
+
+```gdscript
+var pos := get_playback_position()
+pos += AudioServer.get_time_since_last_mix()
+pos -= AudioServer.get_output_latency()
+```
+
+`get_song_position()` returns a position within one loop. A startup guard clamps
+the first ~1.5 s against elapsed time because a freshly started stream can report
+the loop end before the audio thread has mixed; this is a sanity bound only.
+`get_absolute_song_position()` adds whole-loop offsets so **beat indices stay
+continuous across loop repeats** (beat 8 at 6.0 s, beat 9 at 6.75 s, …).
+
+**API / signals:**
+
+| Member | Type | Purpose |
+|---|---|---|
+| `beat(beat_index)` | signal | Fired once per crossed beat |
+| `bar(bar_index)` | signal | Fired at each bar boundary |
+| `tap_evaluated(result)` | signal | Fired when a tap is evaluated |
+| `get_song_position() -> float` | method | Wrapped audio position (seconds) |
+| `get_absolute_song_position() -> float` | method | Monotonic position across loops |
+| `get_beat_position(pos = -1) -> float` | method | Fractional beat at a time/now |
+| `get_beat_time(beat) -> float` | method | Seconds at which beat `beat` occurs |
+| `time_until_next_beat() -> float` | method | Seconds to the next beat |
+| `evaluate_position(pos) -> Dictionary` | method | `hit`, `beat`, `offset_ms`, `abs_offset_ms`, `window_ms` |
+| `register_tap() -> Dictionary` | method | Evaluate a press *now* (samples the clock) |
+| `set_bpm(value)` | method | Change tempo, rebuild loop, restart |
+| `cut_for(seconds)` | method | Duck music (e.g. crash) via `stream_paused` |
+| `set_calibration_offset_ms(value)` | method | Set + clamp calibration |
+| `set_input_buffer_ms(value)` | method | Set + clamp timing window |
+
+**Placeholder track:** the node synthesises an `AudioStreamWAV` at runtime
+(no asset import): a decaying kick on every beat, a short high tick for timing,
+and a mbira-ish pluck on beats 1 and 3 of each bar. At 80/100/120 BPM the
+samples-per-beat is a whole number, so the loop is an exact number of beats and
+the grid never drifts across loop boundaries. Set `use_generated_track = false`
+and assign a real `AudioStream` to use final music.
+
+**Evaluation:** a positive `calibration_offset_ms` treats the press as later
+(corrects a consistently-early player). A press is a `hit` when
+`abs(offset_ms) <= input_buffer_ms`. This is deliberately kept out of `bike.gd`.
+
+### 3.8 Rhythm judge — `src/core/rhythm_judge.gd`
+
+`extends Node`, added to `main.tscn` as `RhythmJudge`, group `"rhythm_judge"`.
+It connects `PedalInput.pedal_pressed` to `MusicConductor.register_tap()`, so a
+press is compared with the beat grid at the moment it happens. It does not move
+the bike and renders nothing.
+
+`debug_print = true` currently prints each result:
+
+```
+TAP beat=12 offset=+18.3ms HIT (window 100ms)
+```
+
+This is the Phase 3 foundation; Phase 4's Beat Circle/scoring will consume the
+same `tap_evaluated` result (and may set `debug_print = false`).
 
 ---
 
@@ -385,6 +484,38 @@ more than once. It is a safety net, not a replacement for the Input Map.
 - **Resolution:** documented; the test still passes (roll < −1°, pitch = 0°).
   Change `max_lean` on the `Bike` node in `main.tscn` to tune the bank angle.
 
+### 5.14 Burst of beats at startup, then silence for the first loop
+- **Symptom:** on the first frames the conductor emitted beats 0–7 at once, then
+  emitted nothing until 6 s.
+- **Cause:** immediately after `play()`, a looping `AudioStreamWAV` can report a
+  playback position near the loop end (~5.99 s at 80 BPM). After subtracting
+  output latency this looked like the last beat, so `_beat_emitted` jumped to 7
+  and every real beat (0–7) was considered already emitted.
+- **Fix:** (1) clamp the first ~1.5 s of reported position to elapsed time since
+  playback started (a sanity bound, not the timing source); (2) track a
+  **monotonic absolute position** with a loop index so beat indices continue
+  across wraps (beat 8 at 6.0 s) instead of resetting to 0. Verified: beat 0 at
+  0 s, beats every ~0.75 s, beat 8 at 6.014 s with absolute position 6.000.
+
+### 5.15 Parse error inferring `next_beat`
+- **Symptom:** `Cannot infer the type of "next_beat" variable because the value
+  doesn't have a set type.`
+- **Cause:** `floor()` is untyped in this context, so `:= floor(...) + 1.0`
+  could not infer.
+- **Fix:** annotated it: `var next_beat: float = floor(beat_pos) + 1.0`.
+
+### 5.16 `ObjectDB instances leaked at exit` warning (audio)
+- **Symptom:** after `get_tree().quit()` (test) or `--quit-after` (smoke run),
+  Godot prints `WARNING: ObjectDB instances leaked at exit`. `--verbose` names
+  `AudioStreamWAV` and `AudioStreamPlaybackWAV`.
+- **Cause:** the audio server still holds the stream/playback reference during
+  teardown while the conductor is playing.
+- **Mitigation:** `MusicConductor._exit_tree()` calls `stop()` and (for the
+  generated track) clears `stream`; Godot's audio thread can still retain the
+  playback until its own cleanup, so the warning may remain.
+- **Impact:** none on gameplay; it is a shutdown-order warning, not a runtime
+  error. All tests still pass.
+
 ---
 
 ## 6. Verification
@@ -469,6 +600,71 @@ released@1.6s speed=1.00 held=false
 
 Confirms coast → accelerate to cruise → coast to floor with actual `delta`.
 
+### 6.1d Phase 3 test — `tools/phase3_test.gd`
+
+Run the same way (temporary autoload, headless; it quits itself):
+
+```bash
+#    [autoload]
+#    Phase3Test="res://tools/phase3_test.gd"
+/usr/bin/godot --headless --path .
+# then remove the autoload
+```
+
+The test uses synthetic positions for the beat maths, so its results do not
+depend on wall-clock or frame rate. Latest result (all pass):
+
+```
+PASS: MusicConductor exists
+PASS: Stream assigned
+PASS: Playback started
+PASS: BPM default is 80 (bpm=80.0)
+PASS: Loop length is a whole number of beats (length=6.000s expected=6.000s)
+PASS: Beat 1 occurs at 0.75s (80 BPM) (0.750s)
+PASS: On-beat press is a hit (offset=0.0ms)
+PASS: 50ms late press is a hit (offset=+50.0ms)
+PASS: 100ms late press is inside the buffer (offset=+100.0ms window=100ms)
+PASS: 200ms late press misses (offset=+200.0ms)
+PASS: 50ms early press matches beat 1 (beat=1 offset=-50.0ms)
+PASS: Calibration -50ms corrects a 50ms-late press (offset=+0.0ms)
+PASS: Calibration clamps to +200ms (200.0ms)
+PASS: Calibration clamps to -200ms (-200.0ms)
+PASS: 60ms miss with a 50ms window (offset=+60.0ms window=50ms)
+PASS: Beat signals emitted for crossed beats (count=3 last=2)
+PASS: Bar signal emitted at bar boundary (bars=1)
+PASS: set_bpm(120) rebuilds a 4s loop (length=4.000s)
+PASS: RhythmJudge present and in group
+PASS: Pedal press has a comparable timestamp and evaluation (t_ms=798 offset=+63.6ms)
+```
+
+### 6.1e Real-audio beat timing (non-headless)
+
+Temporary autoload printing each `beat` signal with the audio position:
+
+```
+BEAT 0  real_t=0.001s  pos=0.000s abs=0.000s
+BEAT 1  real_t=0.792s  pos=0.760s abs=0.760s
+BEAT 2  real_t=1.540s  pos=1.504s abs=1.504s
+BEAT 3  real_t=2.291s  pos=2.251s abs=2.251s
+BEAT 4  real_t=3.039s  pos=3.007s abs=3.007s
+BEAT 5  real_t=3.809s  pos=3.778s abs=3.778s
+BEAT 6  real_t=4.561s  pos=4.509s abs=4.509s
+BEAT 7  real_t=5.280s  pos=5.251s abs=5.251s
+BEAT 8  real_t=6.014s  pos=0.000s abs=6.000s   # loop wrap: indices continue
+BEAT 9  real_t=6.800s  pos=0.751s abs=6.751s
+BEAT 10 real_t=7.552s  pos=1.502s abs=7.502s
+```
+
+- Spacing ≈ 0.75 s (80 BPM), stable across the 6 s loop boundary.
+- Beat *position* is audio-derived; the ±20–30 ms variation in `real_t` is
+  frame polling, not clock drift. Phase 4 can use `get_beat_position()` for
+  frame-precise visual placement.
+
+### 6.1f Rendered scene check
+
+A temporary autoload captured the viewport at 960×540 with the conductor and
+judge active: sky/ground/bike render normally and no script errors are logged.
+
 ### 6.2 Input Map dump (headless)
 
 Temporary autoload that prints each action's events produced:
@@ -538,14 +734,19 @@ shipped project.
 
 ---
 
-## 8. Known Limitations & Phase 3 Hooks
+## 8. Known Limitations & Phase 4 Hooks
 
-- **Pedalling is implemented (Phase 2)** but the feel is still being tuned;
-  `cruise_speed`, `spin_up_time`, `spin_down_time`, `uphill_drain` and
-  `downhill_boost` are all Inspector-exposed.
-- **No rhythm/timing yet.** `PedalInput` exposes press/release timestamps
-  (`get_last_press_time_msec()`, `get_last_release_time_msec()`) which Phase 3
-  will compare against audio-derived beat times. No beat evaluation exists yet.
+- **Pedalling and music timing are implemented (Phases 2–3)** but the feel is
+  still being tuned; movement and timing values are all Inspector-exposed.
+- **No Beat Circle / scoring yet.** `MusicConductor` reports the nearest beat and
+  the signed millisecond offset for every press, and `RhythmJudge` prints it.
+  Phase 4 will turn those into visuals/judgement.
+- **Placeholder music.** The track is synthesised in code (kick + tick + mbira
+  pluck) so timing can be tested without assets. Replace it by assigning a real
+  `AudioStream` and setting `use_generated_track = false`.
+- **Music-direction features are not wired yet**: intensity reacting to the
+  Signal Orb, building during long-note holds, silence before long notes, and
+  the 0.5 s crash cut (`cut_for()` is available as a hook).
 - **No obstacles / jump / brake logic yet** — inputs exist and are bound, but
   gameplay behaviour for `jump` and `brake` is not active (the plan defers
   them).
@@ -559,14 +760,16 @@ shipped project.
 - **Live-editor conflict:** if the editor was open during these changes, restart
   it before saving project settings so the cleaned `[input]` map is kept.
 
-### Suggested Phase 3 entry points
-- Add a music player and derive the beat clock from **audio DSP time**
-  (`AudioStreamPlayer.get_playback_position()` + `AudioServer.get_time_since_last_mix()`),
-  not frame time.
-- Subscribe `PedalInput.pedal_pressed` / `pedal_released` and record timestamps.
-- Add a 100 ms input buffer and a ±200 ms calibration offset.
-- Compare press timestamps against expected beat times; keep judgement logic in
-  the rhythm system, not in `bike.gd`.
+### Suggested Phase 4 entry points
+- Read `MusicConductor.beat` / `get_beat_position()` to spawn and animate the
+  Beat Circle; do not add a second clock.
+- Consume `MusicConductor.tap_evaluated` (or `register_tap()` results) for
+  hit/miss scoring; keep scoring out of `bike.gd`.
+- Use `get_beat_time(beat)` / `time_until_next_beat()` for look-ahead; format
+  timing feedback from `offset_ms` (hit windows can be widened/narrowed there).
+- Keep the ±200 ms calibration exposed in the pause/settings menu and persist
+  it per player.
+
 
 ---
 
@@ -585,3 +788,7 @@ shipped project.
 | Bike barely accelerates / crawls | pedal not held (coasting) | hold P / X; tune `cruise_speed` |
 | Speed drops too fast/slow | friction tuning | adjust `spin_down_time` / `spin_up_time` |
 | `Could not find type "PedalInput"` | new `class_name` not cached | use duck typing (already done) or reimport the project |
+| Beat burst at startup / no beats for first loop | stale pre-mix audio position | guard/clamp in `get_song_position()` (already done) |
+| No music | stream not assigned / `auto_start` off | enable `use_generated_track` or assign an `AudioStream` |
+| Taps feel early/late consistently | calibration | adjust `calibration_offset_ms` (±200 ms) |
+| Taps register outside the intended window | buffer | adjust `input_buffer_ms` (default 100 ms) |

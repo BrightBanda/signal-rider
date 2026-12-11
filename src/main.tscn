@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://cnnmwceddtmld" path="res://src/core/game_manager.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://c3pm1ysaxsmrw" path="res://src/player/bike.tscn" id="2"]
-[ext_resource type="Script" path="res://src/core/music_conductor.gd" id="3"]
-[ext_resource type="Script" path="res://src/core/rhythm_judge.gd" id="4"]
+[ext_resource type="Script" uid="uid://cstl0twllto44" path="res://src/core/music_conductor.gd" id="3"]
+[ext_resource type="Script" uid="uid://bk4i8dap788ys" path="res://src/core/rhythm_judge.gd" id="4"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.298, 0.478, 0.780392, 1)
@@ -59,7 +59,9 @@ max_lean = 14.0
 script = ExtResource("1")
 
 [node name="MusicConductor" type="AudioStreamPlayer" parent="." unique_id=2009]
+volume_db = 24.0
 script = ExtResource("3")
+input_buffer_ms = 200.0
 
 [node name="RhythmJudge" type="Node" parent="." unique_id=2010]
 script = ExtResource("4")
