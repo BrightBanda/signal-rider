@@ -136,7 +136,7 @@ Bike (CharacterBody3D, group "bike")
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Beat dots spawn and move toward the target | ✅ | Edge → target over `approach_seconds` (2 s) |
+| Beat dots spawn and move toward the target | ✅ | Horizontal left/right lanes at the target's height, 2 s travel |
 | Target circle is bottom-centre | ✅ | `HUD/BeatCircle`, centred on X near the bottom |
 | Short notes can be tapped | ✅ | ±100 ms outer window, ±50 ms perfect |
 | Long notes held for the correct duration | ✅ | 1–2 beat tails; complete or early-release |
@@ -144,6 +144,7 @@ Bike (CharacterBody3D, group "bike")
 | Rest periods require no input | ✅ | No dots; stray taps are ignored |
 | ±100 ms timing window applied | ✅ | Conductor `input_buffer_ms` |
 | Early, late, perfect and missed distinguishable | ✅ | Result strings + colour-coded feedback |
+| Missed notes grey out without target feedback | ✅ | Dot fades grey and drifts past; target ring stays neutral |
 | Beat Circle stays readable during gameplay | ✅ | CanvasLayer, dark backing, high contrast |
 | Visual note timing synchronized with music | ✅ | Dot positions come from the audio beat clock |
 
@@ -419,17 +420,20 @@ obstacles. The HUD is always on top.
 - **Short note:** white dot with a dark outline and a thin ring.
 - **Long note:** larger gold head dot plus a thick gold tail; the tail represents
   the note's duration and shrinks through the target as the hold progresses.
-- **Double note:** two short dots from the same direction, 0.5 beat apart.
+- **Double note:** two short dots from the same side, 0.5 beat apart.
 - **Rest:** no dots; the target keeps a steady glow.
-- **Approach:** dots start at the screen edge on a fan of upper/side angles and
-  move linearly to the target over `approach_seconds` (2 s), driven by
-  `MusicConductor.get_beat_position()`.
+- **Approach:** notes alternate sides (even pattern indices from the left, odd
+  from the right). Dots spawn at the left/right screen edge **level with the
+  target** and travel horizontally inward over `approach_seconds` (2 s), driven
+  by `MusicConductor.get_beat_position()`. Side selection lives in
+  `_side_for_index()` if a one-sided layout is ever wanted.
 
 **Feedback:**
 - Dot reaches target: short note → white flash; long hold start → gold flash.
 - Perfect short hit: green burst/flash.
 - Early/late tap or early long release: red flash.
-- Miss: grey flash/burst.
+- Miss: the target does **not** flash. The dot itself turns grey, drifts just
+  past the circle and fades out (`miss_fade_duration`).
 - During a long hold: gold pulse ring around the target.
 
 `layout_size_override` (default `(0,0)` = viewport) exists so the headless test
@@ -657,6 +661,14 @@ more than once. It is a safety net, not a replacement for the Input Map.
 - **Fix:** set the scene override to `100.0` and made the test explicitly call
   `conductor.set_input_buffer_ms(100.0)`. The value remains Inspector-tunable.
 
+### 5.19 Notes arrived diagonally and misses flashed the target
+- **Symptom:** dots spawned from a radial fan of upper/side angles, and a missed
+  note produced a grey flash/burst on the target, which read like tap feedback.
+- **Fix:** notes now alternate left/right and travel horizontally in at the
+  target's Y (`get_edge_point(side)`), and misses no longer touch the target
+  ring. The missed dot becomes a grey ghost that drifts past the circle and
+  fades (`miss_fade_duration`, default 0.35 s).
+
 ---
 
 ## 6. Verification
@@ -819,7 +831,7 @@ Run the same way (temporary autoload, headless; it quits itself):
 
 The test drives explicit beat positions and uses a 960×540 virtual layout, so
 it is independent of wall-clock audio and the 64×64 headless viewport. Latest
-result (31/31 pass):
+result (33/33 pass):
 
 ```
 PASS: MusicConductor present
@@ -851,8 +863,10 @@ PASS: Double note spawns two dots
 PASS: Double note requires two taps
 PASS: Lead-in rest spawns no dots
 PASS: Tap during a rest is ignored
-PASS: Dot travels from the edge to the target (travel=506.3px)
-PASS: Long tail passes through the target (tail_start=361.7px tail_end=0.0px)
+PASS: Dot travels from the edge to the target (travel=468.0px)
+PASS: Long tail passes through the target (tail_start=351.0px tail_end=0.0px)
+PASS: Notes run horizontally at the target's level (left_y=460.0 right_y=460.0 target_y=460.0)
+PASS: Notes alternate from the left and right sides (left_x=12.0 right_x=948.0 target_x=480.0)
 ```
 
 ### 6.1h Real-audio chart cycle (non-headless)
@@ -877,18 +891,21 @@ NOTE short MISS beat=14.50
 Temporary autoload at 960×540, waiting on the audio clock and simulating pedal
 input:
 
-- **Approach:** two white short dots travel in from the edges toward the
-  bottom-centre target; long-note gold tail visible behind it.
-- **Perfect hit:** pressing at beat 3.98 produced `NOTE short HIT beat=4.00
-  offset=-15.9ms` and a green target flash with expanding green rings.
-- **Long note:** gold head + long tail approaching the target.
-- **Hold:** holding the long note produced `NOTE long HOLD START beat=6.00
-  offset=-0.7ms`, a gold pulse ring, and the tail shrinking through the target.
-- **Miss / early release:** `NOTE short MISS beat=5.00` and
-  `NOTE long RELEASE EARLY ...` logged as expected.
+- **Approach:** two white short dots travel **horizontally** in from the left
+  and right screen edges, level with the bottom-centre target; the long-note
+  gold head/tail is also horizontal.
+- **Miss:** the beat-4 note was deliberately not tapped. The target ring did not
+  flash; the dot turned grey and drifted just past the circle (`phase4_miss.png`).
+- **Perfect hit:** pressing just before beat 5 produced a green target flash with
+  expanding green rings (`phase4_hit.png`).
+- **Long note:** gold head + horizontal tail approaching the target from the left.
+- **Hold:** holding the long note produced a gold pulse ring and the tail
+  shrinking through the target (`phase4_hold.png`).
+- **Early release:** releasing before the tail end logged `RELEASE EARLY` and
+  flashed red (not captured).
 
-Saved frames: `/tmp/opencode/phase4_approach.png`, `phase4_hit.png`,
-`phase4_long.png`, `phase4_hold.png`.
+Saved frames: `/tmp/opencode/phase4_approach.png`, `phase4_miss.png`,
+`phase4_hit.png`, `phase4_long.png`, `phase4_hold.png`.
 
 ### 6.2 Input Map dump (headless)
 

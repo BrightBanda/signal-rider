@@ -179,6 +179,23 @@ func _ready() -> void:
 		tail_start.distance_to(target) > 20.0 and tail_end.distance_to(target) < 1.0,
 		"tail_start=%.1fpx tail_end=%.1fpx" % [tail_start.distance_to(target), tail_end.distance_to(target)])
 
+	# --- Horizontal left/right lanes (user-requested layout) ---------------
+	_reset(judge)
+	judge.schedule_at(2.5)
+	var left_note = _find_active(judge, 4.0)
+	var right_note = _find_active(judge, 5.0)
+	if left_note != null and right_note != null:
+		var left_edge: Vector2 = circle.get_note_position(left_note, float(left_note.get("spawn_beat", 0.0)))
+		var right_edge: Vector2 = circle.get_note_position(right_note, float(right_note.get("spawn_beat", 0.0)))
+		_check("Notes run horizontally at the target's level",
+			absf(left_edge.y - target.y) < 0.5 and absf(right_edge.y - target.y) < 0.5,
+			"left_y=%.1f right_y=%.1f target_y=%.1f" % [left_edge.y, right_edge.y, target.y])
+		_check("Notes alternate from the left and right sides",
+			left_edge.x < target.x and right_edge.x > target.x,
+			"left_x=%.1f right_x=%.1f target_x=%.1f" % [left_edge.x, right_edge.x, target.x])
+	else:
+		_check("Notes alternate from the left and right sides", false)
+
 	print("=== Phase 4 Test Complete ===")
 	get_tree().quit()
 

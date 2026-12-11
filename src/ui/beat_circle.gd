@@ -5,9 +5,9 @@ extends Control
 # ---------------------------------------------------------------------------
 # Draws the rhythm guide at the bottom-centre of the screen:
 #   - target circle,
-#   - beat dots travelling inward from the screen edges,
+#   - beat dots travelling horizontally in from the left/right edges,
 #   - gold long-note head + tail,
-#   - hit / early / late / miss / hold feedback flashes.
+#   - hit / early / late / hold feedback; missed dots fade grey.
 #
 # The view is driven by the RhythmJudge's note events and the MusicConductor's
 # audio-clock beat position, so dot motion stays synchronised with the music.
@@ -16,9 +16,7 @@ extends Control
 
 const GOLD := Color(1.0, 0.8, 0.2, 1.0)
 const WHITE := Color(1.0, 1.0, 1.0, 1.0)
-
-# Fan of approach directions across the top/sides (radians; -PI/2 is up).
-const ANGLES := [-2.75, -2.35, -1.95, -1.57, -1.19, -0.79, -0.39]
+const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
 
 @export var conductor_path: NodePath = ^"../../MusicConductor"
 @export var judge_path: NodePath = ^"../../RhythmJudge"
@@ -34,6 +32,9 @@ const ANGLES := [-2.75, -2.35, -1.95, -1.57, -1.19, -0.79, -0.39]
 @export var tail_width: float = 8.0
 @export var flash_duration: float = 0.25
 
+## How long a missed dot stays visible while fading grey.
+@export var miss_fade_duration: float = 0.35
+
 ## Optional fixed layout size for tests/embedded use. (0, 0) = use the viewport.
 @export var layout_size_override: Vector2 = Vector2.ZERO
 
@@ -43,6 +44,7 @@ var judge
 var _notes: Dictionary = {}
 var _entered: Dictionary = {}
 var _bursts: Array = []
+var _ghosts: Array = []
 var _flash_color: Color = WHITE
 var _flash_time: float = 0.0
 
@@ -73,6 +75,15 @@ func _process(delta: float) -> void:
 		_bursts[i]["t"] = float(_bursts[i]["t"]) + delta
 		if float(_bursts[i]["t"]) >= float(_bursts[i]["duration"]):
 			_bursts.remove_at(i)
+
+	for i in range(_ghosts.size() - 1, -1, -1):
+		var ghost: Dictionary = _ghosts[i]
+		var gpos: Vector2 = ghost["pos"]
+		var gdir: Vector2 = ghost["dir"]
+		ghost["t"] = float(ghost["t"]) + delta
+		ghost["pos"] = gpos + gdir * float(ghost["speed"]) * delta
+		if float(ghost["t"]) >= float(ghost["duration"]):
+			_ghosts.remove_at(i)
 
 	if conductor != null:
 		var now_beat: float = conductor.get_beat_position()
@@ -105,6 +116,12 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 	_notes.erase(id)
 	_entered.erase(id)
 
+	# Misses must not flash the target like a tap does. The dot itself is
+	# turned grey and allowed to drift past the circle while fading.
+	if result == "miss":
+		_spawn_miss_ghost(note)
+		return
+
 	var now_beat := float(note.get("target_beat", 0.0))
 	if conductor != null:
 		now_beat = conductor.get_beat_position()
@@ -116,6 +133,32 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 	_bursts.append({"pos": pos, "color": color, "t": 0.0, "duration": flash_duration})
 	_set_flash(color)
 
+func _spawn_miss_ghost(note: Dictionary) -> void:
+	var now_beat := float(note.get("target_beat", 0.0))
+	if conductor != null:
+		now_beat = conductor.get_beat_position()
+
+	var pos := get_note_position(note, now_beat)
+	var side := _side_for_index(int(note.get("pattern_index", 0)))
+	var edge := get_edge_point(side)
+	var target := get_target_center()
+	var bpm := float(conductor.bpm) if conductor != null else 80.0
+	var approach_sec := float(note.get("approach_beats", 1.0)) * 60.0 / maxf(bpm, 0.001)
+	var speed := edge.distance_to(target) / maxf(approach_sec, 0.001)
+
+	var radius := dot_radius
+	if String(note.get("type", "short")) == "long":
+		radius = long_radius
+
+	_ghosts.append({
+		"pos": pos,
+		"dir": Vector2(-side, 0.0),
+		"speed": speed,
+		"t": 0.0,
+		"duration": miss_fade_duration,
+		"radius": radius,
+	})
+
 func _on_note_hold_started(note: Dictionary) -> void:
 	var id := int(note.get("id", 0))
 	if _notes.has(id):
@@ -126,6 +169,7 @@ func _on_chart_reset() -> void:
 	_notes.clear()
 	_entered.clear()
 	_bursts.clear()
+	_ghosts.clear()
 
 # ---------------------------------------------------------------------------
 # Drawing
@@ -170,6 +214,17 @@ func _draw() -> void:
 	for note in _notes.values():
 		_draw_note(note, now_beat)
 
+	for ghost in _ghosts:
+		var gt: float = float(ghost["t"]) / maxf(float(ghost["duration"]), 0.001)
+		var ga: float = (1.0 - gt) * 0.9
+		var gpos: Vector2 = ghost["pos"]
+		var gr: float = float(ghost["radius"])
+		draw_circle(gpos, gr + 4.0, Color(0.0, 0.0, 0.0, ga * 0.7))
+		var gc := MISS_GREY
+		gc.a = ga
+		draw_circle(gpos, gr, gc)
+		draw_arc(gpos, gr + 6.0, 0.0, TAU, 20, Color(0.82, 0.82, 0.82, ga * 0.8), 1.5, true)
+
 	for burst in _bursts:
 		var t: float = float(burst["t"]) / maxf(float(burst["duration"]), 0.001)
 		var c: Color = burst["color"]
@@ -204,47 +259,32 @@ func get_target_radius() -> float:
 	var s := _screen_size()
 	return maxf(26.0, minf(s.x, s.y) * 0.055)
 
+## Notes alternate sides: even pattern indices come from the left, odd from
+## the right, all on the target's horizontal line.
+func _side_for_index(index: int) -> int:
+	return -1 if index % 2 == 0 else 1
+
+## Spawn point for a note: the left/right screen edge, level with the target.
+func get_edge_point(side: int) -> Vector2:
+	var s := _screen_size()
+	var target := get_target_center()
+	var x := edge_margin if side < 0 else s.x - edge_margin
+	return Vector2(x, target.y)
+
 ## Position of a note's head at a given absolute beat (edge -> target).
 func get_note_position(note: Dictionary, now_beat: float) -> Vector2:
-	var edge := get_edge_point(_angle_for_index(int(note.get("pattern_index", 0))))
+	var edge := get_edge_point(_side_for_index(int(note.get("pattern_index", 0))))
 	var approach := maxf(float(note.get("approach_beats", 1.0)), 0.001)
 	var p := clampf((now_beat - float(note.get("spawn_beat", 0.0))) / approach, 0.0, 1.0)
 	return edge.lerp(get_target_center(), p)
 
 ## Position of a long note's tail end at a given absolute beat.
 func get_tail_position(note: Dictionary, now_beat: float) -> Vector2:
-	var edge := get_edge_point(_angle_for_index(int(note.get("pattern_index", 0))))
+	var edge := get_edge_point(_side_for_index(int(note.get("pattern_index", 0))))
 	var approach := maxf(float(note.get("approach_beats", 1.0)), 0.001)
 	var end_beat := float(note.get("target_beat", 0.0)) + float(note.get("duration_beats", 0.0))
 	var t := clampf((now_beat - (end_beat - approach)) / approach, 0.0, 1.0)
 	return edge.lerp(get_target_center(), t)
-
-## Where a ray from the target at `angle` meets the screen edge.
-func get_edge_point(angle: float) -> Vector2:
-	var target := get_target_center()
-	var s := _screen_size()
-	var dir := Vector2(cos(angle), sin(angle))
-	var t := INF
-
-	if absf(dir.x) > 0.0001:
-		var tx: float
-		if dir.x > 0.0:
-			tx = ((s.x - edge_margin) - target.x) / dir.x
-		else:
-			tx = (edge_margin - target.x) / dir.x
-		t = minf(t, tx)
-
-	if absf(dir.y) > 0.0001:
-		var ty: float
-		if dir.y > 0.0:
-			ty = ((s.y - edge_margin) - target.y) / dir.y
-		else:
-			ty = (edge_margin - target.y) / dir.y
-		t = minf(t, ty)
-
-	if is_inf(t) or t < 0.0:
-		t = 0.0
-	return target + dir * t
 
 func _screen_size() -> Vector2:
 	if layout_size_override.x > 1.0 and layout_size_override.y > 1.0:
@@ -253,9 +293,6 @@ func _screen_size() -> Vector2:
 	if s.x <= 1.0 or s.y <= 1.0:
 		s = size
 	return s
-
-func _angle_for_index(index: int) -> float:
-	return ANGLES[index % ANGLES.size()]
 
 func _set_flash(color: Color) -> void:
 	_flash_color = color
