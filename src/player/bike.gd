@@ -1,0 +1,279 @@
+class_name Bike
+extends CharacterBody3D
+
+# ---------------------------------------------------------------------------
+# Signal Rider — Bicycle Controller (Phase 1)
+# ---------------------------------------------------------------------------
+# The bicycle moves forward automatically along the trail. Steering (A/D)
+# yaws the bike and leans the visual model. Speed is exposed as a property
+# so the pedalling (Phase 2) and rhythm (Phase 5) systems can modify it
+# without replacing this controller.
+#
+# Architecture rule (from implementation plan):
+#   The pedal input and bicycle speed calculation remain separate.
+#   This controller owns speed and movement; it does not depend on the
+#   Beat Circle or rhythm system.
+# ---------------------------------------------------------------------------
+
+@export_group("Movement")
+
+## Current forward speed of the bicycle (units per second).
+## Modified by pedalling (Phase 2) and rhythm rewards (Phase 5).
+@export var speed: float = 8.0
+
+## Maximum forward speed enforced by the movement system.
+@export var max_speed: float = 18.0
+
+## Minimum forward speed below which the bike is considered stopped.
+@export var min_speed: float = 1.0
+
+@export_group("Steering")
+
+## Degrees per second the bike yaws when steering fully left or right.
+@export var steer_rate: float = 2.0
+
+## Maximum lean angle (degrees) applied to the bike model when steering.
+@export var max_lean: float = 18.0
+
+## How quickly the lean returns to center when steering input is released.
+@export var lean_return_speed: float = 6.0
+
+@export_group("Pedal & Momentum")
+
+## Speed the bike settles at while the pedal is held.
+@export var cruise_speed: float = 12.0
+
+## Seconds to accelerate from the coast floor up to cruise speed (~0.5 s per GDD).
+@export var spin_up_time: float = 0.5
+
+## Seconds to coast down from cruise speed to the coast floor (~1.5 s per GDD).
+@export var spin_down_time: float = 1.5
+
+## Extra deceleration (units/s²) at full uphill grade.
+@export var uphill_drain: float = 12.0
+
+## Extra acceleration (units/s²) at full downhill grade (free speed).
+@export var downhill_boost: float = 10.0
+
+## Temporary mechanical feedback: how far the model bobs up on a pedal press.
+@export var pedal_bob_height: float = 0.05
+
+## How quickly the pedal bob settles back to rest (higher = snappier).
+@export var pedal_bob_return: float = 14.0
+
+@export_group("References")
+
+@onready var bike_model: Node3D = get_node("BikeModel")
+@onready var pedal_input = get_node_or_null("PedalInput")
+
+# Internal state
+var steer_input: float = 0.0   # -1 (left) .. 1 (right), smoothed
+var current_lean: float = 0.0  # degrees, applied to bike_model.rotation.z (roll)
+var grade: float = 0.0         # -1 downhill .. +1 uphill (0 = flat)
+var _pedal_bob: float = 0.0    # current visual bob offset (units)
+
+func _ready() -> void:
+	# Ensure the required input actions exist with keyboard and controller
+	# bindings (fallback so controls work even if the project's Input Map is
+	# empty or an action has no event bound yet). Matches the control scheme
+	# in the implementation plan: A/D or LT/RT steer, P or X pedal, Space or A
+	# jump, L or B brake, R or Start restart.
+	_bind_key("steer_left", KEY_A)
+	_bind_axis("steer_left", JOY_AXIS_TRIGGER_LEFT)
+	_bind_key("steer_right", KEY_D)
+	_bind_axis("steer_right", JOY_AXIS_TRIGGER_RIGHT)
+	_bind_key("pedal", KEY_P)
+	_bind_button("pedal", JOY_BUTTON_X)
+	_bind_key("jump", KEY_SPACE)
+	_bind_button("jump", JOY_BUTTON_A)
+	_bind_key("brake", KEY_L)
+	_bind_button("brake", JOY_BUTTON_B)
+	_bind_key("restart", KEY_R)
+	_bind_button("restart", JOY_BUTTON_START)
+
+	# Keep tuning values coherent.
+	cruise_speed = clamp(cruise_speed, min_speed, max_speed)
+
+	# Temporary mechanical feedback: a small bob whenever a pedal press starts.
+	if pedal_input and pedal_input.pedal_pressed.is_connected(_on_pedal_pressed) == false:
+		pedal_input.pedal_pressed.connect(_on_pedal_pressed)
+
+func _ensure_action(action_name: String) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name, 0.2)
+
+func _bind_key(action_name: String, keycode: Key) -> void:
+	_ensure_action(action_name)
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventKey and (ev.keycode == keycode or ev.physical_keycode == keycode):
+			return
+	var key_ev := InputEventKey.new()
+	key_ev.keycode = keycode
+	key_ev.physical_keycode = keycode
+	InputMap.action_add_event(action_name, key_ev)
+
+func _bind_axis(action_name: String, axis: JoyAxis) -> void:
+	_ensure_action(action_name)
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadMotion and ev.axis == axis:
+			return
+	var axis_ev := InputEventJoypadMotion.new()
+	axis_ev.axis = axis
+	axis_ev.axis_value = 1.0
+	InputMap.action_add_event(action_name, axis_ev)
+
+func _bind_button(action_name: String, button: JoyButton) -> void:
+	_ensure_action(action_name)
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadButton and ev.button_index == button:
+			return
+	var button_ev := InputEventJoypadButton.new()
+	button_ev.button_index = button
+	InputMap.action_add_event(action_name, button_ev)
+
+# ---------------------------------------------------------------------------
+# Input
+# ---------------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	# Restart is handled here so it works even when the game is focused.
+	if event.is_action_pressed("restart"):
+		get_tree().reload_current_scene()
+
+# ---------------------------------------------------------------------------
+# Physics
+# ---------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	_update_steer_input(delta)
+	_apply_steering(delta)
+	_apply_lean(delta)
+	_update_speed(delta)
+	_apply_movement(delta)
+
+	move_and_slide()
+
+func _process(delta: float) -> void:
+	# Temporary pedal feedback: settle the model bob back to rest.
+	if _pedal_bob != 0.0 and bike_model:
+		_pedal_bob = lerp(_pedal_bob, 0.0, 1.0 - exp(-pedal_bob_return * delta))
+		if absf(_pedal_bob) < 0.0005:
+			_pedal_bob = 0.0
+		bike_model.position.y = _pedal_bob
+
+# ---------------------------------------------------------------------------
+# Steering input
+# ---------------------------------------------------------------------------
+
+func _update_steer_input(delta: float) -> void:
+	var target: float = 0.0
+	if Input.is_action_pressed("steer_left"):
+		target -= 1.0
+	if Input.is_action_pressed("steer_right"):
+		target += 1.0
+	# Smooth the input so steering feels responsive but not twitchy.
+	steer_input = lerp(steer_input, target, delta * 10.0)
+
+# ---------------------------------------------------------------------------
+# Yaw (steering rotation)
+# ---------------------------------------------------------------------------
+
+func _apply_steering(delta: float) -> void:
+	# In Godot, a positive Y rotation turns the -Z forward axis toward -X (left).
+	# Negate so steer right (+1) turns right and steer left (-1) turns left.
+	var yaw_delta = -steer_input * steer_rate * delta
+	rotate_y(yaw_delta)
+
+# ---------------------------------------------------------------------------
+# Bike model lean (visual only)
+# ---------------------------------------------------------------------------
+
+func _apply_lean(delta: float) -> void:
+	# Lean is a roll around the bike's forward (Z) axis, not a pitch. The bike
+	# banks into the turn: steering right (+1) leans right, left (-1) leans left.
+	var target_lean = -steer_input * max_lean
+	current_lean = lerp(current_lean, target_lean, delta * lean_return_speed)
+	if bike_model:
+		bike_model.rotation.z = deg_to_rad(current_lean)
+
+# ---------------------------------------------------------------------------
+# Speed / momentum (Phase 2)
+# ---------------------------------------------------------------------------
+
+## Accelerate while the pedal is held, coast when it is released, and apply
+## uphill/downhill modifiers. Speed stays clamped to [min_speed, max_speed].
+func _update_speed(delta: float) -> void:
+	var pedaling: bool = pedal_input != null and pedal_input.is_held()
+
+	if pedaling:
+		if speed < cruise_speed:
+			speed = move_toward(speed, cruise_speed, _spin_up_accel() * delta)
+		elif speed > cruise_speed:
+			# Ease back toward cruise if a downhill pushed us above it.
+			speed = move_toward(speed, cruise_speed, _coast_decel() * delta)
+	else:
+		# Coasting: gradually lose speed toward the floor.
+		speed = move_toward(speed, min_speed, _coast_decel() * delta)
+
+	# Grade response. +1 = uphill (drains), -1 = downhill (free speed).
+	if grade > 0.0:
+		speed = move_toward(speed, min_speed, uphill_drain * grade * delta)
+	elif grade < 0.0:
+		speed = move_toward(speed, max_speed, downhill_boost * (-grade) * delta)
+
+	speed = clamp(speed, min_speed, max_speed)
+
+func _spin_up_accel() -> float:
+	var span := maxf(cruise_speed - min_speed, 0.001)
+	return span / maxf(spin_up_time, 0.001)
+
+func _coast_decel() -> float:
+	var span := maxf(cruise_speed - min_speed, 0.001)
+	return span / maxf(spin_down_time, 0.001)
+
+## Sets the current slope. +1 = full uphill, 0 = flat, -1 = full downhill.
+## The track/terrain system can call this without touching movement code.
+func set_grade(value: float) -> void:
+	grade = clamp(value, -1.0, 1.0)
+
+## Returns the current slope (-1 downhill .. +1 uphill).
+func get_grade() -> float:
+	return grade
+
+func _on_pedal_pressed() -> void:
+	# Temporary mechanical feedback until audio/SFX arrive in a later phase.
+	_pedal_bob = pedal_bob_height
+
+# ---------------------------------------------------------------------------
+# Forward movement
+# ---------------------------------------------------------------------------
+
+func _apply_movement(delta: float) -> void:
+	# Speed is owned by _update_speed; this only turns it into motion along
+	# the bike's own forward axis (-Z in Godot), so steering yaw actually
+	# changes the travel direction. Preserve vertical velocity for jumps.
+	var prev_y := velocity.y
+	velocity = -global_transform.basis.z * speed
+	velocity.y = prev_y
+
+# ---------------------------------------------------------------------------
+# Public API (for Phase 2 pedalling and Phase 5 rhythm systems)
+# ---------------------------------------------------------------------------
+
+## Returns the current forward speed.
+func get_speed() -> float:
+	return speed
+
+## Sets the current forward speed (clamped to limits).
+## Used by pedalling and rhythm reward systems.
+func set_speed(new_speed: float) -> void:
+	speed = clamp(new_speed, min_speed, max_speed)
+
+## Adds a delta to the current speed (positive or negative).
+## Used by acceleration (Phase 2) and rhythm rewards (Phase 5).
+func add_speed(delta_speed: float) -> void:
+	set_speed(speed + delta_speed)
+
+## Returns true if the bicycle is moving above the minimum speed.
+func is_moving() -> bool:
+	return speed > min_speed

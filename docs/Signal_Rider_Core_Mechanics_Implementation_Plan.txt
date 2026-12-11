@@ -1,0 +1,1260 @@
+SIGNAL RIDER
+CORE MECHANICS IMPLEMENTATION PLAN
+Godot 4.6.2 | GDScript
+Malawi Game Jam — Theme: "Keep the Signal Alive"
+
+======================================================================
+1. DOCUMENT PURPOSE
+======================================================================
+
+This document translates the existing Signal Rider Game Design Document
+(GDD) into a phased implementation plan.
+
+The implementation order is deliberately focused:
+
+1. Build the bicycle movement.
+2. Implement pedalling and the momentum system.
+3. Build music synchronization and the Beat Circle.
+4. Connect rhythm performance to bicycle speed.
+5. Continue with the Signal Orb, obstacles, near-misses, progression,
+   feedback, presentation and the remaining GDD features.
+
+The bicycle and pedalling must be playable before the rhythm system is
+implemented. However, the movement and pedal systems must be structured
+so that rhythm timing can be connected without replacing the bicycle
+controller.
+
+This is a 3D rhythm-runner / endless-runner hybrid. The player rides a
+kabaza bicycle up Mount Mulanje while carrying a fragile signal orb
+containing Agogo's final radio message.
+
+The central gameplay relationship must remain intact:
+
+    PEDAL TO MAINTAIN SPEED
+             |
+             v
+    SPEED SUSTAINS THE SIGNAL
+             |
+             v
+    DODGE CLOSE TO DANGER
+             |
+             v
+    NEAR-MISSES REFILL THE SIGNAL
+             |
+             v
+    KEEP RIDING TOWARD THE SUMMIT
+
+The theme is literal: the orb is the signal, rhythm is the signal, and
+the player's effort keeps the signal alive.
+
+======================================================================
+2. CORE DESIGN RULES
+======================================================================
+
+These rules come from the original GDD and must guide implementation.
+
+- The bicycle is human-powered. There is no engine or fuel.
+- The bicycle moves forward automatically along the trail.
+- Pedalling creates and maintains momentum.
+- Releasing the pedal causes the bicycle to coast and slow down.
+- Uphill sections drain speed faster; downhill sections provide speed
+  but increase crash risk.
+- Pedalling has two modes: tap and hold.
+- Rhythm tapping must be more effective than uncontrolled mashing.
+- The music is the player's input guide.
+- The Beat Circle must show incoming notes before the player needs to
+  act.
+- The Signal Orb is the only health bar. Do not introduce a traditional
+  health bar.
+- Near-misses are a reward mechanic, not merely an avoidance event.
+- The run should take approximately 90 seconds.
+- Restart time must remain under 2 seconds.
+- Every interaction should receive visual, audio and mechanical
+  feedback in under 200ms.
+- Keep the game linear: one trail, three segments and four main
+  obstacle types. Do not turn this into an open-world project.
+
+======================================================================
+3. CONTROLS — SOURCE OF TRUTH
+======================================================================
+
+KEYBOARD
+
+A       = Steer left
+D       = Steer right
+P       = Pedal (tap)
+Hold P  = Pedal sustain
+Space   = Jump
+L       = Brake / tuck
+R       = Restart
+
+CONTROLLER
+
+LT / RT = Steer left / right
+X       = Pedal (tap)
+Hold X  = Pedal sustain
+A       = Jump
+B       = Brake / tuck
+Start   = Restart
+
+MOBILE (OPTIONAL)
+
+Left half: swipe left/right = steer
+Right half: tap = pedal
+Right half: hold = pedal sustain
+Swipe up = jump
+Two-finger hold = brake / tuck
+
+The four core gameplay inputs are steering, pedal, jump and brake.
+Pedal tap and pedal sustain are two modes of the same pedal input.
+
+IMPORTANT:
+Space is the jump input, not the pedal input. P is the keyboard pedal
+input, as specified in the original GDD.
+
+======================================================================
+4. IMPLEMENTATION PHASES
+======================================================================
+
+PHASE 0 — PROJECT FOUNDATION AND TEST SCENE
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Create a small, controlled test environment where bicycle mechanics
+can be implemented and evaluated without environmental distractions.
+
+SCOPE
+
+- Create the Godot project and main gameplay scene.
+- Create a simple, flat test track.
+- Create the Bike player scene.
+- Add a temporary bicycle representation if the final model is not
+  ready.
+- Add a third-person chase camera behind the rider.
+- Add the required input actions.
+- Keep the scene free of unnecessary environment art and effects.
+
+SUGGESTED INITIAL SCENE ORGANIZATION
+
+Main
+    Track
+    Bike
+        CollisionShape3D
+        BikeModel
+        Camera3D
+    GameManager
+
+The scene organization is a practical implementation arrangement. It
+does not change the game's design.
+
+INPUT ACTIONS
+
+steer_left
+steer_right
+pedal
+jump
+brake
+restart
+
+DELIVERABLE
+
+A runnable test scene containing the bicycle, a track and a chase
+camera. The bicycle does not need a final model.
+
+EXIT CRITERIA
+
+[ ] Project opens and runs.
+[ ] Test track is available.
+[ ] Bike scene exists.
+[ ] Chase camera follows the bicycle.
+[ ] Keyboard inputs are mapped correctly.
+[ ] Controller mappings can be added without changing gameplay logic.
+
+DO NOT IMPLEMENT YET
+
+- Music synchronization.
+- Beat Circle.
+- Obstacles.
+- Signal Orb.
+- Biomes or final environment art.
+- Particle effects or visual polish.
+
+
+PHASE 1 — BICYCLE MOVEMENT AND STEERING
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Implement the basic bicycle movement before adding rhythm gameplay.
+
+The bicycle must travel forward along the trail and respond to steering.
+Movement should feel responsive and readable at the game's intended
+speed.
+
+MOVEMENT REQUIREMENTS
+
+1. Forward movement
+   - The bicycle travels forward along the trail automatically.
+   - Forward movement is controlled by the bicycle's current speed.
+   - The bicycle must not require the player to manually push it forward
+     using a directional movement key.
+
+2. Steering
+   - A steers left.
+   - D steers right.
+   - Controller LT and RT provide the equivalent steering inputs.
+   - Steering makes the bicycle lean left or right.
+   - Steering is used to dodge obstacles once obstacles are introduced.
+   - The orb's swing and steering feedback will be connected later.
+
+3. Camera
+   - Use a third-person chase camera behind the rider.
+   - The camera follows the bicycle with slight lag.
+   - The camera automatically adjusts on curves.
+   - There is no manual camera control.
+
+4. Movement foundation
+   - Bicycle movement must use a speed value that can be changed by
+     the pedal and momentum systems.
+   - The movement controller must not assume that speed is constant.
+   - The controller must allow uphill and downhill effects to be added.
+
+SOURCE GDD MOVEMENT DETAILS
+
+- Steering: A/D or LT/RT.
+- Steering feedback: bike lean, orb swing and whoosh.
+- Camera: third-person chase camera, slight follow lag, automatic curve
+  adjustment and no manual camera control.
+
+DELIVERABLE
+
+A bicycle that moves forward and can be steered around the test track.
+
+EXIT CRITERIA
+
+[ ] Bicycle moves forward.
+[ ] Bicycle responds to left and right steering.
+[ ] Bicycle leans when steering.
+[ ] Camera follows from behind.
+[ ] Camera does not require manual control.
+[ ] Movement remains stable while steering.
+[ ] The bicycle can follow the test track without becoming stuck.
+
+DO NOT IMPLEMENT YET
+
+- Beat timing.
+- Beat Circle.
+- Signal drain.
+- Obstacle spawning.
+- Near-miss detection.
+
+
+PHASE 2 — PEDALLING AND MOMENTUM SYSTEM
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Implement the bicycle's human-powered movement. Pedalling must be a
+meaningful action, not simply an animation or a permanent acceleration
+button.
+
+This phase is the foundation of the game's central mechanic.
+
+PEDAL INPUT
+
+Keyboard:
+- Tap P to pedal.
+- Hold P to sustain pedalling.
+
+Controller:
+- Tap X to pedal.
+- Hold X to sustain pedalling.
+
+PEDAL AND MOMENTUM BEHAVIOUR
+
+The original GDD defines the following behaviour:
+
+- Holding the pedal accelerates the bicycle.
+- Releasing the pedal makes the bicycle coast and slow down.
+- Deceleration comes from friction and uphill gravity.
+- Speed is not instant.
+- Spin-up to cruise speed takes approximately 0.5 seconds.
+- Spin-down to a stop takes approximately 1.5 seconds.
+- Uphill sections drain speed faster.
+- Downhill sections provide free speed but increase crash risk.
+- Rhythm tapping gives a +15% speed boost per perfect tap compared
+  with uncontrolled pedal mashing.
+
+IMPLEMENTATION REQUIREMENTS
+
+1. Pedal input
+   - Detect a pedal press.
+   - Detect whether the pedal is being held.
+   - Keep tap and hold as two modes of the same input.
+   - Make pedal input available to other gameplay systems.
+   - Do not put rhythm evaluation inside the bicycle movement code.
+
+2. Acceleration
+   - Pedalling increases bicycle speed.
+   - Acceleration must be gradual.
+   - Use the GDD's approximate 0.5-second spin-up target as the initial
+     tuning reference.
+
+3. Coasting and deceleration
+   - Releasing the pedal does not instantly stop the bicycle.
+   - The bicycle coasts and gradually loses speed.
+   - Use the GDD's approximate 1.5-second spin-down target as the
+     initial tuning reference.
+
+4. Speed limits
+   - Enforce a maximum speed.
+   - Prevent unlimited acceleration.
+   - Keep the speed value accessible to other systems.
+
+5. Uphill and downhill response
+   - Provide a way for the track or movement system to communicate
+     uphill and downhill conditions.
+   - Uphill movement drains speed faster.
+   - Downhill movement provides free speed and increases crash risk.
+   - Detailed terrain presentation is not required in this phase.
+
+6. Pedal feedback
+   - A pedal input should produce immediate mechanical feedback.
+   - The final feedback described by the GDD includes pedal click,
+     drum hit on-beat, orb pulse and speed lines.
+   - During this phase, use only the minimum temporary feedback needed
+     to test the pedal response.
+
+IMPORTANT ARCHITECTURE RULE
+
+The pedal input and bicycle speed calculation must remain separate.
+
+The pedal system reports that a pedal action happened and whether the
+input is currently held. The bicycle movement system applies the
+resulting acceleration and momentum changes.
+
+The rhythm system will later evaluate the timing of pedal actions and
+provide the appropriate performance result.
+
+Do not make the bicycle controller depend directly on the Beat Circle.
+
+DELIVERABLE
+
+A bicycle that accelerates when pedalled, coasts when released and
+respects its speed limits.
+
+EXIT CRITERIA
+
+[ ] Tap P produces a pedal action.
+[ ] Hold P sustains pedalling.
+[ ] Controller X supports the same behaviour.
+[ ] Pedalling accelerates the bicycle gradually.
+[ ] Releasing the pedal causes coasting and deceleration.
+[ ] Spin-up is approximately 0.5 seconds.
+[ ] Spin-down is approximately 1.5 seconds.
+[ ] Maximum speed is enforced.
+[ ] Uphill and downhill speed modifiers can be applied.
+[ ] Pedal input is exposed independently from movement calculations.
+[ ] Pedalling feels responsive and understandable without music.
+
+Do not proceed until the bicycle and pedal loop is enjoyable to use
+without the rhythm system.
+
+
+PHASE 3 — MUSIC PLAYBACK AND RHYTHM TIMING FOUNDATION
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Introduce music timing after the bicycle and pedalling mechanics work.
+
+The rhythm system must use the actual audio playback clock. It must not
+depend on an independent timer that gradually drifts away from the music.
+
+MUSIC DIRECTION FROM THE GDD
+
+- Mbira and drums form the soundtrack.
+- Music intensity reacts to the Signal Orb's condition.
+- BPM increases across the three game segments:
+      Village:    80 BPM
+      Tea Fields: 100 BPM
+      Summit:     120 BPM
+- Music can build during long-note holds.
+- Music cuts on a crash for 0.5 seconds.
+- A silence before long notes creates anticipation.
+
+RHYTHM TIMING REQUIREMENTS
+
+- Use audio DSP time for beat accuracy, not frame time.
+- Establish the current playback position.
+- Calculate beat timing from the audio playback position.
+- Keep beat timing independent from rendering frame rate.
+- Support an input buffer of 100ms for tap registration.
+- Provide a calibration option allowing an offset of plus or minus
+  200ms.
+- Test synchronization on the target hardware.
+
+The rhythm system must be able to determine:
+- When a beat is expected.
+- When the player pressed the pedal.
+- The difference between expected beat time and input time.
+- Whether the input falls inside the permitted timing window.
+
+DELIVERABLE
+
+A music playback and timing foundation that can identify beat times
+accurately, without requiring the Beat Circle visuals yet.
+
+EXIT CRITERIA
+
+[ ] Music plays reliably.
+[ ] Beat timing is derived from audio DSP time.
+[ ] Beat timing does not drift with frame rate.
+[ ] Pedal input timestamps can be compared with expected beat times.
+[ ] 100ms input buffer is supported.
+[ ] Audio calibration offset can be configured within ±200ms.
+[ ] Timing remains stable during testing on target hardware.
+
+
+PHASE 4 — BEAT CIRCLE AND NOTE SYSTEM
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Build the visual rhythm guide described in the GDD.
+
+The Beat Circle must make it clear when the player should tap or hold
+the pedal.
+
+BEAT CIRCLE DESIGN
+
+- A target circle sits at the bottom-center of the screen.
+- Beat dots spawn at the edges.
+- Beat dots move inward toward the target circle.
+- When a dot enters the target circle, the player should tap P / X.
+- The orb pulses in sync with each dot reaching the target.
+- The beat circle remains visible and is not hidden by obstacles.
+- Beat dots use high contrast.
+- The approach time is approximately 2 seconds.
+
+NOTE TYPES
+
+1. SHORT NOTE
+   - Small white dot with a single ring.
+   - Player taps P / X when the dot enters the target circle.
+   - Timing window: ±100ms.
+
+2. LONG NOTE
+   - Large gold dot with a trailing tail.
+   - Player starts holding P / X when the gold dot reaches the target.
+   - Player keeps holding while the tail passes through the circle.
+   - Release when the tail fully exits.
+   - Hold duration: 1–2 beats.
+   - Releasing early breaks the note.
+
+3. DOUBLE NOTE
+   - Two dots arrive close together.
+   - Player taps twice in quick succession.
+   - Each tap uses the ±100ms timing window.
+
+4. REST
+   - No beat dot appears.
+   - Player does nothing.
+   - Music continues.
+
+TIMING EVALUATION
+
+- Short notes use the ±100ms timing window from the GDD.
+- Long notes require the player to hold for the duration represented
+  by the gold tail.
+- Double notes require two separate taps.
+- Rest periods must not demand a pedal input.
+
+BEAT CIRCLE FEEDBACK
+
+- Dot spawns: dot appears at the edge.
+- Dot moves inward: dot travels toward the target.
+- Dot enters target: target circle flashes white and the orb pulses.
+- On-time short tap: circle explodes green and orb flares.
+- Early or late tap: circle flashes red and orb dims.
+- Miss: circle fades gray and no gain is awarded.
+- Long note appears: gold dot and tail appear; orb turns gold.
+- Long note begins: circle flashes gold.
+- During hold: tail moves through the circle and the circle pulses.
+- Long note complete: circle erupts white.
+- Early release: circle flickers red.
+- Double note: two quick pulses.
+- Rest: no dots; steady glow.
+
+MECHANICAL RESULTS FROM THE GDD
+
+Short note:
+- On-time tap: +8% speed and +2% orb.
+- Early/late tap: +2% speed only.
+- Miss: no gain.
+
+Long note:
+- Complete: +20% speed and +8% orb.
+- Release early: -5% speed and -3% orb.
+
+The original GDD also describes rhythm tapping as providing a +15%
+speed boost per perfect tap compared with mashing. Preserve the
+intended distinction between the general pedal/momentum behaviour and
+the specific Beat Circle note rewards when implementing and tuning.
+Do not silently replace one of these documented values.
+
+LONG NOTE AUDIO
+
+- Music drops to silence before a long note.
+- A single deep drum marks the start of the hold.
+- Music builds while the player holds.
+- Completion produces a cymbal crash and swell.
+- Releasing early produces a record-scratch response.
+
+READABILITY RULES
+
+- Beat Circle is always on screen.
+- It stays bottom-center.
+- It must remain readable while dodging.
+- Dots must have high contrast.
+- The two-second approach time gives the player time to anticipate.
+- The Beat Circle is positioned near the orb so the rhythm mechanic
+  feels connected to the signal.
+
+DELIVERABLE
+
+A functional Beat Circle that displays short, long, double and rest
+notes and evaluates the player's pedal input.
+
+EXIT CRITERIA
+
+[ ] Beat dots spawn and move toward the target.
+[ ] Target circle is bottom-center.
+[ ] Short notes can be tapped.
+[ ] Long notes can be held for the correct duration.
+[ ] Double notes require two taps.
+[ ] Rest periods require no input.
+[ ] ±100ms timing window is applied.
+[ ] Early, late, perfect and missed inputs are distinguishable.
+[ ] Beat Circle stays readable during gameplay.
+[ ] Visual note timing stays synchronized with the music.
+
+
+PHASE 5 — CONNECT RHYTHM PERFORMANCE TO BICYCLE MOVEMENT
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Connect the rhythm system to the pedal and momentum system without
+coupling the two systems together.
+
+The bicycle must remain controllable through the pedal system, while
+the rhythm system evaluates how accurately the player pedals.
+
+INTEGRATION
+
+1. Music playback provides the timing reference.
+2. Beat Circle presents the upcoming note.
+3. Player taps or holds the pedal.
+4. Rhythm timing evaluates the input.
+5. Rhythm result is passed to the bicycle movement system.
+6. Bicycle speed changes according to the GDD's documented rewards.
+7. Feedback communicates the result immediately.
+
+RESULTS
+
+- Perfect short note: +8% speed and +2% orb.
+- Early/late short note: +2% speed only.
+- Missed note: no gain.
+- Completed long note: +20% speed and +8% orb.
+- Broken long note: -5% speed and -3% orb.
+
+The GDD's +15% speed boost per perfect rhythm tap compared with
+uncontrolled mashing must also be retained as a documented balancing
+rule. Reconcile its application with the short-note reward during
+implementation rather than silently discarding either value.
+
+DELIVERABLE
+
+A complete bicycle-and-rhythm prototype: the player rides, pedals to
+music, receives timing feedback and changes speed according to rhythm
+performance.
+
+EXIT CRITERIA
+
+[ ] Pedalling still works independently of rhythm evaluation.
+[ ] Rhythm results affect bicycle speed.
+[ ] Short notes affect speed as documented.
+[ ] Long notes affect speed as documented.
+[ ] Missed and broken notes have their documented outcomes.
+[ ] Music, Beat Circle and pedal input remain synchronized.
+[ ] The player can ride and pedal without the controller becoming
+    dependent on UI code.
+[ ] The core bicycle-and-rhythm loop is enjoyable.
+
+This is the first major gameplay milestone. Do not begin extensive
+visual production before this loop works.
+
+
+PHASE 6 — SIGNAL ORB: LIVING HEALTH BAR
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Implement the Signal Orb as the only health bar in the game.
+
+The orb floats behind the rider, tethered by a light beam. Its state
+communicates the remaining signal. No traditional HP bar exists.
+
+SIGNAL RULES
+
+Drain:
+- The orb loses signal constantly.
+- Slow movement causes faster drain.
+- Stopping causes rapid drain.
+
+Speed sustain:
+- Fast movement slows signal drain.
+
+Near-miss refill:
+- Passing close to an obstacle without colliding gives +15% signal.
+
+Pickup refill:
+- Signal fragments give +10% signal.
+
+Crash damage:
+- A crash removes 25% signal.
+- Crash causes 0.5 seconds of stun.
+- Crash grants 1.5 seconds of signal-drain grace.
+
+Critical warning:
+- At 10% signal, heartbeat, sputtering and distortion begin.
+
+Death:
+- At 0%, the orb shatters and the run ends.
+
+ORB STATES
+
+Healthy (70–100%):
+- Bright white-gold.
+- Steady pulse.
+- Long, bright trail.
+- Warm hum and steady drums.
+
+Stable (40–70%):
+- Gold with slight flicker.
+- Medium trail.
+- Hum slightly detuned.
+
+Low (10–40%):
+- Dim orange.
+- Rapid flicker.
+- Short, sputtering trail.
+- Drums speed up and hum wavers.
+
+Critical (0–10%):
+- Red, sputtering and cracked.
+- Nearly no trail.
+- Heartbeat and muffled audio.
+
+Death (0%):
+- Orb shatters outward.
+- No trail.
+- Silence followed by a single low mbira note.
+
+ANTI-DEATH-SPIRAL RULE
+
+After a crash, the orb does not drain for 1.5 seconds. This gives the
+player time to recover speed and re-enter the rhythm.
+
+DELIVERABLE
+
+A functional signal system driven by bicycle speed, rhythm rewards,
+near-misses, pickups and crashes.
+
+
+PHASE 7 — OBSTACLES, DODGING AND NEAR-MISS SYSTEM
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Add obstacles that require the player to use the bicycle's movement
+inputs. The near-miss system is the main fun engine: the player is
+rewarded for passing close to danger without colliding.
+
+OBSTACLE TYPES
+
+ROCK
+- Static obstacle.
+- Dodge: steer left or right.
+- Near-miss window: 0.3m.
+- Crash: -25% signal and stun.
+
+GOAT
+- Crosses the path.
+- Dodge: time the pass.
+- Near-miss window: 0.4m.
+- Crash: -25% signal; goat flees.
+
+POTHOLE
+- Dodge: jump.
+- Near-miss window: 0.2m while airborne.
+- Crash: -25% signal and stumble.
+
+CART
+- Wide, slow obstacle.
+- Dodge: lane change and speed.
+- Near-miss window: 0.3m.
+- Crash: -25% signal and full stop.
+
+WIND GUST
+- Appears on exposed ridge sections.
+- Dodge: brake/tuck.
+- Pushes the bicycle sideways into an obstacle if not handled.
+
+OBSTACLE PLACEMENT RULES
+
+- Never block all lanes.
+- Always provide at least one safe path.
+- Mix obstacle types randomly.
+- Obstacles must be visible at least 2 seconds before arrival.
+- Keep the obstacle count scoped to the four main types plus wind gusts.
+
+NEAR-MISS SYSTEM
+
+- Each obstacle has a near-miss zone around its collision box.
+- Passing through the zone without colliding triggers a near-miss.
+- Reward: +15% signal, score multiplier, brief speed boost and
+  visual/audio flare.
+- Chain near-misses within 3 seconds for escalating multipliers:
+  x2, x3, x4 and so on.
+- The multiplier resets to x1 if no near-miss occurs for 3 seconds.
+- The near-miss zone should remain narrow and deliberate.
+- The GDD identifies 0.3m as the narrow-zone reference, with
+  obstacle-specific windows listed above.
+
+The key design principle is:
+"Hug danger" — the player should want to pass close to obstacles
+because doing so keeps the signal alive.
+
+DELIVERABLE
+
+A playable obstacle course where steering, jumping, braking and
+near-misses work with bicycle movement and the signal system.
+
+
+PHASE 8 — RUN STRUCTURE AND PROGRESSION
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Build the complete approximately 90-second run.
+
+INTRO
+- 3-second radio voiceover.
+- Agogo's message establishes the premise.
+- Orb charges.
+
+SEGMENT 1 — VILLAGE (30 seconds)
+- Mud paths, huts and maize.
+- 80 BPM.
+- Short notes only.
+- Rock, goat and pothole obstacles.
+- One checkpoint ring at the end.
+- Tutorial-friendly and forgiving.
+
+SEGMENT 2 — TEA FIELDS (30 seconds)
+- Green terraces and jacaranda.
+- 100 BPM.
+- Short and long notes.
+- All four main obstacle types and wind ridge.
+- One checkpoint ring in the middle.
+
+SEGMENT 3 — SUMMIT (30 seconds)
+- Rocky, narrow trail and clouds.
+- 120 BPM.
+- Short, long and double notes.
+- Dense obstacles and narrow path.
+- Final tower at the top.
+
+CHECKPOINT TOWERS
+
+- A radio tower appears approximately every 30 seconds.
+- Passing through the ring gives +30% signal, a brief speed boost and
+  a music swell.
+- Stopping at the tower takes 3 seconds and fully recharges the signal.
+- Signal drains while stopped.
+- Stopping is optional.
+- Passing through the ring while maintaining speed is the default
+  optimal play for skilled players.
+- Checkpoints do not restart the player.
+
+FINISH
+
+- Reach the summit tower.
+- Slot the orb into the transmitter.
+- Tower flares to life.
+- Signal radiates outward across the landscape.
+- Agogo's final message plays.
+- Show the score screen.
+
+DELIVERABLE
+
+A complete linear run with three segments, increasing BPM, checkpoints
+and a summit finish.
+
+
+PHASE 9 — FEEDBACK, AUDIO AND PRESENTATION
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Add the feedback systems described in the GDD after the core mechanics
+are functional.
+
+FEEDBACK TARGET
+
+Every interaction should have visual, audio and mechanical feedback
+within 200ms.
+
+IMPORTANT FEEDBACK EVENTS
+
+Pedal on beat:
+- Orb pulses bright.
+- Speed lines appear.
+- Drum hit and pedal click.
+- +8% speed and +2% orb.
+
+Pedal off beat:
+- Orb dims slightly.
+- Muffled click.
+- +2% speed.
+
+Long note hold:
+- Gold orb.
+- Zoom and growing trail.
+- Music builds.
+- Speed climbs.
+
+Long note complete:
+- White flare and particles.
+- Cymbal swell.
+- +20% speed and +8% orb.
+
+Long note break:
+- Red flicker.
+- Record scratch.
+- -5% speed and -3% orb.
+
+Steer:
+- Bike leans.
+- Orb swings.
+- Whoosh.
+- Lateral movement.
+
+Jump:
+- Bike hops.
+- Orb bobs.
+- Spring and air whoosh.
+
+Land:
+- Dust puff.
+- Thud.
+- Resume movement.
+
+Brake/tuck:
+- Speed lines fade.
+- Chitenje snaps.
+- Wind muffles.
+- Bicycle slows and wind resistance is reduced.
+
+Near-miss:
+- White flare.
+- FOV punch.
+- Particles.
+- "CHING" and music swell.
+- +15% signal and multiplier.
+
+Crash:
+- Red flash.
+- Orb cracks.
+- Screen shake.
+- Glass break and music cut.
+- -25% signal, stun and grace period.
+
+Pickup:
+- Gold burst.
+- Orb swells.
+- Ascending chime.
+- +10% signal.
+
+Checkpoint:
+- Ring glows.
+- Orb flares.
+- Chime and music swell.
+- +30% signal.
+
+Death:
+- Orb shatters.
+- Slow motion.
+- Silence followed by a low mbira note.
+- Run ends.
+
+Restart:
+- Instant respawn.
+- Music restarts.
+- New run begins in under 2 seconds.
+
+WIN / LOSE FLOW
+
+Death:
+- Orb reaches 0%.
+- Orb shatters.
+- 0.5-second slow motion.
+- Screen fades to static.
+- Display "THE MOUNTAIN WENT SILENT".
+- Retry prompt appears.
+- Restart under 2 seconds.
+
+Win:
+- Reach summit tower.
+- Orb slots into tower.
+- Tower flares.
+- Signal wave radiates.
+- Agogo's voice plays for 10–15 seconds.
+- Score screen appears.
+
+AUDIO DIRECTION
+
+- Mbira and drums.
+- Reactive layers intensify as the orb weakens.
+- BPM: 80 → 100 → 120 across segments.
+- Silence before long notes.
+- Music builds during long note holds.
+- Music cuts on crash for 0.5 seconds.
+
+SFX LIST
+
+1. Pedal click.
+2. Drum hit on-beat.
+3. Muffled click off-beat.
+4. Near-miss "CHING".
+5. Crash glass break.
+6. Pickup chime.
+7. Long-note hold building drone.
+8. Long-note completion cymbal.
+9. Long-note break record scratch.
+10. Orb critical heartbeat.
+11. Death shatter.
+12. Checkpoint chime.
+13. Wind gust.
+14. Brake squeal.
+15. Jump spring.
+
+All SFX should have less than 100ms latency. Test on target hardware.
+
+
+PHASE 10 — ART, UI AND FINAL POLISH
+---------------------------------------------------------------------
+
+OBJECTIVE
+
+Replace temporary representations and add the visual identity from
+the original GDD without changing the mechanics.
+
+ART DIRECTION
+
+- Low-poly stylized 3D.
+- Warm Malawian palette.
+- Clean silhouettes so obstacles remain readable at speed.
+- Glowing orb is the visual centerpiece and brightest object.
+- Mount Mulanje, tea terraces, baobab trees and jacaranda.
+
+ENVIRONMENTS
+
+Village:
+- Ochre, terracotta, warm brown and maize yellow.
+
+Tea Fields:
+- Green terraces, purple jacaranda and blue sky.
+
+Summit:
+- Grey rock, white clouds, orange sunset and purple dusk.
+
+RIDER AND BIKE
+
+- Simple kabaza bike and rider silhouette.
+- Chitenje cloth flapping through vertex animation or a simple bone
+  chain.
+- Orb floats behind the rider, tethered by a light beam.
+- Bike wheels rotate.
+
+CAMERA POLISH
+
+- Third-person chase camera.
+- Slight follow lag.
+- Automatic curve adjustment.
+- FOV widens at high speed.
+
+HUD
+
+- Beat Circle: bottom-center.
+- Score: top-right.
+- Multiplier: near score.
+- Signal percentage: optional numeric backup near the orb.
+- Do not add a traditional health bar.
+- Do not add a separate timer; signal drain is the timer.
+- Do not add a minimap; the trail is linear.
+
+COLOR LANGUAGE
+
+Green  = safe path and perfect rhythm.
+Yellow = warning and incoming long note.
+Red    = danger, crash and failed note.
+White  = success, near-miss and perfect.
+Purple = signal fragment pickup.
+Orange = low orb state.
+
+NARRATIVE
+
+Intro:
+"Chisomo, mwana wanga..."
+
+Checkpoint:
+"Pitiriza!"
+
+Near danger:
+"Chenjera!"
+
+Low orb:
+"Osasiya!"
+
+Win:
+"Zikomo, mwana wanga."
+
+DELIVERABLE
+
+A visually complete and readable game that preserves the original
+mechanics, feedback and Malawian identity.
+
+
+======================================================================
+5. TECHNICAL REQUIREMENTS AND TARGETS
+======================================================================
+
+ENGINE
+- Godot 4.6.2.
+- GDScript.
+
+PERFORMANCE
+- Target 60 FPS minimum.
+- Input latency target: under 50ms.
+- Restart time: under 2 seconds.
+- Build size target: under 200MB.
+- Low-poly assets and compressed audio.
+- No external dependencies.
+
+RHYTHM TIMING
+- Use audio DSP time, not frame time.
+- 100ms input buffer.
+- Calibration offset: ±200ms.
+
+SAVE DATA
+- High score per session.
+- Best chain per session.
+- No persistent save required for the jam.
+
+======================================================================
+6. PLAYTESTING CHECKLIST
+======================================================================
+
+BICYCLE AND PEDALLING
+
+[ ] Bicycle moves forward.
+[ ] Steering works.
+[ ] Bicycle leans when steering.
+[ ] Camera follows correctly.
+[ ] Pedal tap works.
+[ ] Pedal hold works.
+[ ] Pedalling increases speed.
+[ ] Releasing the pedal causes coasting.
+[ ] Spin-up and spin-down feel correct.
+[ ] Maximum speed is enforced.
+[ ] Uphill and downhill modifiers work.
+[ ] Bicycle movement feels enjoyable without music.
+
+RHYTHM
+
+[ ] Music timing uses audio DSP time.
+[ ] Beat timing does not drift.
+[ ] Beat Circle is understandable.
+[ ] Short notes work.
+[ ] Long notes work.
+[ ] Double notes work.
+[ ] Rests work.
+[ ] Input timing is evaluated correctly.
+[ ] Calibration works.
+[ ] Rhythm results affect bicycle speed.
+[ ] Player understands when to pedal.
+
+FULL GAMEPLAY
+
+[ ] Player understands pedalling within the first 10 seconds.
+[ ] Player understands the Beat Circle.
+[ ] Player understands the orb is the signal.
+[ ] Player dodges the first obstacle successfully.
+[ ] Player experiences a near-miss within the first 30 seconds.
+[ ] Player understands that near-misses refill the orb.
+[ ] Player attempts a long note hold.
+[ ] Player can complete a full 90-second run.
+[ ] Player can restart in under 2 seconds.
+[ ] Game runs at 60 FPS on target hardware.
+[ ] Every interaction has feedback within 200ms.
+[ ] The theme "Keep the Signal Alive" is clear within 10 seconds.
+
+======================================================================
+7. RISKS AND MITIGATIONS
+======================================================================
+
+DEATH SPIRAL
+Crash → slow → drain → crash.
+Mitigation: 1.5-second grace period after crash with no signal drain.
+
+HOLD-TO-WIN
+Pedal mashing becomes the optimal strategy.
+Mitigation: rhythm tapping gives a +15% speed boost per perfect tap
+compared with mashing.
+
+NEAR-MISS FATIGUE
+Near-misses trigger too easily.
+Mitigation: narrow near-miss zone; only deliberate passes count.
+
+MECHANIC OVERLOAD
+Too many simultaneous inputs.
+Mitigation: brake doubles as tuck; keep four core inputs.
+
+STOPPING BREAKS FLOW
+Mitigation: checkpoint stop is optional; ring-pass is optimal.
+
+RUNS TOO LONG
+Mitigation: target a 90-second run.
+
+RESTART FRICTION
+Mitigation: death to retry under 2 seconds.
+
+RHYTHM TIMING FEELS OFF
+Mitigation: audio DSP timing, calibration option and input buffer.
+
+BEAT CIRCLE IS UNREADABLE
+Mitigation: high contrast, bottom-center placement and 2-second
+approach time.
+
+3D SCOPE CREEP
+Mitigation: one trail, three segments, four main obstacle types and
+no open world.
+
+AUDIO SYNC ISSUES
+Mitigation: test on target hardware early and provide an offset option.
+
+PERFORMANCE DROPS
+Mitigation: low-poly assets, limited particles and 60 FPS testing.
+
+======================================================================
+8. IMPLEMENTATION PRIORITY AND PHASE GATES
+======================================================================
+
+The following gates determine when work can move forward.
+
+GATE A — BICYCLE FOUNDATION
+
+Complete:
+- Phase 0: Project foundation.
+- Phase 1: Bicycle movement and steering.
+
+Do not proceed until the bicycle can be controlled reliably.
+
+GATE B — PEDALLING
+
+Complete:
+- Phase 2: Pedalling and momentum.
+
+Do not proceed until pedal input, acceleration, coasting and speed
+limits work and feel good without music.
+
+GATE C — RHYTHM FOUNDATION
+
+Complete:
+- Phase 3: Music playback and rhythm timing.
+- Phase 4: Beat Circle and note system.
+
+Do not proceed until music timing and visual note timing are reliable.
+
+GATE D — CORE GAMEPLAY LOOP
+
+Complete:
+- Phase 5: Rhythm and bicycle integration.
+
+At this point, the player can pedal to music and rhythm performance
+affects bicycle speed.
+
+GATE E — SIGNAL AND DANGER
+
+Complete:
+- Phase 6: Signal Orb.
+- Phase 7: Obstacles and near-miss system.
+
+At this point, the central Signal Rider gameplay loop exists.
+
+GATE F — COMPLETE JAM GAME
+
+Complete:
+- Phase 8: Run structure.
+- Phase 9: Feedback and audio.
+- Phase 10: Art, UI and polish.
+
+Only expand presentation after the core mechanics work.
+
+======================================================================
+9. FIRST DEVELOPMENT TARGET
+======================================================================
+
+The immediate target is NOT the complete game.
+
+Build only:
+
+- A simple test track.
+- A bicycle.
+- A third-person chase camera.
+- Forward movement.
+- Left and right steering.
+- Pedal tap using P.
+- Pedal sustain using hold P.
+- Acceleration and momentum.
+- Coasting and deceleration.
+- Maximum speed.
+
+The first prototype must answer one question:
+
+"Is riding and pedalling the bicycle enjoyable before music and rhythm
+are added?"
+
+If the answer is yes, proceed to music synchronization and the Beat
+Circle. If the answer is no, tune the bicycle and pedal mechanics
+before adding more systems.
+
+The pedal system must be designed so that the rhythm system can later
+evaluate each pedal action and provide a timing result to the movement
+system.
+
+Do not replace the original game concept with a generic bicycle
+controller. Pedalling is central to Signal Rider because the bicycle
+is human-powered and the pedal rhythm is the foundation of the music
+mechanic.
+
+======================================================================
+END OF DOCUMENT
+======================================================================
+
+SIGNAL RIDER
+"Danger keeps the signal alive."
