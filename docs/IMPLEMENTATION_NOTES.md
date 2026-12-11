@@ -1,4 +1,4 @@
-# Signal Rider — Implementation Notes (Phases 1–3)
+# Signal Rider — Implementation Notes (Phases 1–4)
 
 **Project:** Signal Rider
 **Engine:** Godot 4.6.1 (stable, Fedora build) — GDScript
@@ -8,7 +8,7 @@
 
 This document records **what has been implemented**, **how each problem was
 solved**, and **how the work was verified**, so the project can be continued
-(Phase 3 onward) without re-deriving decisions.
+(Phase 5 onward) without re-deriving decisions.
 
 The authoritative feature spec is
 [`Signal_Rider_Core_Mechanics_Implementation_Plan.txt`](Signal_Rider_Core_Mechanics_Implementation_Plan.txt).
@@ -28,12 +28,15 @@ signal-rider/
 │   ├── Signal_Rider_Core_Mechanics_Implementation_Plan.txt
 │   └── IMPLEMENTATION_NOTES.md    # this file
 ├── src/
-│   ├── main.tscn                  # Main scene: lighting, track, bike, GameManager, conductor
+│   ├── main.tscn                  # Main scene: lighting, track, bike, HUD, conductor
 │   ├── core/
 │   │   ├── game_manager.gd        # game-state owner (placeholder)
 │   │   ├── chase_camera.gd        # third-person chase camera
 │   │   ├── music_conductor.gd     # music playback + audio-clock beat timing
-│   │   └── rhythm_judge.gd        # pedal press → beat comparison (Phase 3 foundation)
+│   │   ├── beat_chart.gd          # repeating short/long/double/rest chart
+│   │   └── rhythm_judge.gd        # note scheduling + input judgement
+│   ├── ui/
+│   │   └── beat_circle.gd         # Beat Circle drawing (dots, tails, feedback)
 │   └── player/
 │       ├── bike.tscn              # Bike scene (model + collision + pedal + camera)
 │       ├── bike.gd                # bicycle movement/steering + momentum
@@ -41,7 +44,8 @@ signal-rider/
 └── tools/
     ├── phase1_test.gd             # movement/steering test (run manually)
     ├── phase2_test.gd             # pedal/momentum test (run manually)
-    └── phase3_test.gd             # music timing/buffer/calibration test (run manually)
+    ├── phase3_test.gd             # music timing/buffer/calibration test (run manually)
+    └── phase4_test.gd             # Beat Circle note/judgement test (run manually)
 ```
 
 ### Scene tree (`src/main.tscn`)
@@ -56,8 +60,10 @@ Main (Node3D)
 ├── Bike (instance of src/player/bike.tscn)  # at y = 0.52
 ├── GameManager (Node)
 ├── MusicConductor (AudioStreamPlayer)  # generated placeholder loop + beat clock
-├── RhythmJudge (Node)                  # connects PedalInput to the beat clock
-└── Obstacles (Node3D)                  # user-authored CSG obstacle boxes
+├── RhythmJudge (Node)                  # note scheduling + input judgement
+├── Obstacles (Node3D)                  # user-authored CSG obstacle boxes
+└── HUD (CanvasLayer)
+    └── BeatCircle (Control)            # bottom-centre rhythm guide
 ```
 
 ### Bike scene tree (`src/player/bike.tscn`)
@@ -123,6 +129,23 @@ Bike (CharacterBody3D, group "bike")
 | 100 ms input buffer supported | ✅ | `input_buffer_ms` (configurable) |
 | Calibration offset configurable within ±200 ms | ✅ | `calibration_offset_ms`, clamped |
 | Timing stable on target hardware | ✅ | Verified on this machine over multiple loops |
+
+---
+
+## 2d. Phase 4 Status — Exit Criteria
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Beat dots spawn and move toward the target | ✅ | Edge → target over `approach_seconds` (2 s) |
+| Target circle is bottom-centre | ✅ | `HUD/BeatCircle`, centred on X near the bottom |
+| Short notes can be tapped | ✅ | ±100 ms outer window, ±50 ms perfect |
+| Long notes held for the correct duration | ✅ | 1–2 beat tails; complete or early-release |
+| Double notes require two taps | ✅ | Two short notes 0.5 beat apart |
+| Rest periods require no input | ✅ | No dots; stray taps are ignored |
+| ±100 ms timing window applied | ✅ | Conductor `input_buffer_ms` |
+| Early, late, perfect and missed distinguishable | ✅ | Result strings + colour-coded feedback |
+| Beat Circle stays readable during gameplay | ✅ | CanvasLayer, dark backing, high contrast |
+| Visual note timing synchronized with music | ✅ | Dot positions come from the audio beat clock |
 
 ---
 
@@ -326,21 +349,119 @@ and assign a real `AudioStream` to use final music.
 (corrects a consistently-early player). A press is a `hit` when
 `abs(offset_ms) <= input_buffer_ms`. This is deliberately kept out of `bike.gd`.
 
-### 3.8 Rhythm judge — `src/core/rhythm_judge.gd`
+### 3.8 Rhythm judge / note system — `src/core/rhythm_judge.gd`
 
 `extends Node`, added to `main.tscn` as `RhythmJudge`, group `"rhythm_judge"`.
-It connects `PedalInput.pedal_pressed` to `MusicConductor.register_tap()`, so a
-press is compared with the beat grid at the moment it happens. It does not move
-the bike and renders nothing.
+It owns the note schedule and turns pedal input into note judgements. It does
+not move the bike.
 
-`debug_print = true` currently prints each result:
+**Exports:**
+
+| Export | Default | Meaning |
+|---|---|---|
+| `approach_seconds` | `2.0` | Dot travel time from edge to target |
+| `perfect_window_ms` | `50.0` | Inner perfect window (outer window = 100 ms) |
+| `long_release_tolerance_ms` | `100.0` | Grace on a long-note release |
+| `debug_print` | `true` | Print spawn/hit/miss/hold events |
+
+**Signals:**
+
+| Signal | Payload | Purpose |
+|---|---|---|
+| `note_spawned(note)` | note dict | A dot entered the approach window |
+| `note_hold_started(note)` | note dict | A long-note hold began |
+| `note_resolved(note, result)` | note, result | `perfect` / `early` / `late` / `miss` / `complete` / `early_release` |
+| `tap_ignored(now_beat)` | beat | A press matched no note (rest/off-beat) |
+| `chart_reset()` | — | Tempo change/reset; clear visual notes |
+
+**Scheduling:** every frame it reads `MusicConductor.get_beat_position()` (the
+audio clock) and spawns notes when `target_beat - now <= approach_beats`. The
+chart is a 16-beat pattern that repeats; occurrences are tracked by absolute beat
+id so loop repeats do not double-spawn. Notes are missed when
+`now > target + input_buffer_ms`. Long notes auto-complete when the tail fully
+passes if still held, or complete/break on release.
+
+**Judgement:** presses are matched to the closest pending note within the
+conductor's ±100 ms window. `perfect_window_ms` splits that into perfect vs
+early/late. `calibration_offset_ms` is applied to the press beat. Double notes
+are expanded into two short notes 0.5 beat apart, each with its own window.
+
+**Public test hooks:** `schedule_at(beat)`, `judge_press_at(beat)`,
+`judge_release_at(beat)`, `reset_notes()`, `get_active_notes()`,
+`get_chart_entries()`, `get_pattern_beats()`. The Phase 4 test uses these so
+results are deterministic and independent of wall-clock audio.
+
+`debug_print = true` prints events such as (the shipped scene sets it to
+`false`; re-enable it in the Inspector when tuning):
 
 ```
-TAP beat=12 offset=+18.3ms HIT (window 100ms)
+NOTE short HIT beat=4.00 offset=+5.9ms
+NOTE short MISS beat=5.00
+NOTE long HOLD START beat=6.00 offset=-17.5ms
+NOTE long RELEASE EARLY beat=6.00 offset=-943.7ms
 ```
 
-This is the Phase 3 foundation; Phase 4's Beat Circle/scoring will consume the
-same `tap_evaluated` result (and may set `debug_print = false`).
+Phase 5 will connect `note_resolved` to the movement system; the result strings
+are the contract.
+
+### 3.9 Beat Circle — `src/ui/beat_circle.gd`
+
+`extends Control`, under `HUD` (a `CanvasLayer`) as `BeatCircle`, group
+`"beat_circle"`. It is a pure view: it draws notes and feedback, never reads
+input or scores.
+
+**Layout:** target centre is bottom-centre (`size.x * 0.5`,
+`size.y - max(bottom_margin, 14% of height)`); radius scales with the smaller
+screen dimension. A dark backing keeps it readable over the sky, track and
+obstacles. The HUD is always on top.
+
+**Drawing:**
+- **Short note:** white dot with a dark outline and a thin ring.
+- **Long note:** larger gold head dot plus a thick gold tail; the tail represents
+  the note's duration and shrinks through the target as the hold progresses.
+- **Double note:** two short dots from the same direction, 0.5 beat apart.
+- **Rest:** no dots; the target keeps a steady glow.
+- **Approach:** dots start at the screen edge on a fan of upper/side angles and
+  move linearly to the target over `approach_seconds` (2 s), driven by
+  `MusicConductor.get_beat_position()`.
+
+**Feedback:**
+- Dot reaches target: short note → white flash; long hold start → gold flash.
+- Perfect short hit: green burst/flash.
+- Early/late tap or early long release: red flash.
+- Miss: grey flash/burst.
+- During a long hold: gold pulse ring around the target.
+
+`layout_size_override` (default `(0,0)` = viewport) exists so the headless test
+can exercise the geometry with a real 960×540 layout (headless uses a 64×64 root
+viewport).
+
+`get_target_center()`, `get_note_position()` and `get_tail_position()` are
+public for tests.
+
+### 3.10 Beat chart — `src/core/beat_chart.gd`
+
+Static data loaded with `preload` (no class-name cache dependency). The default
+16-beat pattern starts with a four-beat lead-in so the first dot has a full 2 s
+approach after the scene starts at 80 BPM:
+
+| Beat | Type | Notes |
+|---|---|---|
+| 0–3 | rest | Lead-in |
+| 4 | short | First note |
+| 5 | short | |
+| 6 | long (2 beats) | Ends at beat 8 |
+| 8 | rest | |
+| 9 | short | |
+| 10 | double (10.0, 10.5) | Two taps |
+| 11 | rest | |
+| 12 | short | |
+| 13 | long (1 beat) | Ends at beat 14 |
+| 14.5 | short | |
+| 15 | rest | |
+
+The pattern repeats every 16 beats; notes that cross the loop boundary are
+scheduled by absolute beat, not by pattern index, so nothing is dropped.
 
 ---
 
@@ -449,13 +570,15 @@ more than once. It is a safety net, not a replacement for the Input Map.
 - **Fix:** removed all temporary autoloads. `tools/phase1_test.gd` is run by
   adding it as an autoload *temporarily* (see §6), then removing it.
 
-### 5.10 Headless `parse_input_event` limitation
-- **Symptom:** the test line
+### 5.10 Headless `parse_input_event` action did not register
+- **Symptom:** the Phase 1 test line
   `FAIL: Input action not detected after parse_input_event`.
-- **Cause:** `Input.parse_input_event()` does not reliably drive action state in
-  headless mode. This is a test-harness limitation, not a gameplay bug.
-- **Confirmation:** real (non-headless) input works — steering was verified by
-  driving the game with `Input.action_press("steer_left")` and rendering frames.
+- **Cause:** the test created an `InputEventKey` with `keycode = 65`, but the
+  Input Map binds `physical_keycode = 65` for `steer_left`; the action also needs
+  one frame for the parsed event to flush into `Input.is_action_pressed()`.
+- **Fix:** set `physical_keycode = 65` on the synthetic event and `await
+  get_tree().process_frame` before checking. It now passes headless. Real input
+  was already verified non-headless with `Input.action_press`.
 
 ### 5.11 New `class_name PedalInput` not found at parse time
 - **Symptom:** `SCRIPT ERROR: Parse Error: Could not find type "PedalInput"`
@@ -516,6 +639,24 @@ more than once. It is a safety net, not a replacement for the Input Map.
 - **Impact:** none on gameplay; it is a shutdown-order warning, not a runtime
   error. All tests still pass.
 
+### 5.17 Headless viewport is 64×64, so Beat Circle geometry looked wrong in tests
+- **Symptom:** the Phase 4 test reported `target=(32, -46) screen=(64,64)` and
+  `travel=0px`, and the target appeared off-screen.
+- **Cause:** `--headless` uses a 64×64 root viewport (and `--resolution` does not
+  change it), while a `Control` under `CanvasLayer` sizes itself to that
+  viewport. The real windowed game is 960×540 or larger.
+- **Fix:** `BeatCircle` computes layout from `get_viewport_rect().size` and has a
+  `layout_size_override` used by the test with a virtual 960×540 screen. Gameplay
+  uses the real viewport.
+
+### 5.18 Timing window was 200 ms in the scene
+- **Symptom:** the Phase 4 test initially saw `window=200ms`, so a 112 ms press
+  registered and miss detection did not fire at the expected beat.
+- **Cause:** `main.tscn` had `input_buffer_ms = 200.0` on `MusicConductor`
+  (a live-editor override), although the script default and GDD are 100 ms.
+- **Fix:** set the scene override to `100.0` and made the test explicitly call
+  `conductor.set_input_buffer_ms(100.0)`. The value remains Inspector-tunable.
+
 ---
 
 ## 6. Verification
@@ -535,7 +676,7 @@ cd /run/media/brightbanda/HINOKAMI/GodotProjects/signal-rider
 # 3. remove the autoload again
 ```
 
-Latest result (all pass except the known headless-only check):
+Latest result (all pass):
 
 ```
 PASS: Bike node found
@@ -553,7 +694,7 @@ PASS: Steering left turns left (forward.x=-0.199)
 PASS: Movement follows facing (straight=(0.0, 0.0, -18.0) turned=(-18.0, 0.0, 0.000001))
 PASS: Lean is a sideways roll into the turn (roll=-14.0 deg, pitch=0.0 deg)  # max_lean=14 on the Main instance
 PASS: All input actions registered
-FAIL: Input action not detected after parse_input_event   # known headless limitation
+PASS: Input.parse_input_event registers key press
 ```
 
 ### 6.1b Phase 2 test — `tools/phase2_test.gd`
@@ -657,13 +798,97 @@ BEAT 10 real_t=7.552s  pos=1.502s abs=7.502s
 
 - Spacing ≈ 0.75 s (80 BPM), stable across the 6 s loop boundary.
 - Beat *position* is audio-derived; the ±20–30 ms variation in `real_t` is
-  frame polling, not clock drift. Phase 4 can use `get_beat_position()` for
+  frame polling, not clock drift. The Beat Circle uses `get_beat_position()` for
   frame-precise visual placement.
 
 ### 6.1f Rendered scene check
 
 A temporary autoload captured the viewport at 960×540 with the conductor and
 judge active: sky/ground/bike render normally and no script errors are logged.
+
+### 6.1g Phase 4 test — `tools/phase4_test.gd`
+
+Run the same way (temporary autoload, headless; it quits itself):
+
+```bash
+#    [autoload]
+#    Phase4Test="res://tools/phase4_test.gd"
+/usr/bin/godot --headless --path .
+# then remove the autoload
+```
+
+The test drives explicit beat positions and uses a 960×540 virtual layout, so
+it is independent of wall-clock audio and the 64×64 headless viewport. Latest
+result (31/31 pass):
+
+```
+PASS: MusicConductor present
+PASS: RhythmJudge present and in group
+PASS: BeatCircle present and in group
+PASS: Chart defines short notes
+PASS: Chart defines long notes
+PASS: Chart defines double notes
+PASS: Chart defines rests
+PASS: Chart pattern is 16 beats (pattern=16.0)
+PASS: Target circle is bottom-centre (target=(480.0, 460.0) screen=(960.0, 540.0))
+PASS: Timing window is the conductor's 100ms (window=100ms)
+PASS: Short note spawns inside the 2s approach window (active=1)
+PASS: Short note targets beat 4
+PASS: On-beat press is PERFECT (offset=+0.0ms)
+PASS: Short note is removed after a hit
+PASS: 60ms late press is LATE (offset=+60.0ms)
+PASS: 60ms early press is EARLY (offset=-60.0ms)
+PASS: 30ms press is still PERFECT
+PASS: 112ms press is outside the +/-100ms window
+PASS: Unpressed short note is MISSED (result=miss)
+PASS: Long note spawns with a 2-beat tail
+PASS: Press on a long note starts the HOLD
+PASS: Release near the tail end COMPLETES the long note (result=complete)
+PASS: Early release BREAKS the long note (result=early_release)
+PASS: Holding through the tail COMPLETES the long note (result=complete)
+PASS: Unpressed long note is MISSED (result=miss)
+PASS: Double note spawns two dots
+PASS: Double note requires two taps
+PASS: Lead-in rest spawns no dots
+PASS: Tap during a rest is ignored
+PASS: Dot travels from the edge to the target (travel=506.3px)
+PASS: Long tail passes through the target (tail_start=361.7px tail_end=0.0px)
+```
+
+### 6.1h Real-audio chart cycle (non-headless)
+
+Running the game with no input for ~14 s produced the full 16-beat chart with
+misses only on note beats and silence during rests:
+
+```
+NOTE short MISS beat=4.00
+NOTE short MISS beat=5.00
+NOTE long  MISS beat=6.00
+NOTE short MISS beat=9.00
+NOTE short MISS beat=10.00
+NOTE short MISS beat=10.50   # double = two separate notes
+NOTE short MISS beat=12.00
+NOTE long  MISS beat=13.00
+NOTE short MISS beat=14.50
+```
+
+### 6.1i Rendered Beat Circle check
+
+Temporary autoload at 960×540, waiting on the audio clock and simulating pedal
+input:
+
+- **Approach:** two white short dots travel in from the edges toward the
+  bottom-centre target; long-note gold tail visible behind it.
+- **Perfect hit:** pressing at beat 3.98 produced `NOTE short HIT beat=4.00
+  offset=-15.9ms` and a green target flash with expanding green rings.
+- **Long note:** gold head + long tail approaching the target.
+- **Hold:** holding the long note produced `NOTE long HOLD START beat=6.00
+  offset=-0.7ms`, a gold pulse ring, and the tail shrinking through the target.
+- **Miss / early release:** `NOTE short MISS beat=5.00` and
+  `NOTE long RELEASE EARLY ...` logged as expected.
+
+Saved frames: `/tmp/opencode/phase4_approach.png`, `phase4_hit.png`,
+`phase4_long.png`, `phase4_hold.png`.
 
 ### 6.2 Input Map dump (headless)
 
@@ -734,13 +959,23 @@ shipped project.
 
 ---
 
-## 8. Known Limitations & Phase 4 Hooks
+## 8. Known Limitations & Phase 5 Hooks
 
-- **Pedalling and music timing are implemented (Phases 2–3)** but the feel is
-  still being tuned; movement and timing values are all Inspector-exposed.
-- **No Beat Circle / scoring yet.** `MusicConductor` reports the nearest beat and
-  the signed millisecond offset for every press, and `RhythmJudge` prints it.
-  Phase 4 will turn those into visuals/judgement.
+- **Pedalling, music timing and the Beat Circle are implemented (Phases 2–4)**
+  but feel is still being tuned; movement, timing and visual values are all
+  Inspector-exposed.
+- **Rhythm results do not affect the bike yet.** `RhythmJudge.note_resolved`
+  emits `perfect` / `early` / `late` / `miss` / `complete` / `early_release`;
+  Phase 5 will map these to speed and Signal Orb rewards. Keep that mapping out
+  of `bike.gd` input handling.
+- **No Signal Orb yet.** Beat Circle feedback is drawn on the target ring; the
+  GDD's orb flare/pulse/glow is deferred to the orb phase. The target is
+  currently bottom-centre and can be moved once the orb's final position exists.
+- **No score/combo HUD yet.** Judgement only drives the circle's visual flash.
+- **The chart is a single hard-coded 16-beat pattern** in
+  `src/core/beat_chart.gd`, repeated for the whole track. It exercises every
+  note type; a real song will need a chart authoring format (JSON/resource) and
+  section-aware patterns.
 - **Placeholder music.** The track is synthesised in code (kick + tick + mbira
   pluck) so timing can be tested without assets. Replace it by assigning a real
   `AudioStream` and setting `use_generated_track = false`.
@@ -749,7 +984,7 @@ shipped project.
   the 0.5 s crash cut (`cut_for()` is available as a hook).
 - **No obstacles / jump / brake logic yet** — inputs exist and are bound, but
   gameplay behaviour for `jump` and `brake` is not active (the plan defers
-  them).
+  them). Obstacles are currently static CSG boxes authored in `main.tscn`.
 - **Grade is a manual hook.** Nothing drives `set_grade()` yet; the track is
   flat. A terrain/slope system can call it later.
 - **`GameManager` is still a placeholder.**
@@ -760,13 +995,17 @@ shipped project.
 - **Live-editor conflict:** if the editor was open during these changes, restart
   it before saving project settings so the cleaned `[input]` map is kept.
 
-### Suggested Phase 4 entry points
-- Read `MusicConductor.beat` / `get_beat_position()` to spawn and animate the
-  Beat Circle; do not add a second clock.
-- Consume `MusicConductor.tap_evaluated` (or `register_tap()` results) for
-  hit/miss scoring; keep scoring out of `bike.gd`.
-- Use `get_beat_time(beat)` / `time_until_next_beat()` for look-ahead; format
-  timing feedback from `offset_ms` (hit windows can be widened/narrowed there).
+### Suggested Phase 5 entry points
+- Connect `RhythmJudge.note_resolved(note, result)` to the movement/scoring
+  layer. Start with the GDD table (perfect short +5% speed, early/late +2%,
+  miss −5%, long complete +5%, early release −5%), then tune.
+- Apply speed changes through a dedicated bike API (e.g. `apply_rhythm_reward()`)
+  rather than reaching into `bike.gd` internals; keep the audio clock and
+  input handling untouched.
+- Drive Signal Orb colour/intensity from the same results and hook the music
+  intensity to orb state (`cut_for()` is available for crashes).
+- Add a combo/multiplier and score display; the note dictionaries already carry
+  `type`, `target_beat`, `duration_beats` and judgement result.
 - Keep the ±200 ms calibration exposed in the pause/settings menu and persist
   it per player.
 
@@ -792,3 +1031,10 @@ shipped project.
 | No music | stream not assigned / `auto_start` off | enable `use_generated_track` or assign an `AudioStream` |
 | Taps feel early/late consistently | calibration | adjust `calibration_offset_ms` (±200 ms) |
 | Taps register outside the intended window | buffer | adjust `input_buffer_ms` (default 100 ms) |
+| Beat dots not visible | `RhythmJudge`/`BeatCircle` path or `conductor` missing | check the warnings in the Output panel; paths are `../../MusicConductor` / `../../RhythmJudge` |
+| Dots appear but do not move | conductor not playing / beat clock frozen | ensure music is playing (`play()`), check `use_generated_track` |
+| Long note never completes | released too early, or hold not registered | keep the pedal down until the tail reaches the target; `long_release_tolerance_ms` |
+| Double note only registers one tap | taps too close together / first tap early | tap twice in time with the two dots (0.5 beat apart at the chart BPM) |
+| Beat Circle in the wrong place | HUD/Control anchors or `layout_size_override` | keep the Control full-rect under the CanvasLayer; leave the override at `(0,0)` in game |
+| Headless geometry test off-screen | headless uses a 64×64 viewport | the test sets `layout_size_override`; do not judge layout from a headless screenshot |
+| Note chart feels empty after a tempo change | judge resets notes on BPM change | expected: the pattern restarts with its lead-in |

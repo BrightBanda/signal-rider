@@ -162,13 +162,16 @@ func _ready() -> void:
 
 	# Test input parsing for steering
 	var test_event = InputEventKey.new()
-	test_event.keycode = 65
+	test_event.physical_keycode = 65
+	test_event.keycode = 0
 	test_event.pressed = true
 	Input.parse_input_event(test_event)
+	await get_tree().process_frame
 	if Input.is_action_pressed("steer_left"):
 		print("PASS: Input.parse_input_event registers key press")
 	else:
 		print("FAIL: Input action not detected after parse_input_event")
+	Input.action_release("steer_left")
 
 	print("=== Phase 1 Test Complete ===")
 	print("All checks passed — bicycle movement and steering are functional.")
