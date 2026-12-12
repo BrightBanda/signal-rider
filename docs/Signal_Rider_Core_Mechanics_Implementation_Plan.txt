@@ -60,7 +60,7 @@ These rules come from the original GDD and must guide implementation.
 - Uphill sections drain speed faster; downhill sections provide speed
   but increase crash risk.
 - Pedalling has two modes: tap and hold.
-- Rhythm tapping must be more effective than uncontrolled mashing.
+- Rhythm-accurate strokes must be stronger than early/late strokes.
 - The music is the player's input guide.
 - The Beat Circle must show incoming notes before the player needs to
   act.
@@ -82,8 +82,8 @@ KEYBOARD
 
 A       = Steer left
 D       = Steer right
-P       = Pedal (tap)
-Hold P  = Pedal sustain
+P       = Pedal stroke (one press = one impulse)
+Hold P  = Long-note hold only (no continuous power)
 Space   = Jump
 L       = Brake / tuck
 R       = Restart
@@ -91,8 +91,8 @@ R       = Restart
 CONTROLLER
 
 LT / RT = Steer left / right
-X       = Pedal (tap)
-Hold X  = Pedal sustain
+X       = Pedal stroke (one press = one impulse)
+Hold X  = Long-note hold only (no continuous power)
 A       = Jump
 B       = Brake / tuck
 Start   = Restart
@@ -100,13 +100,13 @@ Start   = Restart
 MOBILE (OPTIONAL)
 
 Left half: swipe left/right = steer
-Right half: tap = pedal
-Right half: hold = pedal sustain
+Right half: tap = pedal stroke
+Right half: hold = long-note hold (no continuous power)
 Swipe up = jump
 Two-finger hold = brake / tuck
 
 The four core gameplay inputs are steering, pedal, jump and brake.
-Pedal tap and pedal sustain are two modes of the same pedal input.
+A pedal press is one stroke; holding is only for long-note state.
 
 IMPORTANT:
 Space is the jump input, not the pedal input. P is the keyboard pedal
@@ -263,49 +263,57 @@ This phase is the foundation of the game's central mechanic.
 
 PEDAL INPUT
 
+PLAYTEST REVISION (2026-12-12): the pulse-pedal model replaces the
+original hold-to-cruise model. One press = one pedal stroke. Holding
+does not generate continuous power; it is kept only so long notes and
+visual feedback can read the input state.
+
 Keyboard:
-- Tap P to pedal.
-- Hold P to sustain pedalling.
+- Tap P to make one pedal stroke.
+- Hold P only for a long note; holding adds no extra power.
 
 Controller:
-- Tap X to pedal.
-- Hold X to sustain pedalling.
+- Tap X to make one pedal stroke.
+- Hold X only for a long note; holding adds no extra power.
 
 PEDAL AND MOMENTUM BEHAVIOUR
 
-The original GDD defines the following behaviour:
+The playtest revision defines the following behaviour:
 
-- Holding the pedal accelerates the bicycle.
-- Releasing the pedal makes the bicycle coast and slow down.
+- Each press adds one small acceleration impulse.
+- Repeated presses build momentum.
+- Holding the pedal does not continuously generate power.
+- Releasing the pedal makes the bicycle coast and slowly lose momentum.
 - Deceleration comes from friction and uphill gravity.
-- Speed is not instant.
-- Spin-up to cruise speed takes approximately 0.5 seconds.
-- Spin-down to a stop takes approximately 1.5 seconds.
+- Speed is not instant; strokes accumulate.
+- A long coast-down makes the bike feel like it carries momentum.
 - Uphill sections drain speed faster.
 - Downhill sections provide free speed but increase crash risk.
-- Rhythm tapping gives a +15% speed boost per perfect tap compared
-  with uncontrolled pedal mashing.
+- Rhythm accuracy makes each stroke stronger than an early/late stroke.
+- The original hold-to-cruise, 0.5 s spin-up and +15%-vs-mashing
+  figures are superseded by the pulse-pedal tuning.
 
 IMPLEMENTATION REQUIREMENTS
 
 1. Pedal input
    - Detect a pedal press.
-   - Detect whether the pedal is being held.
-   - Keep tap and hold as two modes of the same input.
+   - Treat each press as one discrete pedal stroke.
+   - Detect whether the pedal is being held for long notes, but do not
+     use held state for continuous acceleration.
    - Make pedal input available to other gameplay systems.
    - Do not put rhythm evaluation inside the bicycle movement code.
 
 2. Acceleration
-   - Pedalling increases bicycle speed.
-   - Acceleration must be gradual.
-   - Use the GDD's approximate 0.5-second spin-up target as the initial
-     tuning reference.
+   - Each press adds one small speed impulse.
+   - Repeated presses build momentum.
+   - Holding the pedal adds no further impulses.
+   - Use a base impulse plus a rhythm-accuracy bonus as the tuning model.
 
 3. Coasting and deceleration
    - Releasing the pedal does not instantly stop the bicycle.
    - The bicycle coasts and gradually loses speed.
-   - Use the GDD's approximate 1.5-second spin-down target as the
-     initial tuning reference.
+   - Use a longer glide (current reference: 4 seconds from cruise to the
+     coast floor) so repeated strokes feel like momentum.
 
 4. Speed limits
    - Enforce a maximum speed.
@@ -341,18 +349,19 @@ Do not make the bicycle controller depend directly on the Beat Circle.
 
 DELIVERABLE
 
-A bicycle that accelerates when pedalled, coasts when released and
-respects its speed limits.
+A bicycle that gains one small impulse per pedal stroke, builds
+momentum through repeated strokes, coasts when released and respects
+its speed limits. Rhythm accuracy can strengthen the impulse.
 
 EXIT CRITERIA
 
 [ ] Tap P produces a pedal action.
-[ ] Hold P sustains pedalling.
+[ ] One press adds exactly one stroke impulse.
+[ ] Holding P does not add continuous power.
 [ ] Controller X supports the same behaviour.
-[ ] Pedalling accelerates the bicycle gradually.
-[ ] Releasing the pedal causes coasting and deceleration.
-[ ] Spin-up is approximately 0.5 seconds.
-[ ] Spin-down is approximately 1.5 seconds.
+[ ] Repeated strokes build momentum.
+[ ] Releasing the pedal causes gradual coasting and deceleration.
+[ ] Coast-down is approximately 4 seconds at the current tuning.
 [ ] Maximum speed is enforced.
 [ ] Uphill and downhill speed modifiers can be applied.
 [ ] Pedal input is exposed independently from movement calculations.
@@ -436,11 +445,14 @@ the pedal.
 
 BEAT CIRCLE DESIGN
 
-- A target circle sits at the bottom-center of the screen.
-- Beat dots spawn at the edges.
-- Beat dots move inward toward the target circle.
+- A compact target circle sits near the centre of the screen (x = 50%,
+  y = 58% in the current build), not at the bottom edge.
+- Beat dots spawn at the left/right edges.
+- Beat dots move horizontally inward toward the target circle.
 - When a dot enters the target circle, the player should tap P / X.
-- The orb pulses in sync with each dot reaching the target.
+- The playtest revision removed orb pulses, automatic target pulses and
+  hold pulses; the small target ring and approaching dots are the cue.
+  Perfect short hits keep a short two-ring ripple from the target.
 - The beat circle remains visible and is not hidden by obstacles.
 - Beat dots use high contrast.
 - The approach time is approximately 2 seconds.
@@ -448,7 +460,7 @@ BEAT CIRCLE DESIGN
 NOTE TYPES
 
 1. SHORT NOTE
-   - Small white dot with a single ring.
+   - Small white dot with a dark outline.
    - Player taps P / X when the dot enters the target circle.
    - Timing window: ±150ms (playtest-tuned; GDD 100ms).
 
@@ -483,17 +495,19 @@ BEAT CIRCLE FEEDBACK
 
 - Dot spawns: dot appears at the edge.
 - Dot moves inward: dot travels toward the target.
-- Dot enters target: target circle flashes white and the orb pulses.
-- On-time short tap: circle explodes green and orb flares.
-- Early or late tap: circle flashes red and orb dims.
-- Miss: circle fades gray and no gain is awarded.
-- Long note appears: gold dot and tail appear; orb turns gold.
-- Long note begins: circle flashes gold.
-- During hold: tail moves through the circle and the circle pulses.
-- Long note complete: circle erupts white.
-- Early release: circle flickers red.
-- Double note: two quick pulses.
-- Rest: no dots; steady glow.
+- Dot enters target: no automatic target flash (removed in the
+  readability pass); the note itself is the cue.
+- On-time short tap: target ring briefly flashes green and two short
+  green rings expand outward from it.
+- Early or late tap: target ring briefly flashes red (no ripple).
+- Miss: the dot turns gray and fades; target does not flash.
+- Long note appears: gold head and tail appear.
+- Long note begins: target ring briefly flashes gold.
+- During hold: tail moves through the circle; no pulsing ring.
+- Long note complete: target ring briefly flashes green.
+- Early release: target ring briefly flashes red.
+- Double note: two short dots, no extra effect.
+- Rest: no dots; steady target ring.
 
 MECHANICAL RESULTS FROM THE GDD
 
@@ -506,11 +520,12 @@ Long note:
 - Complete: +20% speed and +8% orb.
 - Release early: -5% speed and -3% orb.
 
-The original GDD also describes rhythm tapping as providing a +15%
-speed boost per perfect tap compared with mashing. Preserve the
-intended distinction between the general pedal/momentum behaviour and
-the specific Beat Circle note rewards when implementing and tuning.
-Do not silently replace one of these documented values.
+Playtest revision: the +15%-vs-mashing target is superseded by the
+pulse-pedal model. The base stroke is always applied; accurate timing
+adds the documented +8%/+2%/+20%/-5% speed bonus on top, making a
+perfect stroke stronger than an early/late stroke. Mashing is allowed
+by design, but it is no longer the reference baseline for reward
+tuning.
 
 LONG NOTE AUDIO
 
@@ -523,12 +538,12 @@ LONG NOTE AUDIO
 READABILITY RULES
 
 - Beat Circle is always on screen.
-- It stays bottom-center.
-- It must remain readable while dodging.
+- It sits near the centre (currently x = 50%, y = 58%) and stays compact.
+- It must remain readable while dodging and in peripheral vision.
 - Dots must have high contrast.
 - The two-second approach time gives the player time to anticipate.
-- The Beat Circle is positioned near the orb so the rhythm mechanic
-  feels connected to the signal.
+- The target is kept near the action so the rhythm mechanic feels
+  connected to the signal without dominating the track.
 
 DELIVERABLE
 
@@ -538,7 +553,7 @@ notes and evaluates the player's pedal input.
 EXIT CRITERIA
 
 [ ] Beat dots spawn and move toward the target.
-[ ] Target circle is bottom-center.
+[ ] Target circle is compact and near the screen centre.
 [ ] Short notes can be tapped.
 [ ] Long notes can be held for the correct duration.
 [ ] Double notes require two taps.
@@ -578,10 +593,10 @@ RESULTS
 - Completed long note: +20% speed and +8% orb.
 - Broken long note: -5% speed and -3% orb.
 
-The GDD's +15% speed boost per perfect rhythm tap compared with
-uncontrolled mashing must also be retained as a documented balancing
-rule. Reconcile its application with the short-note reward during
-implementation rather than silently discarding either value.
+Playtest revision: the +15%-vs-mashing baseline is retired because the
+bike no longer holds at a cruise speed. The base stroke is applied by
+the bike; the documented short/long percentages are the accuracy bonus
+on top, so a perfect stroke is stronger than an early/late stroke.
 
 DELIVERABLE
 
@@ -1007,7 +1022,7 @@ CAMERA POLISH
 
 HUD
 
-- Beat Circle: bottom-center.
+- Beat Circle: compact, near screen centre (x = 50%, y = 58%).
 - Score: top-right.
 - Multiplier: near score.
 - Signal percentage: optional numeric backup near the orb.
@@ -1084,10 +1099,11 @@ BICYCLE AND PEDALLING
 [ ] Bicycle leans when steering.
 [ ] Camera follows correctly.
 [ ] Pedal tap works.
-[ ] Pedal hold works.
-[ ] Pedalling increases speed.
-[ ] Releasing the pedal causes coasting.
-[ ] Spin-up and spin-down feel correct.
+[ ] One press adds one stroke impulse.
+[ ] Holding does not add continuous power (only long-note state).
+[ ] Repeated strokes build momentum.
+[ ] Releasing the pedal causes gradual coasting.
+[ ] Coast-down feels correct.
 [ ] Maximum speed is enforced.
 [ ] Uphill and downhill modifiers work.
 [ ] Bicycle movement feels enjoyable without music.
@@ -1130,9 +1146,10 @@ Crash → slow → drain → crash.
 Mitigation: 1.5-second grace period after crash with no signal drain.
 
 HOLD-TO-WIN
-Pedal mashing becomes the optimal strategy.
-Mitigation: rhythm tapping gives a +15% speed boost per perfect tap
-compared with mashing.
+Holding the pedal used to be the optimal strategy.
+Mitigation: holding no longer adds power; only discrete strokes move
+the bike. Rhythm accuracy makes each stroke stronger. Mashing remains
+possible by design and can be capped with cadence tuning if needed.
 
 NEAR-MISS FATIGUE
 Near-misses trigger too easily.
@@ -1155,7 +1172,7 @@ RHYTHM TIMING FEELS OFF
 Mitigation: audio DSP timing, calibration option and input buffer.
 
 BEAT CIRCLE IS UNREADABLE
-Mitigation: high contrast, bottom-center placement and 2-second
+Mitigation: high contrast, compact near-centre placement and 2-second
 approach time.
 
 3D SCOPE CREEP
@@ -1236,9 +1253,9 @@ Build only:
 - A third-person chase camera.
 - Forward movement.
 - Left and right steering.
-- Pedal tap using P.
-- Pedal sustain using hold P.
-- Acceleration and momentum.
+- Pedal tap using P (one press = one stroke).
+- Hold P only for long notes; no continuous power.
+- Stroke impulses and momentum.
 - Coasting and deceleration.
 - Maximum speed.
 

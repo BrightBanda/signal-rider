@@ -6,8 +6,8 @@ extends Node
 # Verifies the Beat Circle note system end-to-end at 80 BPM using explicit beat
 # positions (so results do not depend on wall-clock or audio timing):
 #   chart types, spawning, short hit windows, early/late/perfect/miss,
-#   long holds (complete / early release / miss), double notes, rests, and the
-#   visual edge -> target geometry.
+#   long holds (complete / early release / miss), double notes, rests, the
+#   visual edge -> target geometry, and perfect-hit ripple feedback.
 # ---------------------------------------------------------------------------
 
 var _resolved: Array = []
@@ -58,9 +58,14 @@ func _ready() -> void:
 	# --- Layout ------------------------------------------------------------
 	var screen := Vector2(960.0, 540.0)
 	var target: Vector2 = circle.get_target_center()
-	_check("Target circle is bottom-centre",
-		absf(target.x - screen.x * 0.5) < 2.0 and target.y > screen.y * 0.7,
+	var target_radius: float = circle.get_target_radius()
+	_check("Target circle sits near screen centre, not at the bottom",
+		absf(target.x - screen.x * 0.5) < 2.0
+			and target.y > screen.y * 0.45 and target.y < screen.y * 0.7,
 		"target=(%.1f, %.1f) screen=(%.1f, %.1f)" % [target.x, target.y, screen.x, screen.y])
+	_check("Target circle stays small",
+		target_radius >= 16.0 and target_radius <= 24.0,
+		"radius=%.1fpx" % target_radius)
 
 	_check("Timing window is the conductor's 150ms",
 		absf(float(conductor.input_buffer_ms) - 150.0) < 0.01,
@@ -86,12 +91,16 @@ func _ready() -> void:
 	_check("On-beat press is PERFECT", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "perfect",
 		"offset=%+.1fms" % float(r.get("offset_ms", 0.0)))
 	_check("Short note is removed after a hit", judge.get_active_notes().is_empty())
+	_check("Perfect hit spawns expanding ripples from the target",
+		circle.get_ripple_count() > 0, "ripples=%d" % circle.get_ripple_count())
 
 	_reset(judge)
 	judge.schedule_at(1.5)
 	r = judge.judge_press_at(4.12)
 	_check("90ms late press is LATE", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "late",
 		"offset=%+.1fms" % float(r.get("offset_ms", 0.0)))
+	_check("Late hit does not spawn perfect ripples", circle.get_ripple_count() == 0,
+		"ripples=%d" % circle.get_ripple_count())
 
 	_reset(judge)
 	judge.schedule_at(1.5)

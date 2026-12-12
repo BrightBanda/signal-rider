@@ -8,14 +8,16 @@ extends Node
 # pedal is currently held, and timestamps of the last press/release.
 #
 # This node performs no movement maths and no rhythm evaluation. The bicycle
-# controller reads is_held() to apply acceleration/momentum, and the rhythm
-# system (Phase 3+) will subscribe to the signals and time-stamps to judge
-# timing. This keeps the architecture rule intact:
+# controller listens to pedal_pressed and converts each press into one discrete
+# stroke impulse; held state is exposed for long-note judging and feedback, not
+# continuous acceleration. The rhythm system (Phase 3+) subscribes to the
+# signals and time-stamps to judge timing. This keeps the architecture rule
+# intact:
 #   "The pedal input and bicycle speed calculation must remain separate."
 #
-# Tap and hold are two modes of the same input: a tap is simply a short
-# press, which fires pedal_pressed then pedal_released; holding keeps
-# is_held() true until released.
+# Tap and hold are still two input shapes: a tap fires pedal_pressed then
+# pedal_released; holding keeps is_held() true until released. Holding does not
+# generate repeated strokes.
 # ---------------------------------------------------------------------------
 
 ## Fired the moment the pedal is pressed (start of a tap or hold).

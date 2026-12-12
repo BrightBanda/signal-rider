@@ -58,8 +58,9 @@ func _ready() -> void:
 	else:
 		print("FAIL: Speed not clamped to min: %f (min=%.1f)" % [min_clamped, configured_min])
 
-	# Restore normal speed
-	bike.set_speed(8.0)
+	# Restore normal speed (use the configured cruise rather than an old
+	# hard-coded value that may now equal the coast floor).
+	bike.set_speed(float(bike.cruise_speed))
 
 	# Test is_moving
 	if bike.has_method("is_moving"):

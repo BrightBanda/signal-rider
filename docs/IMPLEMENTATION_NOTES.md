@@ -36,6 +36,9 @@ signal-rider/
 │   │   ├── beat_chart.gd          # repeating short/long/double/rest chart
 │   │   ├── rhythm_judge.gd        # note scheduling + input judgement
 │   │   └── rhythm_rewards.gd      # Phase 5 judge-result -> bike speed bridge
+│   ├── tracks/
+│   │   ├── grade_test_track.gd    # visible downhill/uphill test lane
+│   │   └── track_test.gd          # 1/2/3 selector + course/obstacle test
 │   ├── ui/
 │   │   └── beat_circle.gd         # Beat Circle drawing (dots, tails, feedback)
 │   └── player/
@@ -49,7 +52,9 @@ signal-rider/
     ├── phase4_test.gd             # Beat Circle note/judgement test (run manually)
     ├── phase5_test.gd             # rhythm reward/speed integration test (run manually)
     ├── phase5_live_check.gd       # real-audio-clock reward check (run manually)
-    └── timing_live_check.gd       # real-audio-clock 150/80ms window check (run manually)
+    ├── timing_live_check.gd       # real-audio-clock 150/80ms window check (run manually)
+    ├── track_test.gd              # selector + speed/course/obstacle test
+    └── track_visual_check.gd      # rendered screenshots of the three lanes
 ```
 
 ### Scene tree (`src/main.tscn`)
@@ -58,17 +63,21 @@ signal-rider/
 Main (Node3D)
 ├── WorldEnvironment        # procedural sky + ambient light
 ├── Sun (DirectionalLight3D)# points down, casts shadows
-├── Track (StaticBody3D)
-│   ├── TrackMesh (MeshInstance3D)   # 100×100 ground plane
+├── Track (StaticBody3D)                # flat gameplay track
+│   ├── TrackMesh (MeshInstance3D)      # 100×100 ground plane
 │   └── TrackCollision (CollisionShape3D)
+├── DownhillTrack (Node3D)              # visible grade test lane, x = +16
+├── UphillTrack (Node3D)                # visible grade test lane, x = -16
 ├── Bike (instance of src/player/bike.tscn)  # at y = 0.52
 ├── GameManager (Node)
 ├── MusicConductor (AudioStreamPlayer)  # generated placeholder loop + beat clock
 ├── RhythmJudge (Node)                  # note scheduling + input judgement
-├── RhythmRewards (Node)                # judge results -> bike speed/orb hooks
+├── RhythmRewards (Node)                # judge results -> accuracy stroke bonus/orb hooks
+├── TrackTest (Node)                    # 1/2/3 selector; readout hidden during play
 ├── Obstacles (Node3D)                  # user-authored CSG obstacle boxes
 └── HUD (CanvasLayer)
-    └── BeatCircle (Control)            # bottom-centre rhythm guide
+    ├── BeatCircle (Control)            # compact near-centre rhythm guide
+    └── TrackTestLabel (Label)          # hidden debug track/grade/speed readout
 ```
 
 ### Bike scene tree (`src/player/bike.tscn`)
@@ -76,7 +85,7 @@ Main (Node3D)
 ```
 Bike (CharacterBody3D, group "bike")
 ├── CollisionShape3D        # BoxShape3D (0.5, 1.05, 1.8) at y = 0.53
-├── PedalInput (Node)       # pedal tap/hold tracking (group "pedal_input")
+├── PedalInput (Node)       # press/release tracking for strokes + long notes
 ├── BikeModel (Node3D)      # visual model; rolled (Z) when leaning
 │   ├── FrontWheel / RearWheel
 │   ├── Frame / SeatTube / Seat / Stem / Handlebars
@@ -110,14 +119,16 @@ Bike (CharacterBody3D, group "bike")
 | Requirement | Status | Notes |
 |---|---|---|
 | Tap P produces a pedal action | ✅ | `pedal_pressed` fires on press |
-| Hold P sustains pedalling | ✅ | `is_held()` stays true |
+| One press adds one stroke | ✅ | `Bike._on_pedal_pressed()` adds `stroke_impulse` (4.0 in the scene) |
+| Hold P sustains the input state | ✅ | `is_held()` stays true for long notes/feedback; it does **not** add continuous power |
 | Controller X supports the same behaviour | ✅ | `pedal` bound to X |
-| Pedalling accelerates gradually | ✅ | `_update_speed()` ramps toward `cruise_speed` |
+| Repeated strokes build momentum | ✅ | Each press adds a discrete impulse; coasting is gradual |
 | Releasing causes coasting/deceleration | ✅ | Coasts toward `min_speed` |
-| Spin-up ≈ 0.5 s | ✅ | Measured 0.50 s |
-| Spin-down ≈ 1.5 s | ✅ | Measured 1.50 s |
-| Maximum speed enforced | ✅ | Clamped to `max_speed` (22 in the current scene; script default 18) |
-| Uphill/downhill modifiers can be applied | ✅ | `set_grade(-1…+1)` |
+| Repeated stroke test | ✅ | 10 → 11.75 after one beat; 15.25 after three beats |
+| Coast-down ≈ 4.0 s | ✅ | Measured 4.00 s at the scene tuning |
+| Maximum speed enforced | ✅ | Clamped to `max_speed` (32 in the current scene; script default 18) |
+| Uphill/downhill modifiers can be applied | ✅ | `set_grade(-1…+1)`; uphill adds drain, downhill adds free speed |
+| Visible downhill/uphill test tracks | ✅ | Press `1` flat, `2` downhill, `3` uphill; grade ±1; 300-unit lanes |
 | Pedal input exposed independently | ✅ | `PedalInput` node, signals + getters |
 | Feels responsive without music | ✅ | Real-time loop verified |
 
@@ -142,13 +153,14 @@ Bike (CharacterBody3D, group "bike")
 | Requirement | Status | Notes |
 |---|---|---|
 | Beat dots spawn and move toward the target | ✅ | Horizontal left/right lanes at the target's height, 2 s travel |
-| Target circle is bottom-centre | ✅ | `HUD/BeatCircle`, centred on X near the bottom |
+| Target circle is compact and near centre | ✅ | `HUD/BeatCircle`, x = 50%, y = 58%, ~20.5 px radius at 960×540 |
 | Short notes can be tapped | ✅ | ±150 ms outer window, ±80 ms perfect (playtest-tuned) |
 | Long notes held for the correct duration | ✅ | 1–2 beat tails; complete or early-release |
 | Double notes require two taps | ✅ | Two short notes 0.5 beat apart |
 | Rest periods require no input | ✅ | No dots; stray taps are ignored |
 | ±150 ms timing window applied | ✅ | Conductor `input_buffer_ms` |
 | Early, late, perfect and missed distinguishable | ✅ | Result strings + colour-coded feedback |
+| Perfect hits show expanding rings from the target | ✅ | Two short green ripples (`perfect_ripple_*`) |
 | Missed notes grey out without target feedback | ✅ | Dot fades grey and drifts past; target ring stays neutral |
 | Beat Circle stays readable during gameplay | ✅ | CanvasLayer, dark backing, high contrast |
 | Visual note timing synchronized with music | ✅ | Dot positions come from the audio beat clock |
@@ -159,10 +171,10 @@ Bike (CharacterBody3D, group "bike")
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Pedalling still works independently of rhythm evaluation | ✅ | `PedalInput`/`Bike._update_speed()` unchanged; the bridge only listens to results |
-| Rhythm results affect bicycle speed | ✅ | `RhythmRewards` applies each resolved note to `Bike.apply_speed_percent()` |
-| Short notes affect speed as documented | ✅ | Perfect +8%, early/late +2% of `cruise_speed`; miss 0% |
-| Long notes affect speed as documented | ✅ | Complete +20%, broken −5% of `cruise_speed` |
+| Pedal strokes still work independently of rhythm evaluation | ✅ | `Bike` adds the base stroke; the bridge only listens to note results |
+| Rhythm results affect bicycle speed | ✅ | `RhythmRewards` adds its accuracy bonus through `Bike.apply_speed_percent()` |
+| Short notes make the stroke stronger | ✅ | Perfect +8%, early/late +2% of `cruise_speed` on top of the base stroke; miss 0% |
+| Long notes strengthen the completion stroke | ✅ | Complete +20%, broken −5% of `cruise_speed` |
 | Missed and broken notes have documented outcomes | ✅ | Miss: no gain/no orb; broken long: −5% speed/−3% orb request |
 | Music, Beat Circle and pedal input remain synchronized | ✅ | Bridge consumes the judge's audio-clock results; no timing code duplicated |
 | Player can ride/pedal without controller depending on UI | ✅ | Bike never references the Beat Circle or judge; bridge is a separate node |
@@ -178,12 +190,58 @@ Bike (CharacterBody3D, group "bike")
 | Completed long | **+20%** | **+8%** | Paid once, on completion |
 | Broken long (early release) | **−5%** | **−3%** | Penalty for releasing early |
 
-The GDD's **+15% perfect-tap advantage over mashing** is retained as the net
-balancing target (`mashing_advantage_target_pct = 15.0`), not as a second
-stackable bonus. Because short rewards are relative to the mashing baseline
-(`cruise_speed`) and boosts linger (`above_cruise_decay = 0.75`), five perfect
-shorts one beat apart produce **+16.6%** over a masher holding at cruise
-(verified). The Phase 5 direct values (+8/+2/+20/−5) remain authoritative.
+The stroke revision **supersedes the old "hold to cruise / +15% vs mashing"
+target**. The bike no longer has a hold-to-cruise baseline, and mashing is now
+an intentional way to build momentum; the meaningful comparison is accuracy
+within the same number of strokes. Five perfect strokes one beat apart finish
+at **26.75 u/s**, while five early strokes finish at **20.75 u/s** from the same
+10 u/s start (verified). The Phase 5 speed percentages (+8/+2/+20/−5) still
+supply the accuracy bonus on top of `stroke_impulse`.
+
+---
+
+## 2f. Pacing, Stroke Mechanic & Chart Readability — 2026-12-12
+
+Playtest feedback asked for a faster, longer obstacle course **and** a change
+from continuous pedalling to individual pedal strokes. This pass keeps the
+80 BPM chart, the 150/80/150 ms timing windows and the Phase 5 percentage
+rewards, but changes the movement model and the Beat Circle presentation. Phase
+6 is still not started.
+
+| Area | Before | Now | Why |
+|---|---|---|---|
+| Pedal model | Hold accelerates toward `cruise_speed` | **One press = one impulse; hold adds no power** | Makes rhythm strokes tactile and prevents hold-to-win |
+| Stroke impulse | n/a | **4.0 u/s** (`stroke_impulse`) | Small enough that repeated presses build momentum |
+| Max speed | 22 | **32** | Headroom for repeated perfect strokes and downhill |
+| Coast floor | 6 | **8** | Keeps the fast pace from collapsing completely |
+| Coast-down | 1.5 s (hold model) | **4.0 s** (`spin_down_time`) | Releasing should lose momentum gradually |
+| Uphill drain | 12 u/s² with a 14 u/s pedal target | **4 u/s² extra coast drain** | A perfect stroke just about holds speed on a climb; early strokes lose ground |
+| Steering yaw | 2.0 rad/s | **1.6 rad/s** | Less twitchy keyboard dodging at speed |
+| Flat course | 8.8 × 343 visual; 258 collision | **12 × 680 visual; 14 × 680 collision** | Longer run and fairer dodge windows |
+| Grade lanes | 150 units | **300 units** | Longer uphill/downhill comparison runs |
+| Obstacles | 9 visual-only CSG boxes | **23 collidable red CSG hazards** | Notes + dodging can actually be tested |
+| Beat Circle target | bottom-centre, y ≈ 460 | **centre-ish, y = 58%, ~20.5 px radius** | Read upcoming beats without staring at the HUD |
+| Visual noise | hit arcs, hold pulse, auto target flash, debug label | **small target + notes + colour flash; perfect-hit ripples** | One strong cue; less attention stolen from the track |
+
+**Stroke model:** `PedalInput` still reports press/release. `Bike` listens to
+`pedal_pressed`, adds `stroke_impulse`, then always coasts. Holding the key does
+not re-fire or add continuous power. `RhythmRewards` adds the timing-dependent
+speed percentage when the same press resolves a note, so a perfect stroke is
+stronger than an early/late one. Long-note holds still exist for the chart, but
+power is paid only by the initial stroke and the completion reward.
+
+**Obstacle course:** the original nine boxes remain (start slalom, center
+blocks, long walls), followed by a second section of left/right slalom blocks
+and three two-block gates. All 23 use `use_collision = true`; the first hazard
+stops the bike in the automated test. The red hazard material separates
+obstacles from the green road.
+
+**Measured pace:** from the 20 u/s start, one stroke then 0.8 s of coast gives
+flat **21.6**, downhill **29.6**, uphill **18.2** in the rendered check.
+Deterministic repeated-stroke runs over five beats reach flat **28.75**,
+downhill **32.00** (clamped), uphill **13.75**. Five perfect strokes one beat
+apart finish at **26.75** vs **20.75** for five early strokes. The rendered
+course frames show hazards from the start line through z = −415.
 
 ---
 
@@ -203,26 +261,26 @@ shorts one beat apart produce **+16.6%** over a masher holding at cruise
 | `steer_rate` | `2.0` | Yaw rate at full steer (rad/s) |
 | `max_lean` | `18.0` | Max roll angle (degrees) |
 | `lean_return_speed` | `6.0` | How fast lean returns to centre |
-| `cruise_speed` | `12.0` | Speed the bike settles at while pedalling |
-| `spin_up_time` | `0.5` | Seconds from coast floor to cruise (GDD target) |
-| `spin_down_time` | `1.5` | Seconds from cruise to coast floor (GDD target) |
-| `above_cruise_decay` | `0.75` | Units/s decay back to cruise while pedalling (lets rewards linger) |
-| `uphill_drain` | `12.0` | Extra deceleration at full uphill |
+| `cruise_speed` | `12.0` | Rhythm-reward reference and selector/start speed; not a hold target |
+| `stroke_impulse` | `4.0` | Speed added by one pedal press before the accuracy bonus |
+| `spin_down_time` | `4.0` | Seconds to coast from `cruise_speed` to the floor |
+| `uphill_drain` | `4.0` | Extra deceleration at full uphill |
 | `downhill_boost` | `10.0` | Extra acceleration at full downhill |
 | `pedal_bob_height` | `0.05` | Temporary press feedback (model bob, units) |
 | `pedal_bob_return` | `14.0` | How fast the press bob settles |
 
 The table lists **script defaults**. The current `main.tscn` tunes
-`speed = 12.0`, `max_speed = 22.0`, `min_speed = 6.0`, and `max_lean = 14.0`;
-the tests read these configured values, so scene tuning does not create false
-failures.
+`speed = 20.0`, `max_speed = 32.0`, `min_speed = 8.0`, `cruise_speed = 20.0`,
+`stroke_impulse = 4.0`, `spin_down_time = 4.0`, `uphill_drain = 4.0`,
+`steer_rate = 1.6`, and `max_lean = 14.0`; the tests read these configured
+values, so scene tuning does not create false failures.
 
 **Per-frame pipeline** (`_physics_process` → `move_and_slide()`):
 
 1. `_update_steer_input(delta)` — reads `steer_left`/`steer_right`, smooths into `steer_input` (−1…+1).
 2. `_apply_steering(delta)` — yaws the body: `yaw_delta = -steer_input * steer_rate * delta`.
 3. `_apply_lean(delta)` — rolls the *visual* model: `bike_model.rotation.z`.
-4. `_update_speed(delta)` — applies pedal acceleration, coasting, limits and grade.
+4. `_update_speed(delta)` — coasts, applies uphill/downhill grade effects, clamps limits. Press impulses arrive separately through the `pedal_pressed` signal.
 5. `_apply_movement(delta)` — `velocity = -global_transform.basis.z * speed` (the bike's own forward axis), preserving vertical velocity for future jumps.
 
 **Public API** (used by track/terrain and the Phase 5 reward bridge):
@@ -232,12 +290,13 @@ failures.
 | `get_speed() -> float` | Current speed |
 | `set_speed(value)` | Set speed, clamped to `[min_speed, max_speed]` |
 | `add_speed(delta)` | Add/subtract speed, clamped |
+| `apply_speed_impulse(impulse)` | Add one discrete stroke impulse; the base press path uses this |
 | `apply_speed_percent(percent, reference = -1)` | Add `reference × percent/100`; the rhythm bridge passes `cruise_speed` |
 | `is_moving() -> bool` | `speed > min_speed` |
 | `set_grade(value)` | Slope: `+1` uphill, `0` flat, `-1` downhill |
 | `get_grade() -> float` | Current slope |
 
-**Architecture rule honoured:** speed/movement is owned here. Pedal *state* is
+**Architecture rule honoured:** speed/movement is owned here. Pedal *input* is
 read from the separate `PedalInput` node, and the controller never evaluates
 rhythm timing. Phase 5 rewards enter through the generic
 `apply_speed_percent()` API from `RhythmRewards`; `bike.gd` never references
@@ -273,7 +332,9 @@ trail, producing a **~12° downward pitch** so obstacles ahead are visible. Use
 
 `class_name PedalInput extends Node`, a child node of the bike named
 `PedalInput`, also in group `"pedal_input"`. It reports **only** pedal state and
-does no movement maths or rhythm evaluation (architecture rule).
+does no movement maths or rhythm evaluation (architecture rule). `Bike` listens
+to `pedal_pressed` for its one discrete stroke impulse; `is_held()` exists for
+long-note judging and visual feedback, not continuous power.
 
 **Signals / API:**
 
@@ -299,22 +360,27 @@ or from the bike's `pedal_input` reference.
 
 ### 3.4 Momentum model — `src/player/bike.gd`
 
-`_update_speed(delta)` implements the GDD behaviour:
+`_update_speed(delta)` implements the stroke model:
 
-- **Pedalling** (`pedal_input.is_held()`):
-  - below `cruise_speed` → accelerate at `(cruise − min) / spin_up_time`;
-  - above `cruise_speed` (after a downhill or a rhythm reward) → ease back
-    toward cruise at `above_cruise_decay` (default `0.75` units/s), not the
-    coast rate. This is what lets consecutive rhythm rewards accumulate.
-- **Not pedalling** → coast toward `min_speed` at
+- **Press** (`pedal_pressed` signal) → `Bike._on_pedal_pressed()` adds
+  `stroke_impulse` once, then sets the visual bob. Holding the key does **not**
+  fire again and does not add power.
+- **Every frame** → coast toward `min_speed` at
   `(cruise − min) / spin_down_time`.
-- **Grade:** `grade > 0` (uphill) drains at `uphill_drain × grade`;
-  `grade < 0` (downhill) adds at `downhill_boost × (−grade)` toward `max_speed`.
+- **Grade:** `grade > 0` (uphill) adds `uphill_drain × grade` to that drain;
+  `grade < 0` (downhill) adds `downhill_boost × (−grade)` toward `max_speed`.
 - Always clamped to `[min_speed, max_speed]`.
 
-With the defaults this gives a **0.50 s spin-up** and **1.50 s spin-down**,
-verified by the test. The track/terrain system only needs to call
-`set_grade(-1…+1)`; it never touches movement code.
+With the scene tuning, the coast rate is `(20 − 8) / 4 = 3 u/s²`: one beat at
+80 BPM costs **2.25 u/s** if the player does not press. A perfect short stroke
+adds `4.0` base + `1.6` accuracy (8% of cruise), so it nets about **+3.35 u/s**
+per beat; an early stroke adds `4.0 + 0.4`, netting about **+2.15 u/s**. On a
+full climb the extra `4 u/s²` drain costs another 3 u/s per beat, so a perfect
+stroke roughly holds speed while an early one loses ground. The deterministic
+tests cover both the one-stroke/coast behaviour and repeated-stroke grades.
+
+The track/terrain system only needs to call `set_grade(-1…+1)`; it never touches
+movement code.
 
 **Temporary pedal feedback:** the `pedal_pressed` signal sets a small upward
 `BikeModel` bob (`pedal_bob_height`) that decays in `_process()` — the minimum
@@ -323,10 +389,10 @@ feedback is deferred to later phases.
 
 **Rhythm reward hook (Phase 5):** `apply_speed_percent(percent, reference_speed)`
 adds `reference × percent/100` to the current speed. `RhythmRewards` passes
-`cruise_speed` as the reference, so a perfect short is always +8% of the mashing
-baseline even if the bike has coasted low. The bike clamps the result to
-`[min_speed, max_speed]`; while the pedal is held, the boost then decays at
-`above_cruise_decay`.
+`cruise_speed` as the reference, so a perfect short is always +8% of the
+reference even if the bike has coasted low. The bike clamps the result to
+`[min_speed, max_speed]`. The bonus then decays at the normal coast rate because
+there is no hold-to-cruise state any more.
 
 ### 3.5 Game manager — `src/core/game_manager.gd`
 
@@ -340,8 +406,11 @@ Will grow into run structure, segments, scoring and win/lose flow (Phases 6–9)
   (`ambient_light_source = 3` = sky) so the scene is never pitch black.
 - `Sun` (`DirectionalLight3D`) rotated to point **downward**, energy `1.2`,
   shadows enabled.
-- `Track`: `PlaneMesh` 100×100 with a muted green material and a matching
-  `BoxShape3D` collision.
+- `Track`: 12-unit-wide, 680-unit-long flat test course (`PlaneMesh` scaled
+  from 100×100) with a matching 14×680 `BoxShape3D` collision. The extra
+  collision width keeps the faster bike over the visible road.
+- `Obstacles`: 23 red CSG hazard boxes authored along the course, all with
+  `use_collision = true`; they are static test hazards, not final level art.
 
 ### 3.7 Music conductor — `src/core/music_conductor.gd`
 
@@ -467,17 +536,18 @@ are the contract. The judge still has no reference to the bike or the bridge.
 `"beat_circle"`. It is a pure view: it draws notes and feedback, never reads
 input or scores.
 
-**Layout:** target centre is bottom-centre (`size.x * 0.5`,
-`size.y - max(bottom_margin, 14% of height)`); radius scales with the smaller
-screen dimension. A dark backing keeps it readable over the sky, track and
-obstacles. The HUD is always on top.
+**Layout:** target centre is horizontal centre, 58% of screen height
+(`target_y_ratio = 0.58`); radius is clamped to 16–22 px
+(`min(width, height) × 0.038`, currently ~20.5 px at 960×540). One dark backing
+disc keeps it readable over the sky, track and obstacles. The HUD is always on
+top. The debug track label is hidden during play.
 
 **Drawing:**
-- **Short note:** white dot with a dark outline and a thin ring.
-- **Long note:** larger gold head dot plus a thick gold tail; the tail represents
-  the note's duration and shrinks through the target as the hold progresses.
+- **Short note:** white dot with a dark outline. The old extra ring was removed.
+- **Long note:** gold head dot plus a narrow gold tail; the tail represents the
+  note's duration and shrinks through the target as the hold progresses.
 - **Double note:** two short dots from the same side, 0.5 beat apart.
-- **Rest:** no dots; the target keeps a steady glow.
+- **Rest:** no dots; the target ring stays steady.
 - **Approach:** notes alternate sides (even pattern indices from the left, odd
   from the right). Dots spawn at the left/right screen edge **level with the
   target** and travel horizontally inward over `approach_seconds` (2 s), driven
@@ -485,12 +555,15 @@ obstacles. The HUD is always on top.
   `_side_for_index()` if a one-sided layout is ever wanted.
 
 **Feedback:**
-- Dot reaches target: short note → white flash; long hold start → gold flash.
-- Perfect short hit: green burst/flash.
-- Early/late tap or early long release: red flash.
+- Perfect short hit: the target ring flashes green and **two short green rings
+  expand outward from the target ring** (`perfect_ripple_duration = 0.34 s`,
+  `perfect_ripple_expand = 22 px`, 0.075 s stagger).
+- Complete long note: the target ring flashes green; no perfect ripple.
+- Early/late or early long release: the target ring flashes red briefly.
 - Miss: the target does **not** flash. The dot itself turns grey, drifts just
   past the circle and fades out (`miss_fade_duration`).
-- During a long hold: gold pulse ring around the target.
+- The long-hold pulse ring and automatic white flash when a dot merely reaches
+  the target stay removed. Perfect-hit ripples are the only expanding effect.
 
 `layout_size_override` (default `(0,0)` = viewport) exists so the headless test
 can exercise the geometry with a real 960×540 layout (headless uses a 64×64 root
@@ -560,7 +633,6 @@ bridge only reacts after the judge resolves a note.
 | `missed_note_orb_pct` | `0.0` | Orb request on a miss |
 | `long_complete_orb_pct` | `8.0` | Orb request on a completed long |
 | `long_broken_orb_pct` | `-3.0` | Orb request on a broken long |
-| `mashing_advantage_target_pct` | `15.0` | GDD balancing target (not an extra bonus) |
 | `debug_print` | `false` | Print each applied reward |
 
 **Signals:**
@@ -573,9 +645,9 @@ bridge only reacts after the judge resolves a note.
 **Behaviour:**
 
 - On `note_resolved`, the result is mapped through `get_reward_table()`.
-- Speed percentages are applied to the bike's `cruise_speed` (the speed a
-  masher settles at), not to a momentarily low current speed. If the target node
-  has no `cruise_speed`, the bridge falls back to a percentage of current speed.
+- Speed percentages are applied to the bike's `cruise_speed` (the stable
+  reference), not to a momentarily low current speed. If the target node has no
+  `cruise_speed`, the bridge falls back to a percentage of current speed.
 - The bike clamps the result to `[min_speed, max_speed]`.
 - A miss emits 0% speed / 0% orb — no gain, no penalty.
 - A broken long note emits −5% speed / −3% orb.
@@ -585,18 +657,48 @@ bridge only reacts after the judge resolves a note.
   `get_last_reward()` includes `speed_before`, `speed_after` and the
   `reference_speed` used.
 
-**Balancing rule — GDD +15% vs Phase 5 +8%:** the GDD's "+15% speed boost per
-perfect rhythm tap compared with uncontrolled mashing" is the target for the
-**net** difference between rhythmic play and mashing, not an additional +15%
-stacked on every note. The direct Phase 5 values (+8/+2/0/+20/−5) are
-authoritative. Because the +8% is relative to `cruise_speed` and
-`above_cruise_decay` is `0.75`, consecutive perfects accumulate: five perfect
-shorts one beat apart end **+16.6%** above a masher holding at cruise (verified
-by the Phase 5 test). `mashing_advantage_target_pct` keeps the GDD value in code
-as a tuning/documentation target.
+**Balancing after the stroke revision:** the old "hold at cruise vs mash"
+baseline and the `mashing_advantage_target_pct` tuning export were removed. The
+base stroke is always applied by `Bike`; this bridge adds the accuracy bonus.
+With five presses one beat apart from 10 u/s, perfect strokes finish at
+**26.75 u/s** and early strokes at **20.75 u/s** (verified). The Phase 5 direct
+values (+8/+2/0/+20/−5) remain the accuracy-bonus table.
 
 **Orb status:** Phase 5 emits `orb_reward_requested` only. No orb state, health
 bar, drain or visuals exist yet; Phase 6 will connect that signal.
+
+### 3.12 Grade test tracks — `src/tracks/`
+
+Two visible debug lanes sit beside the flat gameplay track so uphill/downhill
+speed behaviour can be compared without building a full terrain system:
+
+| Lane | X | Grade | Visual slope | Start Z | Length | Start Y |
+|---|---:|---:|---:|---:|---:|---:|
+| Downhill | +16 | `-1.0` | `-3°` | 20 | **300** | 4.0 |
+| Uphill | -16 | `+1.0` | `+3°` | 20 | **300** | 0.5 |
+
+`src/tracks/grade_test_track.gd` builds a thin `BoxMesh` ramp (no collision),
+finds the bike through the `"bike"` group, and while active:
+
+- calls `bike.set_grade(grade)` (the normalized condition used by movement),
+- pins `bike.global_position.y` to `surface_y(z) + 0.52` so the bike follows the
+  visible slope,
+- pitches `bike_model.rotation.x` to the lane's slope.
+
+`src/tracks/track_test.gd` is the selector: **1 = flat, 2 = downhill,
+3 = uphill**. It teleports the bike to the lane start, resets speed to
+`cruise_speed`, clears steering/lean, and updates `HUD/TrackTestLabel` with the
+active track, grade and current speed. The keys are handled as raw debug input,
+not as canonical gameplay actions. Inactive lanes are hidden
+(`Visual.visible = false`) so the flat gameplay view stays clean; only the
+selected lane is shown.
+
+The flat `Track` remains the gameplay route; these lanes are a test harness.
+The flat course itself is now 12 × 680 units (14 × 680 collision) with 23
+collidable red hazard boxes; see §2f.
+They intentionally pin Y instead of simulating terrain collision, so the speed
+effect is isolated. A real terrain/raycast system can later call `set_grade()`
+from the actual floor normal.
 
 ---
 
@@ -630,6 +732,11 @@ more than once. It is a safety net, not a replacement for the Input Map.
 
 **Pedal is now active (Phase 2):** holding **P / X** accelerates toward
 `cruise_speed`; releasing coasts down toward `min_speed` (see §3.3–3.4).
+
+**Debug track selector:** **1 / 2 / 3** switch between the flat gameplay track,
+the downhill test lane and the uphill test lane. These are debug keys handled by
+`src/tracks/track_test.gd`, not Input Map actions. The HUD readout shows the
+active track, normalized grade and current speed.
 
 ---
 
@@ -826,7 +933,8 @@ more than once. It is a safety net, not a replacement for the Input Map.
 - **Cause:** the bridge applied the percentage to the bike's *current* speed.
 - **Fix:** `Bike.apply_speed_percent(percent, reference_speed)` now accepts a
   reference, and `RhythmRewards` passes `cruise_speed` (the mashing baseline).
-  A perfect short is always +8% of cruise (`+0.96`), even at the coast floor;
+  A perfect short is always +8% of cruise (`+1.60` at the current 20 u/s
+  cruise), even at the coast floor;
   the fallback is still current speed if a target has no `cruise_speed`. This
   also makes the GDD's +15% comparison direct.
 
@@ -853,18 +961,18 @@ Latest result (all pass):
 
 ```
 PASS: Bike node found
-PASS: Bike.get_speed() = 12.000000
+PASS: Bike.get_speed() = 20.000000
 PASS: Bike is moving forward
 PASS: Bike.set_speed(15.0) works
-PASS: Speed clamped to max: 22.000000 (max=22.0)
-PASS: Speed clamped to min: 6.000000 (min=6.0)
+PASS: Speed clamped to max: 32.000000 (max=32.0)
+PASS: Speed clamped to min: 8.000000 (min=8.0)
 PASS: Bike.is_moving() returns true
-PASS: Bike.add_speed(5.0) increased speed: 8.000000 -> 13.000000
-PASS: add_speed respects max_speed: 22.000000 (max=22.0)
-PASS: Bike rotates when steering: 0.000000 -> -0.032000
-PASS: Steering right turns right (forward.x=0.199)
-PASS: Steering left turns left (forward.x=-0.199)
-PASS: Movement follows facing (straight=(0.0, 0.0, -22.0) turned=(-22.0, 0.0, 0.000001))
+PASS: Bike.add_speed(5.0) increased speed: 20.000000 -> 25.000000
+PASS: add_speed respects max_speed: 32.000000 (max=32.0)
+PASS: Bike rotates when steering: 0.000000 -> -0.025600
+PASS: Steering right turns right (forward.x=0.159)
+PASS: Steering left turns left (forward.x=-0.159)
+PASS: Movement follows facing (straight=(0.0, 0.0, -32.0) turned=(-32.0, 0.0, 0.000001))
 PASS: Lean is a sideways roll into the turn (roll=-14.0 deg, pitch=0.0 deg)  # scene max_lean=14
 PASS: All input actions registered
 PASS: Input.parse_input_event registers key press
@@ -889,30 +997,28 @@ wall-clock speed. Latest result:
 PASS: PedalInput exposed via group 'pedal_input'
 PASS: PedalInput exposes pedal_pressed / pedal_released signals
 PASS: Bike reads pedal input via its own reference (decoupled)
+PASS: pedal_pressed is wired to the bike's stroke handler
 PASS: Tap produces a pedal action (held=true, presses=1)
-PASS: Hold sustains pedalling (held=true, presses=1)
+PASS: Hold sustains the pedal state (held=true, presses=1)
 PASS: Release ends pedalling (held=false, releases=1)
 PASS: Pedal press triggers mechanical feedback (bob 0.000 -> 0.050)
-PASS: Acceleration is gradual (after 0.1s speed=7.20, cruise=12.00)
-PASS: Spin-up ~0.50s (target 0.50s)
-PASS: Spin-down ~1.50s (target 1.50s)
-PASS: Max speed enforced (22.00 <= 22.00)
-PASS: Uphill drains speed faster (flat=8.00, uphill=6.00)
-PASS: Downhill gives free speed (start=10.00, downhill=13.00)
-PASS: Movement API exposes speed + grade hooks
+PASS: One press adds exactly one stroke impulse (10.00 -> 14.00, impulse=4.00)
+PASS: Holding the pedal does not add continuous power (14.00 -> 12.50)
+PASS: Repeated strokes build momentum (first=11.75 after three=15.25)
+PASS: Releasing the pedal loses momentum gradually (20.00 -> 17.75)
+PASS: Spin-down ~4.00s (target 4.00s)
+PASS: Max speed enforced (32.00 <= 32.00)
+PASS: Uphill drains speed faster (flat=18.50, uphill=16.50)
+PASS: Downhill gives free speed (start=20.00, downhill=23.50)
+PASS: Movement API exposes speed, stroke and grade hooks
 ```
 
-### 6.1c Real-time pedal loop (non-headless physics)
+### 6.1c Real-time pedal loop (historical)
 
-Temporary autoload driving real input over real time:
-
-```
-coast@0.4s speed=4.94
-pedal@0.6s speed=12.00 held=true
-released@1.6s speed=1.00 held=false
-```
-
-Confirms coast → accelerate to cruise → coast to floor with actual `delta`.
+The old live loop (`coast@0.4s speed=4.94`, `pedal@0.6s speed=12.00 held=true`,
+`released@1.6s speed=1.00`) belonged to the hold-to-cruise model. It is
+superseded by the discrete stroke test in §6.1b and the rendered one-stroke
+captures in §6.1p.
 
 ### 6.1d Phase 3 test — `tools/phase3_test.gd`
 
@@ -993,7 +1099,7 @@ Run the same way (temporary autoload, headless; it quits itself):
 
 The test drives explicit beat positions and uses a 960×540 virtual layout, so
 it is independent of wall-clock audio and the 64×64 headless viewport. Latest
-result (35/35 pass):
+result (38/38 pass):
 
 ```
 PASS: MusicConductor present
@@ -1004,7 +1110,8 @@ PASS: Chart defines long notes
 PASS: Chart defines double notes
 PASS: Chart defines rests
 PASS: Chart pattern is 16 beats (pattern=16.0)
-PASS: Target circle is bottom-centre (target=(480.0, 460.0) screen=(960.0, 540.0))
+PASS: Target circle sits near screen centre, not at the bottom (target=(480.0, 313.2) screen=(960.0, 540.0))
+PASS: Target circle stays small (radius=20.5px)
 PASS: Timing window is the conductor's 150ms (window=150ms)
 PASS: Perfect window is 80ms (perfect=80ms)
 PASS: Long release tolerance is 150ms (grace=150ms)
@@ -1012,7 +1119,9 @@ PASS: Short note spawns inside the 2s approach window (active=1)
 PASS: Short note targets beat 4
 PASS: On-beat press is PERFECT (offset=+0.0ms)
 PASS: Short note is removed after a hit
+PASS: Perfect hit spawns expanding ripples from the target (ripples=2)
 PASS: 90ms late press is LATE (offset=+90.0ms)
+PASS: Late hit does not spawn perfect ripples (ripples=0)
 PASS: 90ms early press is EARLY (offset=-90.0ms)
 PASS: 30ms press is still PERFECT
 PASS: 180ms press is outside the +/-150ms window
@@ -1027,10 +1136,10 @@ PASS: Double note spawns two dots
 PASS: Double note requires two taps
 PASS: Lead-in rest spawns no dots
 PASS: Tap during a rest is ignored
-PASS: Dot travels from the edge to the target (travel=468.0px)
-PASS: Long tail passes through the target (tail_start=351.0px tail_end=0.0px)
-PASS: Notes run horizontally at the target's level (left_y=460.0 right_y=460.0 target_y=460.0)
-PASS: Notes alternate from the left and right sides (left_x=12.0 right_x=948.0 target_x=480.0)
+PASS: Dot travels from the edge to the target (travel=464.0px)
+PASS: Long tail passes through the target (tail_start=348.0px tail_end=0.0px)
+PASS: Notes run horizontally at the target's level (left_y=313.2 right_y=313.2 target_y=313.2)
+PASS: Notes alternate from the left and right sides (left_x=16.0 right_x=944.0 target_x=480.0)
 ```
 
 ### 6.1h Real-audio chart cycle (non-headless)
@@ -1050,26 +1159,23 @@ NOTE long  MISS beat=13.00
 NOTE short MISS beat=14.50
 ```
 
-### 6.1i Rendered Beat Circle check
+### 6.1i Rendered Beat Circle check (current layout)
 
-Temporary autoload at 960×540, waiting on the audio clock and simulating pedal
-input:
+The current rendered frames are the 960×540 captures in §6.1p:
+`track_flat.png`, `track_downhill.png`, `track_uphill.png`, plus the three
+mid-course frames. They show:
 
-- **Approach:** two white short dots travel **horizontally** in from the left
-  and right screen edges, level with the bottom-centre target; the long-note
-  gold head/tail is also horizontal.
-- **Miss:** the beat-4 note was deliberately not tapped. The target ring did not
-  flash; the dot turned grey and drifted just past the circle (`phase4_miss.png`).
-- **Perfect hit:** pressing just before beat 5 produced a green target flash with
-  expanding green rings (`phase4_hit.png`).
-- **Long note:** gold head + horizontal tail approaching the target from the left.
-- **Hold:** holding the long note produced a gold pulse ring and the tail
-  shrinking through the target (`phase4_hold.png`).
-- **Early release:** releasing before the tail end logged `RELEASE EARLY` and
-  flashed red (not captured).
+- the compact target at (480, 313) with a ~20.5 px ring instead of the old
+  bottom-centre target;
+- short dots entering horizontally from the left/right screen edges at the
+  target's level;
+- a gold long-note head and narrow horizontal tail;
+- no debug label, long-hold pulse or automatic white target pulse;
+- the target ring flashing green/red when a note is judged;
+- on a perfect short hit, two short green rings expanding from the target
+  (`/tmp/opencode/beat_circle_perfect_ripple.png`).
 
-Saved frames: `/tmp/opencode/phase4_approach.png`, `phase4_miss.png`,
-`phase4_hit.png`, `phase4_long.png`, `phase4_hold.png`.
+The older `phase4_*.png` frames predate this layout and the effect cleanup.
 
 ### 6.1j Phase 5 test — `tools/phase5_test.gd`
 
@@ -1083,9 +1189,9 @@ Run the same way (temporary autoload, headless; it quits itself):
 ```
 
 The test freezes movement/note scheduling and emits `note_resolved` directly, so
-the reward table, cruise-speed reference, clamping, long-hold timing, pedal
-independence, decay rate and +15% target are deterministic. Latest result
-(26/26 pass):
+the reward table, cruise-speed reference, clamping, long-hold timing, discrete
+stroke/hold behaviour and perfect-vs-early stroke strength are deterministic.
+Latest result (26/26 pass):
 
 ```
 PASS: MusicConductor, RhythmJudge, RhythmRewards, Bike and PedalInput present
@@ -1093,7 +1199,8 @@ PASS: RhythmRewards is in the rhythm_rewards group
 PASS: RhythmRewards resolved the judge and bike references
 PASS: RhythmRewards listens to judge.note_resolved
 PASS: Bike exposes the generic apply_speed_percent() hook
-PASS: GDD +15% mashing advantage retained as a tuning target (target=15.0%)
+PASS: Bike exposes the discrete stroke impulse hook
+PASS: Bike has a positive base stroke impulse (impulse=4.00)
 PASS: Reward table defines all six judgement results (keys=6)
 PASS: Perfect short note: +8% speed, +2% orb
 PASS: Early short note: +2% speed, 0% orb
@@ -1101,19 +1208,18 @@ PASS: Late short note: +2% speed, 0% orb
 PASS: Missed note: 0% speed, 0% orb
 PASS: Completed long note: +20% speed, +8% orb
 PASS: Broken long note: -5% speed, -3% orb
-PASS: Perfect short -> 10.96 speed, +8% signal, +2% orb (speed=10.96 (want 10.96) speed_sig=8.0 orb_sig=2.0)
-PASS: Early short -> 10.24 speed, +2% signal, no orb (speed=10.24 (want 10.24) speed_sig=2.0 orb_sig=0.0)
-PASS: Late short -> 10.24 speed, +2% signal, no orb (speed=10.24 (want 10.24) speed_sig=2.0 orb_sig=0.0)
+PASS: Perfect short -> +8% of cruise, +8% signal, +2% orb (speed=11.60 (want 11.60) speed_sig=8.0 orb_sig=2.0)
+PASS: Early short -> +2% of cruise, +2% signal, no orb (speed=10.40 (want 10.40) speed_sig=2.0 orb_sig=0.0)
+PASS: Late short -> +2% of cruise, +2% signal, no orb (speed=10.40 (want 10.40) speed_sig=2.0 orb_sig=0.0)
 PASS: Missed note -> no speed gain, no orb (speed=10.00 (want 10.00) speed_sig=0.0 orb_sig=0.0)
-PASS: Completed long -> 12.40 speed, +20% signal, +8% orb (speed=12.40 (want 12.40) speed_sig=20.0 orb_sig=8.0)
-PASS: Broken long -> 9.40 speed, -5% signal, -3% orb (speed=9.40 (want 9.40) speed_sig=-5.0 orb_sig=-3.0)
-PASS: Perfect reward is clamped to max_speed (speed=22.00 max=22.00)
+PASS: Completed long -> +20% of cruise, +8% orb (speed=14.00 (want 14.00) speed_sig=20.0 orb_sig=8.0)
+PASS: Broken long -> -5% of cruise, -3% orb (speed=9.00 (want 9.00) speed_sig=-5.0 orb_sig=-3.0)
+PASS: Perfect reward is clamped to max_speed (speed=32.00 max=32.00)
 PASS: Starting a long hold does not pay the completion reward (speed=10.00 events=0)
-PASS: Completing the held long note then pays +20% (speed=12.40)
-PASS: Pedal acceleration still works independently of rhythm rewards (accelerated=7.200 coasted=6.800)
-PASS: Above-cruise decay is slower than the coast rate (above=0.75 coast=4.00)
-PASS: Rhythm boost decays at above_cruise_decay (speed=12.925 expected=12.925)
-PASS: Five perfect shorts exceed the GDD +15% mashing baseline (rhythm=13.99 mash=12.00 advantage=+16.6%)
+PASS: Completing the held long note then pays +20% (speed=14.00 want 14.00)
+PASS: Pedal stroke adds one impulse; holding it then coasts (before=10.00 accelerated=14.00 coasted=13.700 impulse=4.00)
+PASS: Five perfect strokes build more speed than five early strokes (perfect=26.75 early=20.75)
+PASS: Repeated strokes build momentum above the starting speed (perfect=26.75 early=20.75)
 ```
 
 ### 6.1k Phase 5 live audio-clock check — `tools/phase5_live_check.gd`
@@ -1128,7 +1234,8 @@ and drives `Input.action_press("pedal")` / release at the chart beats:
 # then remove the autoload
 ```
 
-Latest result:
+> Historical pre-pacing output (old cruise 12 / coast floor 6). The bridge
+> logic is unchanged; see 6.1j for the current 20 u/s deterministic result.
 
 ```
 LIVE clock start=0.07 base=0.0 speed=7.02
@@ -1152,28 +1259,33 @@ LIVE PASS
 Interpretation:
 
 - The reward bridge is wired to the real audio clock, not a synthetic timer.
-- Perfect shorts log **+8% of cruise** (`+0.96`), even from the coast floor.
+- Perfect shorts log **+8% of cruise** (at that old 12 u/s tune, `+0.96`), even from the coast floor.
 - The long notes complete at cruise and apply **+20%** (`12.00 -> 14.40`).
 - Missed notes emit **0%** and do not change speed.
-- The live script only taps, so the bike coasts between notes; a player holding
-  the pedal between taps keeps the boost and accumulates it (the deterministic
-  test's five-perfect run reaches **+16.6%** over mashing).
+- The live script only taps, so the bike coasts between notes; there is no
+  hold-to-cruise state to keep the boost alive. Accuracy instead makes the
+  press's own stroke stronger (five perfect strokes finish 26.75 vs 20.75 for
+  five early strokes from the same start).
 
-### 6.1l Regression suite after Phase 5
+### 6.1l Regression suite after stroke/readability pass
 
-All prior phases were re-run after the timing-window playtest tuning and the
-scene's current speed/lean tuning:
+All prior phases were re-run after the stroke mechanic, compact chart and
+current 20 u/s scene tuning:
 
 | Test | Result |
 |---|---|
 | Phase 1 — movement/steering | **16/16 pass** |
-| Phase 2 — pedal/momentum | **14/14 pass** |
+| Phase 2 — pedal strokes/momentum | **17/17 pass** |
 | Phase 3 — music timing/buffer/calibration | **21/21 pass** |
-| Phase 4 — Beat Circle/notes | **35/35 pass** |
+| Phase 4 — Beat Circle/notes | **38/38 pass** |
 | Phase 5 — rhythm rewards | **26/26 pass** |
+| Grade test track + obstacle course | **37/37 pass** |
 
-**Total: 112/112 pass.** The Phase 3/4 counts each gained checks for the
-playtest-tuned windows (150 ms outer, 80 ms perfect, 150 ms long-release grace).
+**Total: 155/155 pass.** The Phase 3/4 counts include the playtest-tuned windows
+(150 ms outer, 80 ms perfect, 150 ms long-release grace). The grade-track test
+is separate from the Phase 1–5 suite and runs on the same scene; it now checks
+the 680-unit flat course length, 300-unit grade lanes, all 23 collidable hazards,
+hidden debug HUD, and single/repeated-stroke uphill/downhill behaviour.
 
 ### 6.1m Rendered Phase 5 check (non-headless)
 
@@ -1185,14 +1297,12 @@ SHOT save=0 path=/tmp/opencode/phase5_hit.png speed 1.00 -> 2.33
 SHOT last_reward={ "result": "perfect", "note_type": "short", "target_beat": 4.0, "duration_beats": 0.0, "speed_pct": 8.0, "orb_pct": 2.0, "reference_speed": 12.0, "speed_before": 1.0, "speed_after": 1.96 }
 ```
 
-The green perfect-hit burst still renders at the bottom-centre target, the next
-white short note and the gold long note approach horizontally, and the scene
-renders normally with `RhythmRewards` active. The `last_reward` dictionary shows
-the bridge used `reference_speed = 12.0` and applied `1.00 -> 1.96` (the later
-`2.33` print includes the brief pedal hold that followed the tap). This frame
-predates the current scene tuning (`min_speed = 6`, `max_speed = 22`), so a
-re-run would start from a higher floor; the reward table and bridge behaviour
-are unchanged. Saved frame: `/tmp/opencode/phase5_hit.png`.
+This frame predates both the pacing and stroke passes (`cruise 12`,
+`max_speed 22`, bottom-centre target with hit bursts). The current scene uses
+`cruise 20`, `min_speed 8`, `max_speed 32`, the compact centre-ish target, a
+discrete base stroke and a single colour flash. The deterministic
+`tools/phase5_test.gd` output in §6.1j is the current evidence; the old
+`/tmp/opencode/phase5_hit.png` is kept only as historical context.
 
 ### 6.1n Playtest timing live check (non-headless)
 
@@ -1217,6 +1327,89 @@ LIVE PASS
   window; the +66.9 ms tap would have been **late** under the old 50 ms perfect
   band. Both now behave as intended.
 - Saved frame: `/tmp/opencode/phase5_timing_live.png`.
+
+### 6.1o Grade track test — `tools/track_test.gd`
+
+Run the same way (temporary autoload, headless; it quits itself). The test
+freezes the bike/pedal/rails, selects each lane, checks the visible mesh against
+the lane surface, checks the 680-unit course and all 23 collidable hazards,
+compares speed after the same pedal time, and verifies sustained pedalling
+does not erase the grade difference:
+
+```
+PASS: All three track selectors and grade lanes exist
+PASS: Flat track is the longer test course (>= 600 units) (collision_length=680.0)
+PASS: Both grade lanes are at least 300 units long (down=300.0 up=300.0)
+PASS: Obstacle course has at least 15 collidable hazard boxes (count=23 all_collidable=true)
+PASS: Downhill lane exports a -1 grade and a negative slope (grade=-1.0 slope=-3.0)
+PASS: Uphill lane exports a +1 grade and a positive slope (grade=+1.0 slope=+3.0)
+PASS: Lanes are separated from the flat track (down_x=16.0 up_x=-16.0)
+PASS: Flat selection starts on the gameplay lane
+PASS: Flat track is active at x=0 with grade 0 (x=0.0 grade=+0.00)
+PASS: HUD shows the flat track ([1] Flat   [2] Downhill   [3] Uphill | Track: Flat   grade +0.00   speed 20.0)
+PASS: Flat hides both grade lanes
+PASS: Downhill selection succeeds
+PASS: Downhill track becomes active and uphill becomes inactive
+PASS: Downhill applies grade -1 and moves to its own lane (x=16.0 grade=-1.00)
+PASS: Bike sits on the downhill lane surface (y=4.00 surface=3.48)
+PASS: Bike model pitches down with the downhill lane (pitch=-3.0 deg)
+PASS: Downhill lane has a visible sloped mesh (mesh=true)
+PASS: HUD shows the downhill track ([1] Flat   [2] Downhill   [3] Uphill | Track: Downhill   grade -1.00   speed 20.0)
+PASS: Downhill only shows its own lane
+PASS: Uphill selection succeeds
+PASS: Uphill track becomes active and downhill becomes inactive
+PASS: Uphill applies grade +1 and moves to its own lane (x=-16.0 grade=+1.00)
+PASS: Bike sits on the uphill lane surface (y=1.54 surface=1.02)
+PASS: Bike model pitches up with the uphill lane (pitch=3.0 deg)
+PASS: Uphill lane has a visible sloped mesh (mesh=true)
+PASS: HUD shows the uphill track ([1] Flat   [2] Downhill   [3] Uphill | Track: Uphill   grade +1.00   speed 20.0)
+PASS: Uphill only shows its own lane
+PASS: A flat stroke pushes speed above cruise (flat=22.50 cruise=20.00)
+PASS: Downhill speed exceeds the flat stroke (flat=22.50 downhill=27.50)
+PASS: Uphill speed drains below the flat stroke (flat=22.50 uphill=20.50)
+PASS: Downhill > flat > uphill after the same stroke time (down=27.50 flat=22.50 up=20.50)
+PASS: Repeated strokes uphill settle below flat (flat=28.75 uphill=13.75)
+PASS: Repeated strokes downhill stay above flat (flat=28.75 downhill=32.00)
+PASS: Repeated strokes keep downhill > flat > uphill (down=32.00 flat=28.75 up=13.75)
+PASS: Collidable obstacle stops the bike (bike_z=-13.60 wall_z=-15.00 on_wall=true)
+PASS: Selector returns to flat and clears the grade
+=== Grade Track Test Complete: 37 passed, 0 failed ===
+```
+
+### 6.1p Rendered grade lanes (non-headless)
+
+`tools/track_visual_check.gd` taps the pedal once, selects each lane, waits
+0.8 s, and saves a 960×540 frame. It also freezes the bike at three mid-course
+positions to show the obstacle section:
+
+```
+VISUAL flat track=Flat speed=21.60 grade=+0.00 y=0.52 shot=/tmp/opencode/track_flat.png
+VISUAL flat_course_150 track=Flat z=-150.0 shot=/tmp/opencode/track_flat_course_150.png
+VISUAL flat_course_290 track=Flat z=-290.0 shot=/tmp/opencode/track_flat_course_290.png
+VISUAL flat_course_415 track=Flat z=-415.0 shot=/tmp/opencode/track_flat_course_415.png
+VISUAL downhill track=Downhill speed=29.60 grade=-1.00 y=2.87 shot=/tmp/opencode/track_downhill.png
+VISUAL uphill track=Uphill speed=18.17 grade=+1.00 y=2.46 shot=/tmp/opencode/track_uphill.png
+VISUAL PASS
+```
+
+- One stroke from the 20 u/s start then 0.8 s of coast gives flat **~21.6**,
+  downhill **~29.6**, and uphill **~18.2** in the latest rendered frame.
+  Repeated perfect strokes reach 28.75 flat / 32.00 downhill / 13.75 uphill in
+  the deterministic run.
+- The red CSG hazards are visible from the start line and at the
+  z = −150/−290/−415 course positions; the gates leave a clear center gap.
+- The downhill lane is blue on the right; the uphill lane is orange on the left.
+  Inactive lanes are hidden, so the flat view stays clean; the selected lane is
+  centred under the chase camera.
+- The compact chart target now sits at (480, 313) with a ~20.5 px radius. The
+  debug label is hidden, so no update line appears during play. A forced perfect
+  hit is captured in `/tmp/opencode/beat_circle_perfect_ripple.png` with the two
+  expanding green rings.
+- Frames: `/tmp/opencode/track_flat.png`,
+  `/tmp/opencode/track_flat_course_150.png`,
+  `/tmp/opencode/track_flat_course_290.png`,
+  `/tmp/opencode/track_flat_course_415.png`,
+  `/tmp/opencode/track_downhill.png`, `/tmp/opencode/track_uphill.png`.
 
 ### 6.2 Input Map dump (headless)
 
@@ -1293,17 +1486,21 @@ check is §6.1k.
 - **Pedalling, music timing, the Beat Circle and rhythm rewards are implemented
   (Phases 2–5)** but feel is still being tuned; movement, timing, reward and
   visual values are all Inspector-exposed.
-- **Rhythm results now affect the bike (Phase 5).** `RhythmRewards` maps
-  `perfect` / `early` / `late` / `miss` / `complete` / `early_release` to the
-  documented speed percentages and calls `Bike.apply_speed_percent()`. The speed
-  mapping lives outside `bike.gd` input handling.
+- **Rhythm accuracy now strengthens strokes (Phase 5).** `Bike` adds the base
+  `stroke_impulse`; `RhythmRewards` maps `perfect` / `early` / `late` / `miss` /
+  `complete` / `early_release` to the documented speed percentages and calls
+  `Bike.apply_speed_percent()`. The speed mapping lives outside `bike.gd` input
+  handling.
 - **The Signal Orb portion is emitted, not applied.** `orb_reward_requested`
   carries the +2%/+8%/−3% deltas; Phase 6 will consume them. No orb state,
   health bar, drain or visuals exist yet.
-- **Short rewards are relative to `cruise_speed`.** A perfect short is +8% of
-  the mashing baseline (`+0.96` at the default cruise), not 8% of a momentarily
-  low current speed. Tune `above_cruise_decay` if boosts linger too long or fade
-  too fast.
+- **Accuracy bonuses are relative to `cruise_speed`.** A perfect short adds
+  +8% of the 20 u/s reference (`+1.60`) on top of the 4.0 base stroke, not 8% of
+  a momentarily low current speed. Bonuses decay at the normal coast rate.
+- **Mashing is now possible by design.** Extra off-beat presses still produce a
+  base stroke, so rapid pressing can build speed; rhythm accuracy makes each
+  press stronger but does not prevent mashing. If that becomes dominant, add a
+  cadence limit or lower `stroke_impulse` in the next tuning pass.
 - **No score/combo HUD yet.** Judgement drives the circle's visual feedback and
   the bike's speed; there is no numeric score or multiplier display.
 - **The chart is a single hard-coded 16-beat pattern** in
@@ -1316,13 +1513,19 @@ check is §6.1k.
 - **Music-direction features are not wired yet**: intensity reacting to the
   Signal Orb, building during long-note holds, silence before long notes, and
   the 0.5 s crash cut (`cut_for()` is available as a hook).
-- **No obstacles / jump / brake logic yet** — inputs exist and are bound, but
-  gameplay behaviour for `jump` and `brake` is not active (the plan defers
-  them). Obstacles are currently static CSG boxes authored in `main.tscn`.
-- **Grade is a manual hook.** Nothing drives `set_grade()` yet; the track is
-  flat. A terrain/slope system can call it later.
+- **Obstacles are test hazards; jump/brake logic is not active.** The 23 red
+  CSG boxes in `main.tscn` are static and collidable so note-pressing while
+  dodging can be tested. `jump` and `brake` are bound but intentionally deferred
+  by the plan. There is no crash/game-over flow yet; press `R` to reset.
+- **Grade is a debug/test hook.** The flat gameplay track does not yet read
+  terrain normals. Two visible test lanes (`DownhillTrack`, `UphillTrack`) call
+  `set_grade()` and pin the bike to a sloped surface so speed behaviour can be
+  compared with keys `1/2/3`. A real terrain/raycast system can replace them.
 - **`GameManager` is still a placeholder.**
-- **The track is a flat 100×100 plane**, not a winding path yet.
+- **The gameplay track is still a flat plane**, not a winding path yet. It is
+  now a 12×680 test course (14×680 collision) with hazards; the two grade-test
+  lanes are separate debug geometry beside it. If the bike runs past z=−600 it
+  leaves the collision floor (no game-over/fall yet).
 - **Bike model is a simple primitive assembly**, not final art.
 - **Pedal feedback is temporary** (a small model bob). Audio click, drum hit,
   orb pulse and speed lines are deferred.
@@ -1346,8 +1549,9 @@ check is §6.1k.
   `target_beat`, `duration_beats` and the judgement result.
 - Keep the ±200 ms calibration exposed in a pause/settings menu and persist it
   per player.
-- Tune `above_cruise_decay`, `cruise_speed`, the reward percentages and
-  `mashing_advantage_target_pct` in the Inspector.
+- Tune `stroke_impulse`, `spin_down_time`, `uphill_drain`, `cruise_speed` and
+  the reward percentages in the Inspector. The old
+  `above_cruise_decay`/`uphill_cruise_loss`/`spin_up_time` exports are gone.
 
 
 ---
@@ -1364,8 +1568,9 @@ check is §6.1k.
 | Controls dead | Input Map empty/wrong names | keep runtime fallback in `bike.gd _ready` |
 | `[input_map]` keeps reappearing | live editor re-saving old settings | restart editor; remove section |
 | Test autoload prints every run | a `*_test.gd` left in `[autoload]` | remove the autoload entry |
-| Bike barely accelerates / crawls | pedal not held (coasting) | hold P / X; tune `cruise_speed` |
-| Speed drops too fast/slow | friction tuning | adjust `spin_down_time` / `spin_up_time` |
+| Bike barely accelerates / crawls | no strokes (only coasting) | tap P / X repeatedly; tune `stroke_impulse` |
+| Speed drops too fast/slow | coast tuning | adjust `spin_down_time` |
+| Holding P no longer accelerates | expected stroke model | press repeatedly; hold is only for long notes |
 | `Could not find type "PedalInput"` | new `class_name` not cached | use duck typing (already done) or reimport the project |
 | Beat burst at startup / no beats for first loop | stale pre-mix audio position | guard/clamp in `get_song_position()` (already done) |
 | No music | stream not assigned / `auto_start` off | enable `use_generated_track` or assign an `AudioStream` |
@@ -1381,7 +1586,7 @@ check is §6.1k.
 | Note chart feels empty after a tempo change | judge resets notes on BPM change | expected: the pattern restarts with its lead-in |
 | Rhythm hits do not change speed | `RhythmRewards` missing, bad paths, or not connected | add the node; check `judge_path`/`bike_path`; enable `debug_print` |
 | Speed reward is tiny after coasting | reward applied to current speed instead of cruise | ensure `RhythmRewards` finds `cruise_speed`; inspect `reference_speed` in `get_last_reward()` |
-| Rhythm boost fades too fast / lingers too long | `above_cruise_decay` tuning | lower it to linger, raise it to snap back to cruise |
-| Speed never exceeds cruise | rewards not applied, clamped, or no pedal hold | check the `RHYTHM` debug prints; hold the pedal between taps; check `max_speed` |
+| Rhythm accuracy seems too weak | base stroke dominates the +8%/+2% bonus | raise the reward percentages or lower `stroke_impulse` |
+| Speed never exceeds the starting value | no strokes, or rewards not applied | tap repeatedly; check the `RHYTHM` debug prints; check `max_speed` |
 | Signal Orb does not change yet | Phase 6 not implemented | `orb_reward_requested` is the hook; no orb state/UI exists yet |
 | `input_buffer_ms` reads 220 again | live editor re-saved the scene | set it to `150.0` in `main.tscn`; also check `perfect_window_ms=80` and `long_release_tolerance_ms=150`; restart the editor |

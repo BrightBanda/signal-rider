@@ -23,7 +23,8 @@ func _find_bike() -> CharacterBody3D:
 
 func _ready() -> void:
 	print("Signal Rider — Phases 1–5: Bicycle + Rhythm + Speed Rewards")
-	print("Controls: A/D = steer, P = pedal on the beat (tap/hold), R = restart")
+	print("Controls: A/D = steer, P = pedal stroke on the beat (hold for long notes), R = restart")
+	print("Track test: 1 = flat, 2 = downhill, 3 = uphill")
 
 	if bike:
 		if bike.has_method("get_speed"):

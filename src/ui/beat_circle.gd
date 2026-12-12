@@ -3,15 +3,21 @@ extends Control
 # ---------------------------------------------------------------------------
 # Signal Rider — Beat Circle (Phase 4)
 # ---------------------------------------------------------------------------
-# Draws the rhythm guide at the bottom-centre of the screen:
-#   - target circle,
+# Draws a compact rhythm guide near the centre of the screen:
+#   - one clear, compact target ring,
 #   - beat dots travelling horizontally in from the left/right edges,
-#   - gold long-note head + tail,
-#   - hit / early / late / hold feedback; missed dots fade grey.
+#   - a simple gold long-note head + tail,
+#   - a brief target-colour flash for hits; perfect hits add two short
+#     expanding rings, and missed dots fade grey.
 #
 # The view is driven by the RhythmJudge's note events and the MusicConductor's
 # audio-clock beat position, so dot motion stays synchronised with the music.
 # It is a pure view: it never reads input, moves the bike or scores.
+#
+# Playtest revision: the chart is small and sits near the centre so upcoming
+# beats can be read in peripheral vision. Hit feedback is limited to the colour
+# flash plus the perfect-hit ripples; hold pulses and automatic white pulses
+# stay removed.
 # ---------------------------------------------------------------------------
 
 const GOLD := Color(1.0, 0.8, 0.2, 1.0)
@@ -21,19 +27,27 @@ const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
 @export var conductor_path: NodePath = ^"../../MusicConductor"
 @export var judge_path: NodePath = ^"../../RhythmJudge"
 
-## Distance from the bottom of the screen to the target centre.
-@export var bottom_margin: float = 80.0
+## Vertical position of the target as a fraction of screen height. 0.5 is the
+## exact centre; 0.58 keeps it readable without covering the bike/horizon.
+@export_range(0.35, 0.8, 0.01) var target_y_ratio: float = 0.58
 
 ## Inset from the screen border where dots spawn.
-@export var edge_margin: float = 12.0
+@export var edge_margin: float = 16.0
 
-@export var dot_radius: float = 9.0
-@export var long_radius: float = 14.0
-@export var tail_width: float = 8.0
-@export var flash_duration: float = 0.25
+@export var dot_radius: float = 7.5
+@export var long_radius: float = 11.0
+@export var tail_width: float = 6.0
+@export var flash_duration: float = 0.22
+
+## Perfect-hit ripples: two rings expand out from the target ring. They are
+## intentionally short and low-contrast so they do not become a second target.
+@export var perfect_ripple_duration: float = 0.34
+@export var perfect_ripple_expand: float = 22.0
+@export var perfect_ripple_stagger: float = 0.075
+@export var perfect_ripple_width: float = 2.0
 
 ## How long a missed dot stays visible while fading grey.
-@export var miss_fade_duration: float = 0.35
+@export var miss_fade_duration: float = 0.3
 
 ## Optional fixed layout size for tests/embedded use. (0, 0) = use the viewport.
 @export var layout_size_override: Vector2 = Vector2.ZERO
@@ -42,9 +56,8 @@ var conductor
 var judge
 
 var _notes: Dictionary = {}
-var _entered: Dictionary = {}
-var _bursts: Array = []
 var _ghosts: Array = []
+var _ripples: Array = []
 var _flash_color: Color = WHITE
 var _flash_time: float = 0.0
 
@@ -71,10 +84,11 @@ func _process(delta: float) -> void:
 	if _flash_time > 0.0:
 		_flash_time = maxf(0.0, _flash_time - delta)
 
-	for i in range(_bursts.size() - 1, -1, -1):
-		_bursts[i]["t"] = float(_bursts[i]["t"]) + delta
-		if float(_bursts[i]["t"]) >= float(_bursts[i]["duration"]):
-			_bursts.remove_at(i)
+	for i in range(_ripples.size() - 1, -1, -1):
+		var ripple: Dictionary = _ripples[i]
+		ripple["age"] = float(ripple["age"]) + delta
+		if float(ripple["age"]) >= float(ripple["duration"]):
+			_ripples.remove_at(i)
 
 	for i in range(_ghosts.size() - 1, -1, -1):
 		var ghost: Dictionary = _ghosts[i]
@@ -89,16 +103,9 @@ func _process(delta: float) -> void:
 		var now_beat: float = conductor.get_beat_position()
 		for id in _notes.keys():
 			var note: Dictionary = _notes[id]
-			if not _entered.has(id) and now_beat >= float(note.get("target_beat", 0.0)):
-				_entered[id] = true
-				# Short notes flash white as they reach the target. Long notes
-				# flash gold when the hold actually starts.
-				if String(note.get("type", "short")) == "short":
-					_set_flash(WHITE)
 			var end_beat := float(note.get("target_beat", 0.0)) + float(note.get("duration_beats", 0.0))
 			if now_beat > end_beat + 1.0:
 				_notes.erase(id)
-				_entered.erase(id)
 
 	queue_redraw()
 
@@ -109,12 +116,10 @@ func _process(delta: float) -> void:
 func _on_note_spawned(note: Dictionary) -> void:
 	var id := int(note.get("id", 0))
 	_notes[id] = note.duplicate(true)
-	_entered.erase(id)
 
 func _on_note_resolved(note: Dictionary, result: String) -> void:
 	var id := int(note.get("id", 0))
 	_notes.erase(id)
-	_entered.erase(id)
 
 	# Misses must not flash the target like a tap does. The dot itself is
 	# turned grey and allowed to drift past the circle while fading.
@@ -122,16 +127,22 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 		_spawn_miss_ghost(note)
 		return
 
-	var now_beat := float(note.get("target_beat", 0.0))
-	if conductor != null:
-		now_beat = conductor.get_beat_position()
-	var pos := get_note_position(note, now_beat)
-	if String(note.get("type", "short")) == "long":
-		pos = get_target_center()
+	_set_flash(_result_color(result))
+	if result == "perfect":
+		_spawn_perfect_ripples()
 
-	var color := _result_color(result)
-	_bursts.append({"pos": pos, "color": color, "t": 0.0, "duration": flash_duration})
-	_set_flash(color)
+func _spawn_perfect_ripples() -> void:
+	# Two short rings start on the target ring and expand outward. The first
+	# starts immediately; the second follows after a small stagger.
+	var start_radius := get_target_radius()
+	for i in range(2):
+		_ripples.append({
+			"age": -perfect_ripple_stagger * float(i),
+			"duration": perfect_ripple_duration,
+			"start_radius": start_radius,
+			"expand": perfect_ripple_expand,
+			"width": perfect_ripple_width,
+		})
 
 func _spawn_miss_ghost(note: Dictionary) -> void:
 	var now_beat := float(note.get("target_beat", 0.0))
@@ -167,9 +178,8 @@ func _on_note_hold_started(note: Dictionary) -> void:
 
 func _on_chart_reset() -> void:
 	_notes.clear()
-	_entered.clear()
-	_bursts.clear()
 	_ghosts.clear()
+	_ripples.clear()
 
 # ---------------------------------------------------------------------------
 # Drawing
@@ -179,33 +189,29 @@ func _draw() -> void:
 	var target := get_target_center()
 	var radius := get_target_radius()
 
-	# Dark backing keeps dots readable over sky, ground and obstacles.
-	draw_circle(target, radius + 16.0, Color(0.0, 0.0, 0.0, 0.38))
-	draw_circle(target, radius - 2.0, Color(0.04, 0.07, 0.09, 0.55))
+	# One dark backing disc keeps the notes readable over sky, ground and
+	# hazards. No extra rings or pulses compete with the target.
+	draw_circle(target, radius + 9.0, Color(0.0, 0.0, 0.0, 0.42))
 
-	# Pulse while a long note is held.
-	var holding := false
-	for note in _notes.values():
-		if String(note.get("state", "")) == "holding":
-			holding = true
-			break
-	if holding:
-		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0)
-		draw_arc(target, radius + 9.0 + pulse * 5.0, 0.0, TAU, 48,
-			Color(1.0, 0.8, 0.2, 0.25 + 0.35 * pulse), 3.0, true)
-
-	# Target ring + feedback flash.
-	var ring := Color(1.0, 1.0, 1.0, 0.9)
+	var ring := Color(1.0, 1.0, 1.0, 0.92)
 	if _flash_time > 0.0:
 		var f := _flash_time / maxf(flash_duration, 0.001)
-		ring = Color(_flash_color.r, _flash_color.g, _flash_color.b, 1.0 - 0.3 * (1.0 - f))
-		var c := _flash_color
-		c.a = f * 0.9
-		draw_arc(target, radius + 5.0 + (1.0 - f) * 24.0, 0.0, TAU, 48, c, 3.0, true)
+		ring = Color(_flash_color.r, _flash_color.g, _flash_color.b, 0.55 + 0.45 * f)
 
-	draw_arc(target, radius, 0.0, TAU, 64, ring, 3.0, true)
-	draw_arc(target, radius - 7.0, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.18), 1.0, true)
-	draw_circle(target, radius * 0.16, Color(1.0, 1.0, 1.0, 0.9))
+	draw_arc(target, radius, 0.0, TAU, 64, ring, 2.5, true)
+	draw_circle(target, maxf(2.5, radius * 0.14), Color(1.0, 1.0, 1.0, 0.9))
+
+	# Perfect-hit ripples start at the target ring and expand outward. Drawing
+	# them before the notes keeps the approaching dots readable.
+	for ripple in _ripples:
+		var age := float(ripple["age"])
+		if age < 0.0:
+			continue
+		var p := clampf(age / maxf(float(ripple["duration"]), 0.001), 0.0, 1.0)
+		var ease := 1.0 - pow(1.0 - p, 2.0)
+		var r := float(ripple["start_radius"]) + float(ripple["expand"]) * ease
+		var alpha := (1.0 - p) * 0.8
+		draw_arc(target, r, 0.0, TAU, 64, Color(0.2, 1.0, 0.4, alpha), float(ripple["width"]), true)
 
 	if conductor == null:
 		return
@@ -219,32 +225,23 @@ func _draw() -> void:
 		var ga: float = (1.0 - gt) * 0.9
 		var gpos: Vector2 = ghost["pos"]
 		var gr: float = float(ghost["radius"])
-		draw_circle(gpos, gr + 4.0, Color(0.0, 0.0, 0.0, ga * 0.7))
+		draw_circle(gpos, gr + 3.0, Color(0.0, 0.0, 0.0, ga * 0.65))
 		var gc := MISS_GREY
 		gc.a = ga
 		draw_circle(gpos, gr, gc)
-		draw_arc(gpos, gr + 6.0, 0.0, TAU, 20, Color(0.82, 0.82, 0.82, ga * 0.8), 1.5, true)
-
-	for burst in _bursts:
-		var t: float = float(burst["t"]) / maxf(float(burst["duration"]), 0.001)
-		var c: Color = burst["color"]
-		c.a = (1.0 - t) * 0.85
-		draw_arc(burst["pos"], radius + 10.0 + t * 46.0, 0.0, TAU, 40, c, 3.0, true)
 
 func _draw_note(note: Dictionary, now_beat: float) -> void:
 	var pos := get_note_position(note, now_beat)
 
 	if String(note.get("type", "short")) == "long":
 		var tail := get_tail_position(note, now_beat)
-		draw_line(pos, tail, Color(1.0, 0.72, 0.1, 0.30), tail_width + 7.0, true)
+		draw_line(pos, tail, Color(1.0, 0.72, 0.1, 0.30), tail_width + 4.0, true)
 		draw_line(pos, tail, Color(1.0, 0.82, 0.22, 0.95), tail_width, true)
-		draw_circle(pos, long_radius + 4.0, Color(0.0, 0.0, 0.0, 0.75))
+		draw_circle(pos, long_radius + 3.0, Color(0.0, 0.0, 0.0, 0.75))
 		draw_circle(pos, long_radius, GOLD)
-		draw_arc(pos, long_radius + 7.0, 0.0, TAU, 24, Color(1.0, 0.88, 0.4, 0.9), 2.0, true)
 	else:
-		draw_circle(pos, dot_radius + 4.0, Color(0.0, 0.0, 0.0, 0.78))
+		draw_circle(pos, dot_radius + 3.0, Color(0.0, 0.0, 0.0, 0.78))
 		draw_circle(pos, dot_radius, WHITE)
-		draw_arc(pos, dot_radius + 7.0, 0.0, TAU, 20, Color(1.0, 1.0, 1.0, 0.9), 1.5, true)
 
 # ---------------------------------------------------------------------------
 # Geometry (public for tests)
@@ -252,12 +249,16 @@ func _draw_note(note: Dictionary, now_beat: float) -> void:
 
 func get_target_center() -> Vector2:
 	var s := _screen_size()
-	var margin := maxf(bottom_margin, s.y * 0.14)
-	return Vector2(s.x * 0.5, s.y - margin)
+	var y := s.y * clampf(target_y_ratio, 0.35, 0.8)
+	return Vector2(s.x * 0.5, y)
 
 func get_target_radius() -> float:
 	var s := _screen_size()
-	return maxf(26.0, minf(s.x, s.y) * 0.055)
+	return clampf(minf(s.x, s.y) * 0.038, 16.0, 22.0)
+
+## Number of expanding perfect-hit rings currently alive. Public for tests.
+func get_ripple_count() -> int:
+	return _ripples.size()
 
 ## Notes alternate sides: even pattern indices come from the left, odd from
 ## the right, all on the target's horizontal line.

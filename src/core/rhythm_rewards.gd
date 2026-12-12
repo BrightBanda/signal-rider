@@ -10,8 +10,14 @@ extends Node
 #   RhythmJudge  --note_resolved-->  RhythmRewards  -->  Bike.apply_speed_percent()
 #
 # The bike never references the judge or the Beat Circle, and the judge never
-# touches movement. Pedal input still drives acceleration through PedalInput
-# and Bike regardless of whether any note is being judged.
+# touches movement. Pedal input still produces base stroke impulses through
+# PedalInput and Bike regardless of whether any note is being judged.
+#
+# Pedal model (playtest revision):
+#   Bike converts every pedal press into one base stroke impulse. This bridge
+#   then adds the timing-dependent part on top: a perfect press is a stronger
+#   stroke than an early/late press, and completing a long note lands a larger
+#   impulse at the tail. Holding the pedal itself adds no continuous power.
 #
 # Phase 5 applies the speed portion of the documented rewards. The orb portion
 # is emitted as `orb_reward_requested` for Phase 6 to consume; no orb state or
@@ -24,18 +30,10 @@ extends Node
 #   Completed long note    +20% speed, +8% orb
 #   Broken long note        -5% speed, -3% orb
 #
-# Speed percentages are applied to the bike's `cruise_speed` (the speed a
-# masher settles at), not to a momentarily low current speed. That keeps +8%
-# meaningful after the bike has coasted and makes the GDD comparison direct:
-# a perfect short is +8% of the mashing baseline. If the bike has no
-# `cruise_speed`, the bridge falls back to a percentage of current speed.
-#
-# Balancing note (GDD +15% vs Phase 5 +8%):
-#   The GDD's "+15% speed boost per perfect tap compared with uncontrolled
-#   mashing" is the target for the NET advantage of rhythmic play, not an
-#   additional stackable bonus on top of the +8% perfect reward. The direct
-#   per-note values above are the Phase 5 spec; the bridge exposes
-#   `mashing_advantage_target_pct` so the loop can be tuned against that target.
+# Speed percentages are applied to the bike's `cruise_speed`, not to a
+# momentarily low current speed. That keeps the accuracy bonus meaningful after
+# the bike has coasted. If the bike has no `cruise_speed`, the bridge falls back
+# to a percentage of current speed.
 # ---------------------------------------------------------------------------
 
 ## Emitted after a note result has been converted into a speed percentage.
@@ -86,14 +84,6 @@ signal orb_reward_requested(percent: float, result: String, note_type: String)
 
 ## Released a long note early ("broken long note").
 @export_range(-20.0, 20.0, 0.5) var long_broken_orb_pct: float = -3.0
-
-@export_group("Balancing")
-
-## Design target from the GDD: rhythm-accurate play should be about 15% faster
-## than uncontrolled mashing. This is NOT applied as an extra speed bonus; the
-## direct rewards above and the bike's `above_cruise_decay` are tuned so the
-## net advantage approaches this target.
-@export_range(0.0, 50.0, 0.5) var mashing_advantage_target_pct: float = 15.0
 
 @export_group("Debug")
 

@@ -6,14 +6,21 @@ extends CharacterBody3D
 # ---------------------------------------------------------------------------
 # The bicycle moves forward automatically along the trail. Steering (A/D)
 # yaws the bike and leans the visual model. Speed is exposed as a property
-# so the pedalling (Phase 2) and rhythm (Phase 5) systems can modify it
+# so the pedal input (Phase 2) and rhythm (Phase 5) systems can modify it
 # without replacing this controller.
+#
+# Pedal model (playtest revision):
+#   One press = one short acceleration impulse. Holding the pedal adds no
+#   continuous power; it only keeps the input held for long-note judgement
+#   and visual feedback. Releasing lets the bike coast down gradually.
+#   Repeated presses build momentum. Rhythm accuracy adds a stronger bonus
+#   through Phase 5's RhythmRewards bridge.
 #
 # Architecture rule (from implementation plan):
 #   The pedal input and bicycle speed calculation remain separate, and the
 #   bicycle never references the Beat Circle or rhythm UI. Phase 5's reward
-#   bridge calls the generic apply_speed_percent()/add_speed() API from
-#   outside this controller.
+#   bridge calls the generic apply_speed_percent()/apply_speed_impulse() API
+#   from outside this controller.
 # ---------------------------------------------------------------------------
 
 @export_group("Movement")
@@ -41,22 +48,22 @@ extends CharacterBody3D
 
 @export_group("Pedal & Momentum")
 
-## Speed the bike settles at while the pedal is held.
+## Speed used as the rhythm-reward reference and as the starting/selector
+## speed. The bike no longer settles here while the pedal is held; presses add
+## impulses and coasting drains toward the floor.
 @export var cruise_speed: float = 12.0
 
-## Seconds to accelerate from the coast floor up to cruise speed (~0.5 s per GDD).
-@export var spin_up_time: float = 0.5
+## Speed added by one pedal press before any rhythm-accuracy bonus. Keep this
+## small enough that repeated strokes build momentum rather than teleporting
+## to max speed in one hit.
+@export var stroke_impulse: float = 4.0
 
-## Seconds to coast down from cruise speed to the coast floor (~1.5 s per GDD).
-@export var spin_down_time: float = 1.5
-
-## How quickly speed above cruise decays back toward cruise while pedalling
-## (units/s). Lower values let Phase 5 rhythm rewards linger and accumulate
-## between notes instead of being erased by the pedal model.
-@export var above_cruise_decay: float = 0.75
+## Seconds to coast down from cruise speed to the coast floor. A longer,
+## gentler glide makes repeated strokes feel like they build momentum.
+@export var spin_down_time: float = 4.0
 
 ## Extra deceleration (units/s²) at full uphill grade.
-@export var uphill_drain: float = 12.0
+@export var uphill_drain: float = 4.0
 
 ## Extra acceleration (units/s²) at full downhill grade (free speed).
 @export var downhill_boost: float = 10.0
@@ -206,33 +213,20 @@ func _apply_lean(delta: float) -> void:
 # Speed / momentum (Phase 2)
 # ---------------------------------------------------------------------------
 
-## Accelerate while the pedal is held, coast when it is released, and apply
-## uphill/downhill modifiers. Speed stays clamped to [min_speed, max_speed].
+## Coast every frame, then apply grade effects. A press is a separate impulse
+## handled by _on_pedal_pressed(); hold state deliberately does not add power.
+## Speed stays clamped to [min_speed, max_speed].
 func _update_speed(delta: float) -> void:
-	var pedaling: bool = pedal_input != null and pedal_input.is_held()
+	# Releasing (or simply not pressing) lets momentum bleed away gradually.
+	speed = move_toward(speed, min_speed, _coast_decel() * delta)
 
-	if pedaling:
-		if speed < cruise_speed:
-			speed = move_toward(speed, cruise_speed, _spin_up_accel() * delta)
-		elif speed > cruise_speed:
-			# Ease back toward cruise if a downhill or rhythm reward pushed us
-			# above it. This uses its own rate so rewards are readable.
-			speed = move_toward(speed, cruise_speed, above_cruise_decay * delta)
-	else:
-		# Coasting: gradually lose speed toward the floor.
-		speed = move_toward(speed, min_speed, _coast_decel() * delta)
-
-	# Grade response. +1 = uphill (drains), -1 = downhill (free speed).
+	# Uphill adds extra drain. Downhill adds free speed instead.
 	if grade > 0.0:
 		speed = move_toward(speed, min_speed, uphill_drain * grade * delta)
 	elif grade < 0.0:
 		speed = move_toward(speed, max_speed, downhill_boost * (-grade) * delta)
 
 	speed = clamp(speed, min_speed, max_speed)
-
-func _spin_up_accel() -> float:
-	var span := maxf(cruise_speed - min_speed, 0.001)
-	return span / maxf(spin_up_time, 0.001)
 
 func _coast_decel() -> float:
 	var span := maxf(cruise_speed - min_speed, 0.001)
@@ -248,6 +242,10 @@ func get_grade() -> float:
 	return grade
 
 func _on_pedal_pressed() -> void:
+	# One press = one pedal stroke. The rhythm bridge may add an accuracy bonus
+	# when this press resolves a note; the base stroke always lands first.
+	apply_speed_impulse(stroke_impulse)
+
 	# Temporary mechanical feedback until audio/SFX arrive in a later phase.
 	_pedal_bob = pedal_bob_height
 
@@ -280,6 +278,11 @@ func set_speed(new_speed: float) -> void:
 ## Used by acceleration (Phase 2) and rhythm rewards (Phase 5).
 func add_speed(delta_speed: float) -> void:
 	set_speed(speed + delta_speed)
+
+## Applies a discrete pedal-stroke impulse. The bike never decides whether the
+## press was rhythmic; RhythmRewards adds its accuracy bonus separately.
+func apply_speed_impulse(impulse: float) -> void:
+	add_speed(impulse)
 
 ## Applies a percentage change to the current speed, e.g. +8.0 for +8%.
 ## By default the percentage is of the current speed. Pass a stable reference

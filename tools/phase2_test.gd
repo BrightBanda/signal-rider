@@ -3,7 +3,7 @@ extends Node
 # ---------------------------------------------------------------------------
 # Signal Rider — Phase 2 Functional Test
 # ---------------------------------------------------------------------------
-# Verifies pedal input, gradual acceleration, coasting, speed limits, the
+# Verifies pedal input, discrete pedal strokes, coasting, speed limits, the
 # uphill/downhill hooks, and that pedal input is exposed independently.
 #
 # The bike's and pedal's own physics processing are disabled so speed can be
@@ -62,6 +62,11 @@ func _ready() -> void:
 	else:
 		print("FAIL: Bike has no pedal reference")
 
+	if pedal != null and pedal.pedal_pressed.is_connected(bike._on_pedal_pressed):
+		print("PASS: pedal_pressed is wired to the bike's stroke handler")
+	else:
+		print("FAIL: pedal_pressed is not wired to the bike")
+
 	# --- Tap / hold / release detection -----------------------------------
 	if pedal:
 		pedal.pedal_pressed.connect(_on_pressed)
@@ -75,7 +80,7 @@ func _ready() -> void:
 
 		# Holding should keep it held across frames without re-firing press.
 		pedal._physics_process(1.0 / 60.0)
-		print("%s: Hold sustains pedalling (held=%s, presses=%d)"
+		print("%s: Hold sustains the pedal state (held=%s, presses=%d)"
 			% ["PASS" if pedal.is_held() and _press_count == 1 else "FAIL",
 			   pedal.is_held(), _press_count])
 
@@ -95,34 +100,49 @@ func _ready() -> void:
 		print("%s: Pedal press triggers mechanical feedback (bob %.3f -> %.3f)"
 			% ["PASS" if bike._pedal_bob > bob_before else "FAIL", bob_before, bike._pedal_bob])
 
-	# --- Gradual acceleration ---------------------------------------------
+	# --- One press = one stroke -------------------------------------------
 	bike.set_grade(0.0)
-	bike.set_speed(bike.min_speed)
+	bike.set_speed(10.0)
+	var stroke_before := float(bike.get_speed())
+	bike._on_pedal_pressed()
+	var stroke_after := float(bike.get_speed())
+	print("%s: One press adds exactly one stroke impulse (%.2f -> %.2f, impulse=%.2f)"
+		% ["PASS" if absf((stroke_after - stroke_before) - float(bike.stroke_impulse)) < 0.001 else "FAIL",
+		   stroke_before, stroke_after, float(bike.stroke_impulse)])
+
+	# Holding must not keep adding power. After the press's impulse, the same
+	# held input should coast down rather than accelerate.
 	if pedal:
 		pedal.held = true
-	var s_early: float = _sim(bike, 0.1)
-	var gradual_ok: bool = s_early > bike.min_speed and s_early < bike.cruise_speed
-	print("%s: Acceleration is gradual (after 0.1s speed=%.2f, cruise=%.2f)"
-		% ["PASS" if gradual_ok else "FAIL", s_early, bike.cruise_speed])
-
-	# --- Spin-up ~0.5s -----------------------------------------------------
-	bike.set_speed(bike.min_speed)
-	if pedal:
-		pedal.held = true
-	var steps := 0
-	while bike.get_speed() < bike.cruise_speed - 0.0001 and steps < 1000:
-		bike._update_speed(1.0 / 60.0)
-		steps += 1
-	var spin_up: float = steps / 60.0
-	var up_ok: bool = absf(spin_up - bike.spin_up_time) <= 0.05
-	print("%s: Spin-up ~%.2fs (target %.2fs)"
-		% ["PASS" if up_ok else "FAIL", spin_up, bike.spin_up_time])
-
-	# --- Spin-down ~1.5s ---------------------------------------------------
-	bike.set_speed(bike.cruise_speed)
+	var held_speed: float = _sim(bike, 0.5)
+	print("%s: Holding the pedal does not add continuous power (%.2f -> %.2f)"
+		% ["PASS" if held_speed < stroke_after else "FAIL", stroke_after, held_speed])
 	if pedal:
 		pedal.held = false
-	steps = 0
+
+	# --- Repeated strokes build momentum ----------------------------------
+	bike.set_speed(10.0)
+	var after_first := 0.0
+	for i in range(3):
+		bike._on_pedal_pressed()
+		_sim(bike, 0.75)
+		if i == 0:
+			after_first = float(bike.get_speed())
+	var repeated_speed := float(bike.get_speed())
+	print("%s: Repeated strokes build momentum (first=%.2f after three=%.2f)"
+		% ["PASS" if repeated_speed > after_first and after_first > 10.0 else "FAIL",
+		   after_first, repeated_speed])
+
+	# --- Coasting and spin-down -------------------------------------------
+	bike.set_speed(bike.cruise_speed)
+	var coast_start := float(bike.get_speed())
+	var coasted: float = _sim(bike, 0.75)
+	print("%s: Releasing the pedal loses momentum gradually (%.2f -> %.2f)"
+		% ["PASS" if coasted < coast_start and coasted > bike.min_speed else "FAIL",
+		   coast_start, coasted])
+
+	bike.set_speed(bike.cruise_speed)
+	var steps := 0
 	while bike.get_speed() > bike.min_speed + 0.0001 and steps < 3000:
 		bike._update_speed(1.0 / 60.0)
 		steps += 1
@@ -137,12 +157,10 @@ func _ready() -> void:
 		% ["PASS" if is_equal_approx(bike.get_speed(), bike.max_speed) else "FAIL",
 		   bike.get_speed(), bike.max_speed])
 
-	# --- Uphill vs flat vs downhill (coasting from 10) --------------------
-	var start := 10.0
+	# --- Uphill vs flat vs downhill (coasting from cruise) -----------------
+	var start := float(bike.cruise_speed)
 	bike.set_speed(start)
 	bike.set_grade(0.0)
-	if pedal:
-		pedal.held = false
 	var flat: float = _sim(bike, 0.5)
 
 	bike.set_speed(start)
@@ -161,8 +179,9 @@ func _ready() -> void:
 
 	# --- Public API surface -------------------------------------------------
 	var api_ok: bool = bike.has_method("set_grade") and bike.has_method("get_grade") \
-		and bike.has_method("add_speed") and bike.has_method("get_speed")
-	print("%s: Movement API exposes speed + grade hooks"
+		and bike.has_method("add_speed") and bike.has_method("apply_speed_impulse") \
+		and bike.has_method("get_speed")
+	print("%s: Movement API exposes speed, stroke and grade hooks"
 		% ["PASS" if api_ok else "FAIL"])
 
 	print("=== Phase 2 Test Complete ===")

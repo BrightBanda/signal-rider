@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://bk4i8dap788ys" path="res://src/core/rhythm_judge.gd" id="4"]
 [ext_resource type="Script" uid="uid://c1w1earspwlpq" path="res://src/ui/beat_circle.gd" id="5"]
 [ext_resource type="Script" uid="uid://yldr0n8e1fom" path="res://src/core/rhythm_rewards.gd" id="6"]
+[ext_resource type="Script" path="res://src/tracks/track_test.gd" id="7"]
+[ext_resource type="Script" path="res://src/tracks/grade_test_track.gd" id="8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.298, 0.478, 0.780392, 1)
@@ -28,8 +30,12 @@ size = Vector2(100, 100)
 [sub_resource type="StandardMaterial3D" id="GroundMat"]
 albedo_color = Color(0.419608, 0.501961, 0.321569, 1)
 
+[sub_resource type="StandardMaterial3D" id="ObstacleMat"]
+albedo_color = Color(0.62, 0.12, 0.1, 1)
+roughness = 0.8
+
 [sub_resource type="BoxShape3D" id="4"]
-size = Vector3(10.681641, 1, 258.51062)
+size = Vector3(14, 1, 680)
 
 [node name="Main" type="Node3D" unique_id=2001]
 
@@ -45,19 +51,48 @@ shadow_enabled = true
 [node name="Track" type="StaticBody3D" parent="." unique_id=2002]
 
 [node name="TrackMesh" type="MeshInstance3D" parent="Track" unique_id=2003]
-transform = Transform3D(0.088296935, 0, 0, 0, 1, 0, 0, 0, 3.4311748, 0, 0, -0.31501794)
+transform = Transform3D(0.12, 0, 0, 0, 1, 0, 0, 0, 6.8, 0, 0, -260)
 mesh = SubResource("3")
 surface_material_override/0 = SubResource("GroundMat")
 
 [node name="TrackCollision" type="CollisionShape3D" parent="Track" unique_id=2004]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47851563, 0, -53.70172)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -260)
 shape = SubResource("4")
+
+[node name="DownhillTrack" type="Node3D" parent="." unique_id=3001]
+script = ExtResource("8")
+track_name = "Downhill"
+lane_x = 16.0
+grade = -1.0
+slope_degrees = -3.0
+start_z = 20.0
+length = 300.0
+width = 8.0
+start_y = 4.0
+track_color = Color(0.12, 0.55, 0.7, 1)
+
+[node name="UphillTrack" type="Node3D" parent="." unique_id=3002]
+script = ExtResource("8")
+track_name = "Uphill"
+lane_x = -16.0
+grade = 1.0
+slope_degrees = 3.0
+start_z = 20.0
+length = 300.0
+width = 8.0
+start_y = 0.5
+track_color = Color(0.85, 0.38, 0.1, 1)
 
 [node name="Bike" parent="." unique_id=2005 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
-speed = 12.0
-max_speed = 22.0
-min_speed = 6.0
+speed = 20.0
+max_speed = 32.0
+min_speed = 8.0
+cruise_speed = 20.0
+stroke_impulse = 4.0
+spin_down_time = 4.0
+uphill_drain = 4.0
+steer_rate = 1.6
 max_lean = 14.0
 
 [node name="GameManager" type="Node" parent="." unique_id=2006]
@@ -77,43 +112,149 @@ debug_print = false
 [node name="RhythmRewards" type="Node" parent="." unique_id=2013]
 script = ExtResource("6")
 
+[node name="TrackTest" type="Node" parent="." unique_id=3003]
+script = ExtResource("7")
+label_path = NodePath("../HUD/TrackTestLabel")
+
 [node name="Obstacles" type="Node3D" parent="." unique_id=976770274]
 
 [node name="CSGBox3D" type="CSGBox3D" parent="Obstacles" unique_id=1586556505]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9667196, 0.31477594, -15)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 1)
 
 [node name="CSGBox3D2" type="CSGBox3D" parent="Obstacles" unique_id=478921908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.0802813, 0.31477594, -30.24794)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 5.6601563)
 
 [node name="CSGBox3D3" type="CSGBox3D" parent="Obstacles" unique_id=1365324567]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.59782696, 0.31477594, -49.401165)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(2.4763489, 1, 2.0245361)
 
 [node name="CSGBox3D4" type="CSGBox3D" parent="Obstacles" unique_id=1839155070]
 transform = Transform3D(-0.9968152, 0, 0.07974651, 0, 1, 0, -0.07974651, 0, -0.9968152, 5.9531927, 0.31477594, -106.17758)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 1)
 
 [node name="CSGBox3D8" type="CSGBox3D" parent="Obstacles" unique_id=1383525077]
 transform = Transform3D(-0.9968152, 0, 0.07974651, 0, 1, 0, -0.07974651, 0, -0.9968152, -3.4407701, 0.31477594, -106.17758)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 1)
 
 [node name="CSGBox3D5" type="CSGBox3D" parent="Obstacles" unique_id=737798685]
 transform = Transform3D(-0.9968152, 0, 0.07974651, 0, 1, 0, -0.07974651, 0, -0.9968152, -4.1523914, 0.31477594, -91.77942)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 5.6601563)
 
 [node name="CSGBox3D7" type="CSGBox3D" parent="Obstacles" unique_id=1281734431]
 transform = Transform3D(-0.9903021, 0, -0.13893121, 0, 1, 0, 0.13893121, 0, -0.9903021, 5.7898865, 0.31477594, -130.48232)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 14.331543)
 
 [node name="CSGBox3D9" type="CSGBox3D" parent="Obstacles" unique_id=865208304]
 transform = Transform3D(-0.9903021, 0, -0.13893121, 0, 1, 0, 0.13893121, 0, -0.9903021, -2.4336336, 0.31477594, -129.38055)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(4.4923096, 1, 12.106445)
 
 [node name="CSGBox3D6" type="CSGBox3D" parent="Obstacles" unique_id=124157544]
 transform = Transform3D(-0.9968152, 0, 0.07974651, 0, 1, 0, -0.07974651, 0, -0.9968152, -0.21480024, 0.31477594, -72.249985)
+use_collision = true
+material = SubResource("ObstacleMat")
 size = Vector3(2.4763489, 1, 2.0245361)
+
+[node name="SlalomLeft1" type="CSGBox3D" parent="Obstacles" unique_id=4001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.31477594, -160)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 2.6)
+
+[node name="SlalomRight1" type="CSGBox3D" parent="Obstacles" unique_id=4002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.31477594, -195)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 2.6)
+
+[node name="SlalomLeft2" type="CSGBox3D" parent="Obstacles" unique_id=4003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.31477594, -230)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 2.6)
+
+[node name="SlalomRight2" type="CSGBox3D" parent="Obstacles" unique_id=4004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.31477594, -265)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 2.6)
+
+[node name="GateLeft1" type="CSGBox3D" parent="Obstacles" unique_id=4005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.31477594, -300)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.2, 1, 3)
+
+[node name="GateRight1" type="CSGBox3D" parent="Obstacles" unique_id=4006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.31477594, -300)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.2, 1, 3)
+
+[node name="SlalomLeft3" type="CSGBox3D" parent="Obstacles" unique_id=4007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0.31477594, -340)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 3)
+
+[node name="SlalomRight3" type="CSGBox3D" parent="Obstacles" unique_id=4008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0.31477594, -380)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 3)
+
+[node name="GateLeft2" type="CSGBox3D" parent="Obstacles" unique_id=4009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 0.31477594, -425)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3, 1, 3.4)
+
+[node name="GateRight2" type="CSGBox3D" parent="Obstacles" unique_id=4010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.31477594, -425)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3, 1, 3.4)
+
+[node name="SlalomLeft4" type="CSGBox3D" parent="Obstacles" unique_id=4011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.31477594, -475)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 4)
+
+[node name="SlalomRight4" type="CSGBox3D" parent="Obstacles" unique_id=4012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.31477594, -520)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.8, 1, 4)
+
+[node name="GateLeft3" type="CSGBox3D" parent="Obstacles" unique_id=4013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.31477594, -560)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.2, 1, 3.2)
+
+[node name="GateRight3" type="CSGBox3D" parent="Obstacles" unique_id=4014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.31477594, -560)
+use_collision = true
+material = SubResource("ObstacleMat")
+size = Vector3(3.2, 1, 3.2)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=2011]
 
@@ -126,3 +267,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5")
+
+[node name="TrackTestLabel" type="Label" parent="HUD" unique_id=3004]
+visible = false
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 900.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
+text = "[1] Flat   [2] Downhill   [3] Uphill"

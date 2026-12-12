@@ -11,9 +11,8 @@ extends Node
 #   - rewards are a percentage of current speed, clamped to max_speed
 #   - a miss gives no gain, a broken long note penalises speed
 #   - starting a long hold does not pay the completion reward twice
-#   - pedal acceleration still works independently of rhythm rewards
-#   - rhythm boosts decay at above_cruise_decay, not at the coast rate
-#   - the GDD's +15% mashing-advantage target is retained as a tuning value
+#   - a pedal press is one discrete stroke; holding it does not add power
+#   - repeated perfect strokes build more speed than repeated early strokes
 # ---------------------------------------------------------------------------
 
 var conductor
@@ -69,9 +68,9 @@ func _ready() -> void:
 		rewards.judge == judge and rewards.bike == bike)
 	_check("RhythmRewards listens to judge.note_resolved", _is_connected(judge, rewards))
 	_check("Bike exposes the generic apply_speed_percent() hook", bike.has_method("apply_speed_percent"))
-	_check("GDD +15% mashing advantage retained as a tuning target",
-		absf(float(rewards.mashing_advantage_target_pct) - 15.0) < 0.001,
-		"target=%.1f%%" % float(rewards.mashing_advantage_target_pct))
+	_check("Bike exposes the discrete stroke impulse hook", bike.has_method("apply_speed_impulse"))
+	_check("Bike has a positive base stroke impulse", float(bike.stroke_impulse) > 0.0,
+		"impulse=%.2f" % float(bike.stroke_impulse))
 
 	# --- Reward table ------------------------------------------------------
 	var table: Dictionary = rewards.get_reward_table()
@@ -87,19 +86,19 @@ func _ready() -> void:
 	_check("Completed long note: +20% speed, +8% orb", _table_matches(table, "complete", 20.0, 8.0))
 	_check("Broken long note: -5% speed, -3% orb", _table_matches(table, "early_release", -5.0, -3.0))
 
-	# --- Reward applications (base speed 10.0, cruise 12.0) ---------------
-	_check_reward("Perfect short -> 10.96 speed, +8% signal, +2% orb",
-		"short", "perfect", 10.96, 8.0, 2.0)
-	_check_reward("Early short -> 10.24 speed, +2% signal, no orb",
-		"short", "early", 10.24, 2.0, 0.0)
-	_check_reward("Late short -> 10.24 speed, +2% signal, no orb",
-		"short", "late", 10.24, 2.0, 0.0)
+	# --- Reward applications (base speed 10.0, scene cruise) --------------
+	_check_reward("Perfect short -> +8% of cruise, +8% signal, +2% orb",
+		"short", "perfect", 8.0, 2.0)
+	_check_reward("Early short -> +2% of cruise, +2% signal, no orb",
+		"short", "early", 2.0, 0.0)
+	_check_reward("Late short -> +2% of cruise, +2% signal, no orb",
+		"short", "late", 2.0, 0.0)
 	_check_reward("Missed note -> no speed gain, no orb",
-		"short", "miss", 10.0, 0.0, 0.0)
-	_check_reward("Completed long -> 12.40 speed, +20% signal, +8% orb",
-		"long", "complete", 12.4, 20.0, 8.0)
-	_check_reward("Broken long -> 9.40 speed, -5% signal, -3% orb",
-		"long", "early_release", 9.4, -5.0, -3.0)
+		"short", "miss", 0.0, 0.0)
+	_check_reward("Completed long -> +20% of cruise, +8% orb",
+		"long", "complete", 20.0, 8.0)
+	_check_reward("Broken long -> -5% of cruise, -3% orb",
+		"long", "early_release", -5.0, -3.0)
 
 	# --- Clamping ----------------------------------------------------------
 	# Start just below the scene-configured max so the +8% perfect reward would
@@ -123,56 +122,39 @@ func _ready() -> void:
 			and _speed_events.is_empty() and _orb_events.is_empty(),
 		"speed=%.2f events=%d" % [float(bike.get_speed()), _speed_events.size()])
 	judge.note_resolved.emit(hold_note, "complete")
+	var expected_complete := 10.0 + float(bike.cruise_speed) * 0.20
 	_check("Completing the held long note then pays +20%",
-		absf(float(bike.get_speed()) - 12.4) < 0.001,
-		"speed=%.2f" % float(bike.get_speed()))
+		absf(float(bike.get_speed()) - expected_complete) < 0.001,
+		"speed=%.2f want %.2f" % [float(bike.get_speed()), expected_complete])
 
-	# --- Pedal input still works independently of rhythm rewards ----------
+	# --- Pedal stroke still works independently of rhythm rewards ----------
 	bike.set_grade(0.0)
-	bike.set_speed(1.0)
-	pedal.held = true
-	bike._update_speed(0.1)
+	bike.set_speed(10.0)
+	var before_stroke := float(bike.get_speed())
+	bike._on_pedal_pressed()
 	var accelerated := float(bike.get_speed())
-	pedal.held = false
+	pedal.held = true
 	bike._update_speed(0.1)
 	var coasted := float(bike.get_speed())
-	_check("Pedal acceleration still works independently of rhythm rewards",
-		accelerated > 1.0 and coasted < accelerated,
-		"accelerated=%.3f coasted=%.3f" % [accelerated, coasted])
-
-	# --- Rhythm boosts linger (above_cruise_decay) ------------------------
-	var coast_rate := (float(bike.cruise_speed) - float(bike.min_speed)) / maxf(float(bike.spin_down_time), 0.001)
-	_check("Above-cruise decay is slower than the coast rate",
-		float(bike.above_cruise_decay) < coast_rate,
-		"above=%.2f coast=%.2f" % [float(bike.above_cruise_decay), coast_rate])
-	bike.set_speed(13.0)
-	pedal.held = true
-	bike._update_speed(0.1)
-	var expected_decay := 13.0 - float(bike.above_cruise_decay) * 0.1
-	_check("Rhythm boost decays at above_cruise_decay",
-		absf(float(bike.get_speed()) - expected_decay) < 0.001,
-		"speed=%.3f expected=%.3f" % [float(bike.get_speed()), expected_decay])
 	pedal.held = false
+	_check("Pedal stroke adds one impulse; holding it then coasts",
+		absf((accelerated - before_stroke) - float(bike.stroke_impulse)) < 0.001
+			and coasted < accelerated,
+		"before=%.2f accelerated=%.2f coasted=%.3f impulse=%.2f" % [
+			before_stroke, accelerated, coasted, float(bike.stroke_impulse)])
 
-	# --- GDD balancing target: rhythm play beats mashing ------------------
-	# A masher who simply holds the pedal settles at cruise_speed. Simulate a
-	# player holding the pedal and hitting five perfect shorts one beat apart:
-	# the +8% rewards must accumulate past the GDD's +15% target rather than
-	# washing out between notes.
+	# --- Rhythm accuracy makes the stroke stronger ------------------------
+	# Same number of presses and the same base stroke each time. The perfect
+	# series should end clearly faster than the early series.
 	bike.set_grade(0.0)
-	bike.set_speed(float(bike.cruise_speed))
-	pedal.held = true
-	for i in range(5):
-		judge.note_resolved.emit(_make_note("short", 4.0 + float(i) * 0.75), "perfect")
-		for step in range(75):
-			bike._update_speed(0.01)
-	var rhythm_speed := float(bike.get_speed())
-	var mashing_speed := float(bike.cruise_speed)
-	var advantage := (rhythm_speed - mashing_speed) / mashing_speed * 100.0
-	_check("Five perfect shorts exceed the GDD +15% mashing baseline",
-		advantage >= 15.0,
-		"rhythm=%.2f mash=%.2f advantage=%+.1f%%" % [rhythm_speed, mashing_speed, advantage])
-	pedal.held = false
+	var perfect_speed := _stroke_series("perfect", 5)
+	var early_speed := _stroke_series("early", 5)
+	_check("Five perfect strokes build more speed than five early strokes",
+		perfect_speed > early_speed + 3.0,
+		"perfect=%.2f early=%.2f" % [perfect_speed, early_speed])
+	_check("Repeated strokes build momentum above the starting speed",
+		perfect_speed > 10.0 and early_speed > 10.0,
+		"perfect=%.2f early=%.2f" % [perfect_speed, early_speed])
 
 	print("=== Phase 5 Test Complete: %d passed, %d failed ===" % [_pass, _fail])
 	get_tree().quit(0 if _fail == 0 else 1)
@@ -189,6 +171,15 @@ func _check(label: String, ok: bool, extra: String = "") -> void:
 		_fail += 1
 		print("FAIL: %s%s" % [label, (" (" + extra + ")") if extra != "" else ""])
 
+func _stroke_series(result: String, count: int) -> float:
+	bike.set_speed(10.0)
+	for i in range(count):
+		bike._on_pedal_pressed()
+		judge.note_resolved.emit(_make_note("short", 4.0 + float(i) * 0.75), result)
+		for _step in range(45):
+			bike._update_speed(1.0 / 60.0)
+	return float(bike.get_speed())
+
 func _table_matches(table: Dictionary, key: String, speed_pct: float, orb_pct: float) -> bool:
 	if not table.has(key):
 		return false
@@ -197,8 +188,10 @@ func _table_matches(table: Dictionary, key: String, speed_pct: float, orb_pct: f
 		and absf(float(entry.get("orb_pct", 999.0)) - orb_pct) < 0.001
 
 func _check_reward(label: String, note_type: String, result: String,
-		expected_speed: float, expected_speed_pct: float, expected_orb_pct: float) -> void:
-	bike.set_speed(10.0)
+		expected_speed_pct: float, expected_orb_pct: float) -> void:
+	var base_speed := 10.0
+	var expected_speed := base_speed + float(bike.cruise_speed) * expected_speed_pct / 100.0
+	bike.set_speed(base_speed)
 	_speed_events.clear()
 	_orb_events.clear()
 	judge.note_resolved.emit(_make_note(note_type, 4.0, 2.0 if note_type == "long" else 0.0), result)
