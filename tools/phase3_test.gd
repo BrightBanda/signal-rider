@@ -35,8 +35,15 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 
+	# The shipped scene should be 150 ms (playtest-tuned from the GDD's 100 ms).
+	# Enforce it here so a live-editor Inspector override cannot invalidate the
+	# timing assertions below.
+	conductor.set_input_buffer_ms(150.0)
+
 	# --- Playback setup -----------------------------------------------------
 	_check("MusicConductor exists", true)
+	_check("Input buffer is the shipped 150ms", is_equal_approx(conductor.input_buffer_ms, 150.0),
+		"window=%.0fms" % conductor.input_buffer_ms)
 	_check("Stream assigned", conductor.stream != null)
 	_check("Playback started", conductor.playing or conductor.stream != null)
 	_check("BPM default is 80", is_equal_approx(conductor.bpm, 80.0), "bpm=%.1f" % conductor.bpm)
@@ -91,7 +98,7 @@ func _ready() -> void:
 	var narrow: Dictionary = conductor.evaluate_position(0.06)
 	_check("60ms miss with a 50ms window", not narrow["hit"],
 		"offset=%+.1fms window=%.0fms" % [narrow["offset_ms"], narrow["window_ms"]])
-	conductor.set_input_buffer_ms(100.0)
+	conductor.set_input_buffer_ms(150.0)
 
 	# --- Beat / bar signal emission (position based) ------------------------
 	conductor.set_process(false)

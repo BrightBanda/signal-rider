@@ -9,8 +9,9 @@ extends Node
 #   BeatChart       -> repeating pattern of short / long / double / rest notes
 #   PedalInput      -> press + release signals
 #
-# It does NOT move the bike. Phase 5 will connect `note_resolved` to the
-# movement system (speed/orb rewards). Phase 4 only schedules, judges and emits.
+# It does NOT move the bike. The Phase 5 RhythmRewards bridge consumes
+# `note_resolved` and applies speed/orb rewards outside both systems. Phase 4
+# only schedules, judges and emits.
 #
 # All timing is derived from the conductor's audio clock. The public
 # `schedule_at()` / `judge_press_at()` / `judge_release_at()` methods take an
@@ -32,12 +33,13 @@ const BeatChartScript = preload("res://src/core/beat_chart.gd")
 @export var approach_seconds: float = 2.0
 
 ## Inner "perfect" window; the outer window comes from the conductor's
-## `input_buffer_ms` (100 ms per the GDD).
-@export_range(0.0, 200.0, 1.0) var perfect_window_ms: float = 50.0
+## `input_buffer_ms` (150 ms shipped; 100 ms original GDD). The perfect band was
+## widened from 50 ms to 80 ms after playtesting with obstacles.
+@export_range(0.0, 200.0, 1.0) var perfect_window_ms: float = 80.0
 
 ## Grace on a long-note release: releasing this close to the end still
-## completes the note.
-@export_range(0.0, 300.0, 1.0) var long_release_tolerance_ms: float = 100.0
+## completes the note. Matches the shipped outer window.
+@export_range(0.0, 300.0, 1.0) var long_release_tolerance_ms: float = 150.0
 
 signal note_spawned(note: Dictionary)
 signal note_resolved(note: Dictionary, result: String)
@@ -299,7 +301,7 @@ func _bpm() -> float:
 	return float(conductor.bpm) if conductor != null else 80.0
 
 func _window_ms() -> float:
-	return float(conductor.input_buffer_ms) if conductor != null else 100.0
+	return float(conductor.input_buffer_ms) if conductor != null else 150.0
 
 func _calibration_beats(bpm: float) -> float:
 	if conductor == null:

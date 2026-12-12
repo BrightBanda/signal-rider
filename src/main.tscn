@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://cstl0twllto44" path="res://src/core/music_conductor.gd" id="3"]
 [ext_resource type="Script" uid="uid://bk4i8dap788ys" path="res://src/core/rhythm_judge.gd" id="4"]
 [ext_resource type="Script" uid="uid://c1w1earspwlpq" path="res://src/ui/beat_circle.gd" id="5"]
+[ext_resource type="Script" uid="uid://yldr0n8e1fom" path="res://src/core/rhythm_rewards.gd" id="6"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.298, 0.478, 0.780392, 1)
@@ -54,6 +55,9 @@ shape = SubResource("4")
 
 [node name="Bike" parent="." unique_id=2005 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+speed = 12.0
+max_speed = 22.0
+min_speed = 6.0
 max_lean = 14.0
 
 [node name="GameManager" type="Node" parent="." unique_id=2006]
@@ -62,11 +66,16 @@ script = ExtResource("1")
 [node name="MusicConductor" type="AudioStreamPlayer" parent="." unique_id=2009]
 volume_db = 24.0
 script = ExtResource("3")
-input_buffer_ms = 220.0
+input_buffer_ms = 150.0
 
 [node name="RhythmJudge" type="Node" parent="." unique_id=2010]
 script = ExtResource("4")
+perfect_window_ms = 80.0
+long_release_tolerance_ms = 150.0
 debug_print = false
+
+[node name="RhythmRewards" type="Node" parent="." unique_id=2013]
+script = ExtResource("6")
 
 [node name="Obstacles" type="Node3D" parent="." unique_id=976770274]
 

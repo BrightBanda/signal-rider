@@ -32,7 +32,11 @@ func _ready() -> void:
 	circle.set_process(false)
 	judge.debug_print = false
 	judge.note_resolved.connect(_on_resolved)
-	conductor.set_input_buffer_ms(100.0)
+	# Shipped playtest tuning: 150 ms outer, 80 ms perfect, 150 ms long grace.
+	# Enforce it so a live-editor Inspector override cannot change the assertions.
+	conductor.set_input_buffer_ms(150.0)
+	judge.perfect_window_ms = 80.0
+	judge.long_release_tolerance_ms = 150.0
 	circle.layout_size_override = Vector2(960.0, 540.0)
 
 	_check("MusicConductor present", conductor != null)
@@ -58,9 +62,15 @@ func _ready() -> void:
 		absf(target.x - screen.x * 0.5) < 2.0 and target.y > screen.y * 0.7,
 		"target=(%.1f, %.1f) screen=(%.1f, %.1f)" % [target.x, target.y, screen.x, screen.y])
 
-	_check("Timing window is the conductor's 100ms",
-		absf(float(conductor.input_buffer_ms) - 100.0) < 0.01,
+	_check("Timing window is the conductor's 150ms",
+		absf(float(conductor.input_buffer_ms) - 150.0) < 0.01,
 		"window=%.0fms" % conductor.input_buffer_ms)
+	_check("Perfect window is 80ms",
+		absf(float(judge.perfect_window_ms) - 80.0) < 0.01,
+		"perfect=%.0fms" % judge.perfect_window_ms)
+	_check("Long release tolerance is 150ms",
+		absf(float(judge.long_release_tolerance_ms) - 150.0) < 0.01,
+		"grace=%.0fms" % judge.long_release_tolerance_ms)
 
 	# --- Short note spawn --------------------------------------------------
 	_reset(judge)
@@ -79,14 +89,14 @@ func _ready() -> void:
 
 	_reset(judge)
 	judge.schedule_at(1.5)
-	r = judge.judge_press_at(4.08)
-	_check("60ms late press is LATE", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "late",
+	r = judge.judge_press_at(4.12)
+	_check("90ms late press is LATE", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "late",
 		"offset=%+.1fms" % float(r.get("offset_ms", 0.0)))
 
 	_reset(judge)
 	judge.schedule_at(1.5)
-	r = judge.judge_press_at(3.92)
-	_check("60ms early press is EARLY", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "early",
+	r = judge.judge_press_at(3.88)
+	_check("90ms early press is EARLY", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "early",
 		"offset=%+.1fms" % float(r.get("offset_ms", 0.0)))
 
 	_reset(judge)
@@ -96,13 +106,13 @@ func _ready() -> void:
 
 	_reset(judge)
 	judge.schedule_at(1.5)
-	r = judge.judge_press_at(4.15)
-	_check("112ms press is outside the +/-100ms window", not bool(r.get("matched", false)))
+	r = judge.judge_press_at(4.24)
+	_check("180ms press is outside the +/-150ms window", not bool(r.get("matched", false)))
 
 	# --- Miss --------------------------------------------------------------
 	_reset(judge)
 	judge.schedule_at(1.5)
-	judge.schedule_at(4.14)
+	judge.schedule_at(4.25)
 	_check("Unpressed short note is MISSED", _last_result(4.0) == "miss",
 		"result=%s" % _last_result(4.0))
 
@@ -116,8 +126,8 @@ func _ready() -> void:
 	r = judge.judge_press_at(6.0)
 	_check("Press on a long note starts the HOLD",
 		bool(r.get("matched", false)) and bool(r.get("holding", false)))
-	judge.judge_release_at(7.95)
-	_check("Release near the tail end COMPLETES the long note", _last_result(6.0) == "complete",
+	judge.judge_release_at(7.84)
+	_check("Release 120ms before the tail end COMPLETES the long note", _last_result(6.0) == "complete",
 		"result=%s" % _last_result(6.0))
 
 	_reset(judge)
@@ -136,7 +146,7 @@ func _ready() -> void:
 
 	_reset(judge)
 	judge.schedule_at(3.5)
-	judge.schedule_at(6.14)
+	judge.schedule_at(6.25)
 	_check("Unpressed long note is MISSED", _last_result(6.0) == "miss",
 		"result=%s" % _last_result(6.0))
 

@@ -390,10 +390,17 @@ RHYTHM TIMING REQUIREMENTS
 - Establish the current playback position.
 - Calculate beat timing from the audio playback position.
 - Keep beat timing independent from rendering frame rate.
-- Support an input buffer of 100ms for tap registration.
+- Support an input buffer of 150ms for tap registration.
 - Provide a calibration option allowing an offset of plus or minus
   200ms.
 - Test synchronization on the target hardware.
+
+PLAYTEST TUNING (2026-12-12)
+- The shipped outer timing window is 150ms (raised from 100ms) and the
+  inner perfect band is 80ms (raised from 50ms) because steering and
+  obstacle dodging made 100ms feel unfairly tight.
+- Long-note release grace is 150ms. Calibration remains ±200ms.
+- All values remain Inspector-tunable; see docs/IMPLEMENTATION_NOTES.md.
 
 The rhythm system must be able to determine:
 - When a beat is expected.
@@ -412,7 +419,7 @@ EXIT CRITERIA
 [ ] Beat timing is derived from audio DSP time.
 [ ] Beat timing does not drift with frame rate.
 [ ] Pedal input timestamps can be compared with expected beat times.
-[ ] 100ms input buffer is supported.
+[ ] 150ms input buffer is supported.
 [ ] Audio calibration offset can be configured within ±200ms.
 [ ] Timing remains stable during testing on target hardware.
 
@@ -443,7 +450,7 @@ NOTE TYPES
 1. SHORT NOTE
    - Small white dot with a single ring.
    - Player taps P / X when the dot enters the target circle.
-   - Timing window: ±100ms.
+   - Timing window: ±150ms (playtest-tuned; GDD 100ms).
 
 2. LONG NOTE
    - Large gold dot with a trailing tail.
@@ -456,7 +463,7 @@ NOTE TYPES
 3. DOUBLE NOTE
    - Two dots arrive close together.
    - Player taps twice in quick succession.
-   - Each tap uses the ±100ms timing window.
+   - Each tap uses the ±150ms timing window.
 
 4. REST
    - No beat dot appears.
@@ -465,7 +472,8 @@ NOTE TYPES
 
 TIMING EVALUATION
 
-- Short notes use the ±100ms timing window from the GDD.
+- Short notes use the shipped ±150ms timing window (GDD 100ms,
+  widened after playtest).
 - Long notes require the player to hold for the duration represented
   by the gold tail.
 - Double notes require two separate taps.
@@ -535,7 +543,7 @@ EXIT CRITERIA
 [ ] Long notes can be held for the correct duration.
 [ ] Double notes require two taps.
 [ ] Rest periods require no input.
-[ ] ±100ms timing window is applied.
+[ ] ±150ms timing window is applied.
 [ ] Early, late, perfect and missed inputs are distinguishable.
 [ ] Beat Circle stays readable during gameplay.
 [ ] Visual note timing stays synchronized with the music.
@@ -1057,7 +1065,7 @@ PERFORMANCE
 
 RHYTHM TIMING
 - Use audio DSP time, not frame time.
-- 100ms input buffer.
+- 150ms input buffer (playtest-tuned from 100ms).
 - Calibration offset: ±200ms.
 
 SAVE DATA

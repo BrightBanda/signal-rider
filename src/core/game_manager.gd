@@ -2,11 +2,11 @@ class_name GameManager
 extends Node
 
 # ---------------------------------------------------------------------------
-# Signal Rider — Game Manager (Phase 1 placeholder)
+# Signal Rider — Game Manager (placeholder through Phase 5)
 # ---------------------------------------------------------------------------
-# Manages high-level game state and scene setup. In Phase 1 this is minimal;
-# it will grow to handle run structure, segments, scoring, and win/lose flow
-# in Phases 6-9.
+# Manages high-level game state and scene setup. Through Phase 5 this is
+# minimal; it will grow to own the Signal Orb and then run structure, segments,
+# scoring, and win/lose flow in Phases 6-9.
 # ---------------------------------------------------------------------------
 
 @onready var bike: CharacterBody3D = _find_bike()
@@ -22,8 +22,8 @@ func _find_bike() -> CharacterBody3D:
 	return null
 
 func _ready() -> void:
-	print("Signal Rider — Phase 1: Bicycle Movement & Steering")
-	print("Controls: A/D = steer, P = pedal (Phase 2), Space = jump (Phase 2), R = restart")
+	print("Signal Rider — Phases 1–5: Bicycle + Rhythm + Speed Rewards")
+	print("Controls: A/D = steer, P = pedal on the beat (tap/hold), R = restart")
 
 	if bike:
 		if bike.has_method("get_speed"):

@@ -2,7 +2,7 @@ class_name Bike
 extends CharacterBody3D
 
 # ---------------------------------------------------------------------------
-# Signal Rider — Bicycle Controller (Phase 1)
+# Signal Rider — Bicycle Controller (Phases 1–5)
 # ---------------------------------------------------------------------------
 # The bicycle moves forward automatically along the trail. Steering (A/D)
 # yaws the bike and leans the visual model. Speed is exposed as a property
@@ -10,9 +10,10 @@ extends CharacterBody3D
 # without replacing this controller.
 #
 # Architecture rule (from implementation plan):
-#   The pedal input and bicycle speed calculation remain separate.
-#   This controller owns speed and movement; it does not depend on the
-#   Beat Circle or rhythm system.
+#   The pedal input and bicycle speed calculation remain separate, and the
+#   bicycle never references the Beat Circle or rhythm UI. Phase 5's reward
+#   bridge calls the generic apply_speed_percent()/add_speed() API from
+#   outside this controller.
 # ---------------------------------------------------------------------------
 
 @export_group("Movement")
@@ -48,6 +49,11 @@ extends CharacterBody3D
 
 ## Seconds to coast down from cruise speed to the coast floor (~1.5 s per GDD).
 @export var spin_down_time: float = 1.5
+
+## How quickly speed above cruise decays back toward cruise while pedalling
+## (units/s). Lower values let Phase 5 rhythm rewards linger and accumulate
+## between notes instead of being erased by the pedal model.
+@export var above_cruise_decay: float = 0.75
 
 ## Extra deceleration (units/s²) at full uphill grade.
 @export var uphill_drain: float = 12.0
@@ -209,8 +215,9 @@ func _update_speed(delta: float) -> void:
 		if speed < cruise_speed:
 			speed = move_toward(speed, cruise_speed, _spin_up_accel() * delta)
 		elif speed > cruise_speed:
-			# Ease back toward cruise if a downhill pushed us above it.
-			speed = move_toward(speed, cruise_speed, _coast_decel() * delta)
+			# Ease back toward cruise if a downhill or rhythm reward pushed us
+			# above it. This uses its own rate so rewards are readable.
+			speed = move_toward(speed, cruise_speed, above_cruise_decay * delta)
 	else:
 		# Coasting: gradually lose speed toward the floor.
 		speed = move_toward(speed, min_speed, _coast_decel() * delta)
@@ -273,6 +280,14 @@ func set_speed(new_speed: float) -> void:
 ## Used by acceleration (Phase 2) and rhythm rewards (Phase 5).
 func add_speed(delta_speed: float) -> void:
 	set_speed(speed + delta_speed)
+
+## Applies a percentage change to the current speed, e.g. +8.0 for +8%.
+## By default the percentage is of the current speed. Pass a stable reference
+## (the rhythm bridge uses `cruise_speed`) to make rewards independent of a
+## momentarily low speed. The bike remains unaware of notes or judgement.
+func apply_speed_percent(percent: float, reference_speed: float = -1.0) -> void:
+	var reference := speed if reference_speed < 0.0 else reference_speed
+	set_speed(speed + reference * percent / 100.0)
 
 ## Returns true if the bicycle is moving above the minimum speed.
 func is_moving() -> bool:

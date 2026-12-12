@@ -30,7 +30,9 @@ extends AudioStreamPlayer
 @export_range(-200.0, 200.0, 1.0) var calibration_offset_ms: float = 0.0
 
 ## Timing window (ms) for a pedal press to count as "on beat" (input buffer).
-@export_range(0.0, 300.0, 5.0) var input_buffer_ms: float = 100.0
+## 100 ms was the original GDD value; 150 ms is the shipped playtest tuning so
+## steering/dodging does not make taps feel unfairly tight.
+@export_range(0.0, 300.0, 5.0) var input_buffer_ms: float = 150.0
 
 ## Volume for the generated placeholder track. Real music can use the node's
 ## own volume_db instead.

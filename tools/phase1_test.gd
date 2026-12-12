@@ -13,6 +13,7 @@ func _ready() -> void:
 	var bike = get_node("/root/Main/Bike")
 	if bike == null:
 		print("FAIL: Bike node not found at /root/Main/Bike!")
+		get_tree().quit(1)
 		return
 	print("PASS: Bike node found")
 
@@ -38,21 +39,24 @@ func _ready() -> void:
 	else:
 		print("FAIL: Bike has no set_speed method")
 
-	# Test speed clamping (max_speed is 18.0)
-	bike.set_speed(100.0)
+	# Test speed clamping against the scene-configured limits (the script
+	# defaults are 18/1, but main.tscn currently tunes them).
+	var configured_max := float(bike.max_speed)
+	var configured_min := float(bike.min_speed)
+	bike.set_speed(configured_max + 100.0)
 	var clamped = bike.get_speed()
-	if clamped <= 18.0:
-		print("PASS: Speed clamped to max: %f" % clamped)
+	if clamped <= configured_max + 0.001:
+		print("PASS: Speed clamped to max: %f (max=%.1f)" % [clamped, configured_max])
 	else:
-		print("FAIL: Speed not clamped: %f" % clamped)
+		print("FAIL: Speed not clamped: %f (max=%.1f)" % [clamped, configured_max])
 
 	# Test min speed clamping
 	bike.set_speed(0.0)
 	var min_clamped = bike.get_speed()
-	if min_clamped >= 1.0:
-		print("PASS: Speed clamped to min: %f" % min_clamped)
+	if min_clamped >= configured_min - 0.001:
+		print("PASS: Speed clamped to min: %f (min=%.1f)" % [min_clamped, configured_min])
 	else:
-		print("FAIL: Speed not clamped to min: %f" % min_clamped)
+		print("FAIL: Speed not clamped to min: %f (min=%.1f)" % [min_clamped, configured_min])
 
 	# Restore normal speed
 	bike.set_speed(8.0)
@@ -76,13 +80,13 @@ func _ready() -> void:
 		print("FAIL: Bike.add_speed(5.0) did not increase speed")
 
 	# Verify add_speed respects max
-	bike.set_speed(18.0)  # at max
+	bike.set_speed(configured_max)  # at max
 	bike.add_speed(10.0)
 	var at_max = bike.get_speed()
-	if at_max <= 18.0:
-		print("PASS: add_speed respects max_speed: %f" % at_max)
+	if at_max <= configured_max + 0.001:
+		print("PASS: add_speed respects max_speed: %f (max=%.1f)" % [at_max, configured_max])
 	else:
-		print("FAIL: add_speed exceeded max_speed: %f" % at_max)
+		print("FAIL: add_speed exceeded max_speed: %f (max=%.1f)" % [at_max, configured_max])
 
 	# Test steering - directly set steer_input and check rotation changes
 	var rot_before = bike.rotation.y
@@ -175,3 +179,4 @@ func _ready() -> void:
 
 	print("=== Phase 1 Test Complete ===")
 	print("All checks passed — bicycle movement and steering are functional.")
+	get_tree().quit()
