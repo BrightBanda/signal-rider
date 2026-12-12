@@ -1,6 +1,10 @@
 class_name Bike
 extends CharacterBody3D
 
+## Fired when the bike hits a wall/obstacle. Phase 6 consumes this for signal
+## damage, stun and drain grace; Phase 7 will add the near-miss counterpart.
+signal crashed(collider: Node)
+
 # ---------------------------------------------------------------------------
 # Signal Rider — Bicycle Controller (Phases 1–5)
 # ---------------------------------------------------------------------------
@@ -68,6 +72,10 @@ extends CharacterBody3D
 ## Extra acceleration (units/s²) at full downhill grade (free speed).
 @export var downhill_boost: float = 10.0
 
+## Minimum time between obstacle crash events so a bike resting against a wall
+## cannot drain the Signal Orb every physics frame.
+@export var crash_cooldown_seconds: float = 1.0
+
 ## Temporary mechanical feedback: how far the model bobs up on a pedal press.
 @export var pedal_bob_height: float = 0.05
 
@@ -84,6 +92,8 @@ var steer_input: float = 0.0   # -1 (left) .. 1 (right), smoothed
 var current_lean: float = 0.0  # degrees, applied to bike_model.rotation.z (roll)
 var grade: float = 0.0         # -1 downhill .. +1 uphill (0 = flat)
 var _pedal_bob: float = 0.0    # current visual bob offset (units)
+var _stun_remaining: float = 0.0
+var _crash_cooldown: float = 0.0
 
 func _ready() -> void:
 	# Ensure the required input actions exist with keyboard and controller
@@ -158,6 +168,22 @@ func _input(event: InputEvent) -> void:
 # ---------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_crash_cooldown = maxf(0.0, _crash_cooldown - delta)
+
+	# A stun (Phase 6 crash feedback) locks steering and pedalling while the
+	# bike keeps its physics body moving/coasting. It deliberately does not
+	# bypass move_and_slide(), so collision state stays valid for tests and for
+	# the obstacle system.
+	if _stun_remaining > 0.0:
+		_stun_remaining = maxf(0.0, _stun_remaining - delta)
+		steer_input = move_toward(steer_input, 0.0, delta * 8.0)
+		_apply_lean(delta)
+		_update_speed(delta)
+		_apply_movement(delta)
+		move_and_slide()
+		_check_crash()
+		return
+
 	_update_steer_input(delta)
 	_apply_steering(delta)
 	_apply_lean(delta)
@@ -165,6 +191,19 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 
 	move_and_slide()
+	_check_crash()
+
+func _check_crash() -> void:
+	if _crash_cooldown > 0.0 or _stun_remaining > 0.0:
+		return
+	if speed < 1.0 or not is_on_wall():
+		return
+	var collision := get_last_slide_collision()
+	var collider: Node = null
+	if collision != null:
+		collider = collision.get_collider() as Node
+	_crash_cooldown = maxf(crash_cooldown_seconds, 0.05)
+	crashed.emit(collider)
 
 func _process(delta: float) -> void:
 	# Temporary pedal feedback: settle the model bob back to rest.
@@ -242,6 +281,10 @@ func get_grade() -> float:
 	return grade
 
 func _on_pedal_pressed() -> void:
+	# Crash stun briefly locks the controls, including pedal strokes.
+	if _stun_remaining > 0.0:
+		return
+
 	# One press = one pedal stroke. The rhythm bridge may add an accuracy bonus
 	# when this press resolves a note; the base stroke always lands first.
 	apply_speed_impulse(stroke_impulse)
@@ -295,3 +338,14 @@ func apply_speed_percent(percent: float, reference_speed: float = -1.0) -> void:
 ## Returns true if the bicycle is moving above the minimum speed.
 func is_moving() -> bool:
 	return speed > min_speed
+
+## Phase 6 crash feedback: lock controls for a short time. Speed and collision
+## remain simulated, so the bike coasts through the stun instead of clipping.
+func stun(seconds: float) -> void:
+	_stun_remaining = maxf(_stun_remaining, maxf(seconds, 0.0))
+
+func is_stunned() -> bool:
+	return _stun_remaining > 0.0
+
+func get_stun_remaining() -> float:
+	return _stun_remaining

@@ -1,4 +1,4 @@
-# Signal Rider — Implementation Notes (Phases 1–5)
+# Signal Rider — Implementation Notes (Phases 1–6)
 
 **Project:** Signal Rider
 **Engine:** Godot 4.6.1 (stable, Fedora build) — GDScript
@@ -8,7 +8,7 @@
 
 This document records **what has been implemented**, **how each problem was
 solved**, and **how the work was verified**, so the project can be continued
-(Phase 6 onward) without re-deriving decisions.
+(Phase 7 onward) without re-deriving decisions.
 
 The authoritative feature spec is
 [`Signal_Rider_Core_Mechanics_Implementation_Plan.txt`](Signal_Rider_Core_Mechanics_Implementation_Plan.txt).
@@ -30,20 +30,24 @@ signal-rider/
 ├── src/
 │   ├── main.tscn                  # Main scene: lighting, track, bike, HUD, conductor
 │   ├── core/
-│   │   ├── game_manager.gd        # game-state owner (placeholder)
+│   │   ├── game_manager.gd        # high-level state + Phase 6 run-end flow
 │   │   ├── chase_camera.gd        # third-person chase camera
 │   │   ├── music_conductor.gd     # music playback + audio-clock beat timing
 │   │   ├── beat_chart.gd          # repeating short/long/double/rest chart
 │   │   ├── rhythm_judge.gd        # note scheduling + input judgement
-│   │   └── rhythm_rewards.gd      # Phase 5 judge-result -> bike speed bridge
+│   │   ├── rhythm_rewards.gd      # Phase 5 judge-result -> bike speed bridge
+│   │   └── signal_system.gd       # Phase 6 Orb health/drain/refills/death
 │   ├── tracks/
 │   │   ├── grade_test_track.gd    # visible downhill/uphill test lane
 │   │   └── track_test.gd          # 1/2/3 selector + course/obstacle test
 │   ├── ui/
 │   │   └── beat_circle.gd         # Beat Circle drawing (dots, tails, feedback)
+│   ├── world/
+│   │   ├── signal_orb_view.gd     # tether, orb colour/pulse/trail/shatter
+│   │   └── signal_fragment.gd     # purple +10% repair pickup
 │   └── player/
 │       ├── bike.tscn              # Bike scene (model + collision + pedal + camera)
-│       ├── bike.gd                # bicycle movement/steering + momentum
+│       ├── bike.gd                # bicycle movement/steering + momentum + crash
 │       └── pedal_input.gd         # pedal tap/hold input, decoupled from movement
 └── tools/
     ├── phase1_test.gd             # movement/steering test (run manually)
@@ -52,6 +56,8 @@ signal-rider/
     ├── phase4_test.gd             # Beat Circle note/judgement test (run manually)
     ├── phase5_test.gd             # rhythm reward/speed integration test (run manually)
     ├── phase5_live_check.gd       # real-audio-clock reward check (run manually)
+    ├── phase6_test.gd             # Signal Orb drain/crash/refill/death test
+    ├── phase6_visual_check.gd     # rendered Orb state + shatter captures
     ├── timing_live_check.gd       # real-audio-clock 150/80ms window check (run manually)
     ├── track_test.gd              # selector + speed/course/obstacle test
     └── track_visual_check.gd      # rendered screenshots of the three lanes
@@ -72,12 +78,16 @@ Main (Node3D)
 ├── GameManager (Node)
 ├── MusicConductor (AudioStreamPlayer)  # generated placeholder loop + beat clock
 ├── RhythmJudge (Node)                  # note scheduling + input judgement
-├── RhythmRewards (Node)                # judge results -> accuracy stroke bonus/orb hooks
+├── RhythmRewards (Node)                # judge results -> accuracy stroke bonus/orb deltas
+├── SignalSystem (Node)                 # Signal Orb health/drain/refills/death
+├── SignalOrbView (Node3D)              # orb, tether, trail, shatter visuals
 ├── TrackTest (Node)                    # 1/2/3 selector; readout hidden during play
-├── Obstacles (Node3D)                  # user-authored CSG obstacle boxes
+├── Obstacles (Node3D)                  # user-authored collidable CSG hazard boxes
+├── Pickups (Node3D)                    # five purple SignalFragment areas
 └── HUD (CanvasLayer)
     ├── BeatCircle (Control)            # compact near-centre rhythm guide
-    └── TrackTestLabel (Label)          # hidden debug track/grade/speed readout
+    ├── TrackTestLabel (Label)          # hidden debug track/grade/speed readout
+    └── GameOverLabel (Label)           # hidden until signal reaches 0%
 ```
 
 ### Bike scene tree (`src/player/bike.tscn`)
@@ -245,6 +255,50 @@ course frames show hazards from the start line through z = −415.
 
 ---
 
+## 2g. Phase 6 Status — Signal Orb: Living Health Bar
+
+The Signal Orb is now the only health bar. `SignalSystem` owns the value and
+`SignalOrbView` is a read-only 3D visual behind/right of the rider.
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Orb is the only health bar | ✅ | No traditional HP bar; `HUD/GameOverLabel` appears only at 0% |
+| Orb floats behind rider, tethered | ✅ | `SignalOrbView`, thin emissive beam |
+| Constant drain | ✅ | `base_drain_per_second = 1.5` at cruise |
+| Slow/stopped movement drains faster | ✅ | Speed multiplier `2.5×` at the coast floor; `5×` stopped |
+| Fast movement slows drain | ✅ | `0.55×` at `max_speed` |
+| Rhythm rewards feed the orb | ✅ | Perfect +2%, completed long +8%, broken −3% via `orb_reward_requested` |
+| Near-miss refill +15% | ✅ API | `register_near_miss()`; automatic near-miss detection is Phase 7 |
+| Signal fragment pickup +10% | ✅ | Five purple `SignalFragment` areas on the course |
+| Crash damage −25% | ✅ | Existing obstacle collisions emit `Bike.crashed` and damage the orb |
+| Crash stun 0.5 s | ✅ | `Bike.stun()` locks steering/pedal input; movement/collision continue |
+| Crash drain grace 1.5 s | ✅ | Drain pauses, reward/refill still applies |
+| Critical warning at 10% | ✅ visual | Red flicker, short trail, faster pulse; audio heartbeat is Phase 9 |
+| Death at 0% | ✅ | Shatter fragments, music stops, bike physics off, restart prompt |
+| Orb states | ✅ | Healthy white-gold, Stable gold, Low orange, Critical red, Dead dark |
+| Trail length / pulse | ✅ | 4 / 3 / 2 / 1 trail puffs by state; faster pulse and flicker when low |
+| Speed and rhythm/reward decoupling | ✅ | Bike does not know the orb; view does not mutate gameplay state |
+
+### Phase 6 tuning
+
+| Setting | Value | Location |
+|---|---:|---|
+| Starting / max signal | **100** | `SignalSystem` |
+| Base drain | **1.5 %/s** | `SignalSystem.base_drain_per_second` |
+| Fast / slow / stopped drain multipliers | **0.55 / 2.5 / 5.0** | `SignalSystem` |
+| Crash damage / stun / grace | **25 / 0.5 s / 1.5 s** | `SignalSystem` |
+| Near-miss / pickup refill | **15 / 10** | `SignalSystem` |
+| State thresholds | Healthy ≥70, Stable 40–70, Low 10–40, Critical ≤10 | `SignalSystem.get_state()` |
+| Orb offset | behind **2.3**, side **1.25**, height **2.25**, radius **0.22** | `SignalOrbView` |
+| Trail | 4 puffs healthy → 1 critical | `SignalOrbView` |
+| Fragments | **5** purple pickups at z = −20, −115, −180, −250, −330 | `main.tscn/Pickups` |
+
+The follow position is rigid on the bike's forward/height axes and only smooths
+sideways. A lagging orb would get dragged towards the chase camera at speed and
+become huge; this was caught in the rendered check and fixed.
+
+---
+
 ## 3. What Is Implemented
 
 ### 3.1 Bicycle controller — `src/player/bike.gd`
@@ -266,6 +320,7 @@ course frames show hazards from the start line through z = −415.
 | `spin_down_time` | `4.0` | Seconds to coast from `cruise_speed` to the floor |
 | `uphill_drain` | `4.0` | Extra deceleration at full uphill |
 | `downhill_boost` | `10.0` | Extra acceleration at full downhill |
+| `crash_cooldown_seconds` | `1.0` | Minimum time between obstacle crash signals |
 | `pedal_bob_height` | `0.05` | Temporary press feedback (model bob, units) |
 | `pedal_bob_return` | `14.0` | How fast the press bob settles |
 
@@ -282,6 +337,7 @@ values, so scene tuning does not create false failures.
 3. `_apply_lean(delta)` — rolls the *visual* model: `bike_model.rotation.z`.
 4. `_update_speed(delta)` — coasts, applies uphill/downhill grade effects, clamps limits. Press impulses arrive separately through the `pedal_pressed` signal.
 5. `_apply_movement(delta)` — `velocity = -global_transform.basis.z * speed` (the bike's own forward axis), preserving vertical velocity for future jumps.
+6. `_check_crash()` — after `move_and_slide()`, emits `crashed(collider)` on a wall hit (with a cooldown). `SignalSystem` consumes it as −25%, stun and grace. During the 0.5 s stun, steering and pedal presses are ignored but movement/collision still run.
 
 **Public API** (used by track/terrain and the Phase 5 reward bridge):
 
@@ -295,6 +351,10 @@ values, so scene tuning does not create false failures.
 | `is_moving() -> bool` | `speed > min_speed` |
 | `set_grade(value)` | Slope: `+1` uphill, `0` flat, `-1` downhill |
 | `get_grade() -> float` | Current slope |
+| `stun(seconds)` | Phase 6 crash control lock; keeps physics/collision active |
+| `is_stunned() -> bool` | True while the control lock is active |
+| `get_stun_remaining() -> float` | Remaining stun seconds |
+| `crashed(collider)` | Signal emitted after a wall/obstacle collision |
 
 **Architecture rule honoured:** speed/movement is owned here. Pedal *input* is
 read from the separate `PedalInput` node, and the controller never evaluates
@@ -396,9 +456,12 @@ there is no hold-to-cruise state any more.
 
 ### 3.5 Game manager — `src/core/game_manager.gd`
 
-Phase 1 placeholder. Finds the bike via `../Bike` (fallback: group `"bike"`),
-prints the phase banner and control hint, exposes `bike` for future systems.
-Will grow into run structure, segments, scoring and win/lose flow (Phases 6–9).
+Phase 6 run-state owner. Finds the bike via `../Bike` (fallback group
+`"bike"`), connects `SignalSystem.died` to `_on_signal_died()`, and keeps the
+`GameOverLabel` hidden until signal reaches zero. On death it stops the bike's
+physics, stops the conductor, shows **SIGNAL LOST / Press R to restart**, and
+exposes `is_game_over()`. `R` still reloads the scene through `Bike._input()`.
+Run structure, segments and scoring remain future work (Phases 7–9).
 
 ### 3.6 Scene / lighting — `src/main.tscn`
 
@@ -664,10 +727,88 @@ With five presses one beat apart from 10 u/s, perfect strokes finish at
 **26.75 u/s** and early strokes at **20.75 u/s** (verified). The Phase 5 direct
 values (+8/+2/0/+20/−5) remain the accuracy-bonus table.
 
-**Orb status:** Phase 5 emits `orb_reward_requested` only. No orb state, health
-bar, drain or visuals exist yet; Phase 6 will connect that signal.
+**Orb status:** Phase 5 emits `orb_reward_requested(percent, result,
+note_type)`; Phase 6's `SignalSystem` is connected and applies the deltas. The
+bridge remains the only rhythm→gameplay adapter; the orb view only reads signal
+state.
 
-### 3.12 Grade test tracks — `src/tracks/`
+### 3.12 Signal system — `src/core/signal_system.gd`
+
+`class_name SignalSystem extends Node`, added to `main.tscn` as `SignalSystem`,
+group `"signal_system"`. It owns the only health value in the game.
+
+**Exports:**
+
+| Group | Export | Default | Meaning |
+|---|---|---|---|
+| Signal | `max_signal` | `100.0` | Orb capacity |
+| Signal | `starting_signal` | `100.0` | Scene starting value |
+| Signal | `base_drain_per_second` | `1.5` | Drain at cruise speed |
+| Signal | `fast_drain_multiplier` | `0.55` | Drain factor at max speed |
+| Signal | `slow_drain_multiplier` | `2.5` | Drain factor at the coast floor |
+| Signal | `stopped_drain_multiplier` | `5.0` | Extra drain when speed is ~0 |
+| Crash | `crash_damage` | `25.0` | Damage per obstacle crash |
+| Crash | `crash_stun_seconds` | `0.5` | Control lock |
+| Crash | `crash_grace_seconds` | `1.5` | No-drain window after a crash |
+| Refills | `near_miss_refill` | `15.0` | Phase 7 near-miss reward |
+| Refills | `pickup_refill` | `10.0` | Signal fragment reward |
+| References | `bike_path` | `../Bike` | Speed/crash source |
+| References | `rhythm_rewards_path` | `../RhythmRewards` | Orb reward source |
+
+**Signals / API:**
+
+| Member | Purpose |
+|---|---|
+| `signal_changed(value, state)` | Every change; view/debug consumers |
+| `state_changed(state)` | Healthy/Stable/Low/Critical/Dead transitions |
+| `crashed`, `near_miss`, `picked_up`, `died` | Gameplay feedback hooks |
+| `get_signal()`, `get_signal_percent()`, `get_state()` | Read-only queries |
+| `get_drain_per_second()` | Current speed-adjusted drain |
+| `get_grace_remaining()` | Remaining crash protection |
+| `add_signal(percent, source)` | Generic delta, clamped and death-checked |
+| `apply_crash()` | −25%, stun, 1.5 s grace |
+| `register_near_miss()` | +15%; Phase 7 will call this from obstacle proximity |
+| `collect_fragment()` | +10%; called by purple pickups |
+| `reset_signal(value)` | Test/restart helper |
+| `set_drain_enabled(bool)` | Tuning/debug pause without killing the orb |
+
+**Drain:** `base_drain × clamp(cruise / speed, 0.55, 2.5)`, or `5×` when speed
+is effectively zero. At the scene's 20 u/s cruise, drain is **1.5/s**; at
+32 u/s it is **0.9375/s**; at 8 u/s it is **3.75/s**. During crash grace the
+drain is zero; refills and rhythm rewards still apply.
+
+**Death:** at 0% the node clamps to zero, sets `alive = false`, emits `died`
+once and stops processing. `GameManager` handles run end; `SignalOrbView`
+handles the shatter.
+
+### 3.13 Signal Orb view and fragments — `src/world/`
+
+`SignalOrbView` (`Node3D`, group `"signal_orb_view"`) is built from code with no
+imported art. It follows the bike at a **2.3-unit behind / 1.25-unit side /
+2.25-unit height** offset. Forward and height are rigid; only the side offset
+smooths, so the orb cannot be dragged into the chase camera at speed. A thin
+emissive `BoxMesh` tether stretches from the orb to the bike.
+
+The orb material, light and four trail puffs are driven by `SignalSystem` state:
+
+| State | Colour | Trail | Motion |
+|---|---|---:|---|
+| Healthy | white-gold | 4 | steady pulse |
+| Stable | gold | 3 | slight flicker |
+| Low | orange | 2 | rapid flicker |
+| Critical | red | 1 | fast flicker/pulse |
+| Dead | dark red/hidden | 0 | 8 shard fragments |
+
+On `died`, the orb, tether, trail and light hide and eight small shards spawn
+with outward velocities/gravity, fading over **0.85 s**. The game-over overlay
+is a separate `HUD` label; there is no HP bar.
+
+`SignalFragment` (`Area3D`, group `"signal_fragment"`) builds a purple core,
+translucent halo, glow and 0.65-radius pickup shape. On `body_entered` by the
+bike it calls `SignalSystem.collect_fragment()` (+10%) and frees itself. Five
+are placed on the centre line at z = −20, −115, −180, −250 and −330.
+
+### 3.14 Grade test tracks — `src/tracks/`
 
 Two visible debug lanes sit beside the flat gameplay track so uphill/downhill
 speed behaviour can be compared without building a full terrain system:
@@ -730,8 +871,10 @@ This means:
 This fallback exists because the Input Map is edited live and has been reset
 more than once. It is a safety net, not a replacement for the Input Map.
 
-**Pedal is now active (Phase 2):** holding **P / X** accelerates toward
-`cruise_speed`; releasing coasts down toward `min_speed` (see §3.3–3.4).
+**Pedal is now active (Phase 2):** each **P / X** press adds one discrete
+stroke (`stroke_impulse`); holding only sustains the long-note input state and
+adds no power. Releasing/coasting loses speed gradually toward `min_speed` (see
+§3.3–3.4).
 
 **Debug track selector:** **1 / 2 / 3** switch between the flat gameplay track,
 the downhill test lane and the uphill test lane. These are debug keys handled by
@@ -937,6 +1080,28 @@ active track, normalized grade and current speed.
   cruise), even at the coast floor;
   the fallback is still current speed if a target has no `cruise_speed`. This
   also makes the GDD's +15% comparison direct.
+
+### 5.22 `signal` cannot be used as a variable name
+- **Symptom:** `Parse Error: Expected variable name after "var"` in the new
+  Signal Orb view and Phase 6 test.
+- **Cause:** `signal` is a reserved GDScript keyword.
+- **Fix:** the node references are named `signal_system`; the signal keyword is
+  only used for declarations.
+
+### 5.23 Orb became huge as the bike accelerated
+- **Symptom:** in the first rendered Phase 6 check, the orb filled much of the
+  lower-right screen and its beam crossed the track.
+- **Cause:** smoothing the orb's full position made its longitudinal follow lag
+  behind; at 20 u/s the lag pulled the orb toward the chase camera.
+- **Fix:** keep the forward and height offsets rigid, smooth only the side
+  offset. The orb now sits at a stable ~50 px diameter at 960×540.
+
+### 5.24 Phase 6 screenshots changed state while the bike moved
+- **Symptom:** the "critical" frame showed orange/18% instead of red/8%.
+- **Cause:** the bike drove through a +10% fragment pickup during the capture
+  sequence.
+- **Fix:** the rendered check freezes bike physics and speed after startup so
+  state screenshots are deterministic.
 
 ---
 
@@ -1267,10 +1432,9 @@ Interpretation:
   press's own stroke stronger (five perfect strokes finish 26.75 vs 20.75 for
   five early strokes from the same start).
 
-### 6.1l Regression suite after stroke/readability pass
+### 6.1l Regression suite after stroke/readability and Phase 6
 
-All prior phases were re-run after the stroke mechanic, compact chart and
-current 20 u/s scene tuning:
+All prior phases plus the Phase 6 Signal Orb were re-run on the current scene:
 
 | Test | Result |
 |---|---|
@@ -1279,13 +1443,16 @@ current 20 u/s scene tuning:
 | Phase 3 — music timing/buffer/calibration | **21/21 pass** |
 | Phase 4 — Beat Circle/notes | **38/38 pass** |
 | Phase 5 — rhythm rewards | **26/26 pass** |
+| Phase 6 — Signal Orb health/refills/death | **36/36 pass** |
 | Grade test track + obstacle course | **37/37 pass** |
 
-**Total: 155/155 pass.** The Phase 3/4 counts include the playtest-tuned windows
+**Total: 191/191 pass.** The Phase 3/4 counts include the playtest-tuned windows
 (150 ms outer, 80 ms perfect, 150 ms long-release grace). The grade-track test
-is separate from the Phase 1–5 suite and runs on the same scene; it now checks
+is separate from the Phase 1–6 suite and runs on the same scene; it now checks
 the 680-unit flat course length, 300-unit grade lanes, all 23 collidable hazards,
-hidden debug HUD, and single/repeated-stroke uphill/downhill behaviour.
+hidden debug HUD, and single/repeated-stroke uphill/downhill behaviour. The
+Phase 6 test also confirms that an existing obstacle collision sends −25% to the
+orb through `Bike.crashed`.
 
 ### 6.1m Rendered Phase 5 check (non-headless)
 
@@ -1411,6 +1578,79 @@ VISUAL PASS
   `/tmp/opencode/track_flat_course_415.png`,
   `/tmp/opencode/track_downhill.png`, `/tmp/opencode/track_uphill.png`.
 
+### 6.1q Phase 6 test — `tools/phase6_test.gd`
+
+Run with a temporary autoload (it quits itself):
+
+```bash
+#    [autoload]
+#    Phase6Test="res://tools/phase6_test.gd"
+/usr/bin/godot --headless --path .
+# then remove the autoload
+```
+
+It freezes the bike/orb/system and steps `SignalSystem._process(delta)` and
+`Bike._physics_process(delta)` directly. Latest result (36/36 pass):
+
+```
+PASS: Signal Orb starts at full health and is alive
+PASS: Starting state is Healthy
+PASS: Signal fragments are placed on the course (count=5)
+PASS: Orb floats behind and beside the rider
+PASS: Fast movement drains slower than cruise (fast=0.938 cruise=1.500)
+PASS: Slow movement drains faster than cruise (slow=3.750 cruise=1.500)
+PASS: Stopping drains fastest (stopped=7.500 slow=3.750)
+PASS: Ten seconds of cruise drain matches the tuning (after=85.00)
+PASS: Ten seconds of fast drain matches the tuning (after=90.62)
+PASS: Ten seconds of slow drain matches the tuning (after=62.50)
+PASS: Ten seconds of stopped drain matches the tuning (after=25.00)
+PASS: Crash removes 25% signal (signal=75.00)
+PASS: Crash starts 1.5 s grace
+PASS: Crash stuns the rider for 0.5 s
+PASS: Grace blocks drain for its duration (signal=75.00 grace=0.50)
+PASS: Grace is fully consumed after 1.5 s
+PASS: Drain resumes immediately after grace (signal=73.50)
+PASS: Stun expires after its duration
+PASS: Near miss refills +15% (signal=65.00)
+PASS: Pickup refills +10% (signal=75.00)
+PASS: Signal fragment pickup refills +10% and consumes itself (signal=60.00 queued=true)
+PASS: Refills clamp at maximum
+PASS: Completed long-note reward reaches the orb (signal=58.00)
+PASS: Broken long-note penalty reaches the orb (signal=55.00)
+PASS: Perfect short-note reward reaches the orb (signal=57.00)
+PASS: Existing obstacle collision sends crash damage to the orb (signal=75.00)
+PASS: State thresholds match the orb states
+PASS: Healthy orb is white-gold with a long trail (trail=4)
+PASS: Critical orb is red with a short trail (trail=1)
+PASS: Signal at zero ends the run
+PASS: Death is emitted once
+PASS: Run-end overlay becomes visible
+PASS: GameManager records game over
+PASS: Orb shatters into fragments (fragments=8)
+PASS: Orb visual is hidden after shattering
+=== Phase 6 Signal Orb Test Complete: 36 passed, 0 failed ===
+```
+
+### 6.1r Rendered Phase 6 check (non-headless)
+
+`tools/phase6_visual_check.gd` freezes the bike, disables drain and captures
+960×540 frames for each orb state and death:
+
+```
+VISUAL healthy state=healthy signal=100.0 shot=/tmp/opencode/signal_orb_healthy.png
+VISUAL stable state=stable signal=55.0 shot=/tmp/opencode/signal_orb_stable.png
+VISUAL low state=low signal=25.0 shot=/tmp/opencode/signal_orb_low.png
+VISUAL critical state=critical signal=8.0 shot=/tmp/opencode/signal_orb_critical.png
+SIGNAL LOST — run ended. Press R to restart.
+VISUAL death state=dead shards=8 shot=/tmp/opencode/signal_orb_death.png
+VISUAL PASS
+```
+
+The frame at 960×540 shows the orb at a stable ~50 px diameter to the right of
+the rider with a visible tether, four fading trail puffs when healthy, one when
+critical, and the eight shards plus the **SIGNAL LOST / Press R to restart**
+overlay on death. The orb does not cover the compact Beat Circle.
+
 ### 6.2 Input Map dump (headless)
 
 Temporary autoload that prints each action's events produced:
@@ -1477,11 +1717,12 @@ Open the editor:
 Tests are run by temporarily adding them as autoloads (see §6.1 / §6.1b),
 then removing the autoload entry. They are intentionally **not** autoloaded in
 the shipped project. Phase 5's deterministic test is §6.1j; the real-audio-clock
-check is §6.1k.
+check is §6.1k. Phase 6's deterministic test is §6.1q and its rendered check is
+§6.1r.
 
 ---
 
-## 8. Known Limitations & Phase 6 Hooks
+## 8. Known Limitations & Phase 7 Hooks
 
 - **Pedalling, music timing, the Beat Circle and rhythm rewards are implemented
   (Phases 2–5)** but feel is still being tuned; movement, timing, reward and
@@ -1491,9 +1732,16 @@ check is §6.1k.
   `complete` / `early_release` to the documented speed percentages and calls
   `Bike.apply_speed_percent()`. The speed mapping lives outside `bike.gd` input
   handling.
-- **The Signal Orb portion is emitted, not applied.** `orb_reward_requested`
-  carries the +2%/+8%/−3% deltas; Phase 6 will consume them. No orb state,
-  health bar, drain or visuals exist yet.
+- **The Signal Orb is applied and visual.** `SignalSystem` consumes
+  `orb_reward_requested` (+2%/+8%/−3%), drains by speed, handles crash/refills
+  and death, and `SignalOrbView` renders the states. No traditional HP bar
+  exists.
+- **Automatic near-miss detection is still Phase 7.** `register_near_miss()`
+  applies the +15% refill and is tested, but the 0.3–0.4 m obstacle proximity
+  zones and chain multipliers are not implemented yet.
+- **Crash audio/heartbeat is not implemented.** Critical is currently a visual
+  warning (red flicker, short trail, fast pulse); heartbeat, sputter and
+  distortion audio belong to the feedback/audio phase.
 - **Accuracy bonuses are relative to `cruise_speed`.** A perfect short adds
   +8% of the 20 u/s reference (`+1.60`) on top of the 4.0 base stroke, not 8% of
   a momentarily low current speed. Bonuses decay at the normal coast rate.
@@ -1515,13 +1763,17 @@ check is §6.1k.
   the 0.5 s crash cut (`cut_for()` is available as a hook).
 - **Obstacles are test hazards; jump/brake logic is not active.** The 23 red
   CSG boxes in `main.tscn` are static and collidable so note-pressing while
-  dodging can be tested. `jump` and `brake` are bound but intentionally deferred
-  by the plan. There is no crash/game-over flow yet; press `R` to reset.
+  dodging can be tested. Wall collisions now damage the orb (−25%), stun for
+  0.5 s and start 1.5 s grace; signal reaching 0 ends the run. `jump` and
+  `brake` are bound but intentionally deferred. There are no moving goats,
+  near-miss zones, lane-specific crash variants or dodge scoring yet (Phase 7).
 - **Grade is a debug/test hook.** The flat gameplay track does not yet read
   terrain normals. Two visible test lanes (`DownhillTrack`, `UphillTrack`) call
   `set_grade()` and pin the bike to a sloped surface so speed behaviour can be
   compared with keys `1/2/3`. A real terrain/raycast system can replace them.
-- **`GameManager` is still a placeholder.**
+- **`GameManager` owns only Phase 6 run end.** It shows the signal-lost overlay
+  and stops bike/music; progression, segments, scoring and win flow remain later
+  phases.
 - **The gameplay track is still a flat plane**, not a winding path yet. It is
   now a 12×680 test course (14×680 collision) with hazards; the two grade-test
   lanes are separate debug geometry beside it. If the bike runs past z=−600 it
@@ -1532,25 +1784,26 @@ check is §6.1k.
 - **Live-editor conflict:** if the editor was open during these changes, restart
   it before saving project settings so the cleaned `[input]` map is kept.
 
-### Suggested Phase 6 entry points
-- Connect `RhythmRewards.orb_reward_requested(percent, result, note_type)` to the
-  Signal Orb and apply the +2%/+8%/−3% deltas, clamped to 0–100.
-- Implement the orb state machine from the plan (Healthy / Stable / Low /
-  Critical / Death), with constant drain, faster drain when slow/stopped, slower
-  drain when fast, near-miss +15%, fragment +10%, crash −25% plus 0.5 s stun and
-  1.5 s drain grace, warning at 10%, shatter at 0%.
-- Drive orb colour, flicker, trail and audio from the orb state. Keep judging and
-  movement out of the orb view.
+### Suggested Phase 7 entry points
+- Add per-obstacle near-miss zones (0.3 m pedestrians, 0.4 m carts, 0.2 m
+  airborne goats, 0.3 m walls per the plan) and call
+  `SignalSystem.register_near_miss()` once per cleared obstacle.
+- Add the 3-second near-miss chain multiplier and score feedback; keep the
+  signal refill itself in `SignalSystem`.
+- Add dodge feedback and crash variants (goat flees, cart full stop, etc.)
+  without moving signal maths into the obstacle scripts.
 - Keep `RhythmRewards` as the single rhythm→gameplay adapter; do not move
   scoring or speed maths into `bike.gd`.
-- Add a small debug readout for speed and orb value while tuning Phase 6, then
-  hide it for the final look.
+- Add a small debug readout for speed and orb value while tuning, then hide it
+  for the final look.
 - Add combo/score later; the note dictionaries already carry `type`,
   `target_beat`, `duration_beats` and the judgement result.
 - Keep the ±200 ms calibration exposed in a pause/settings menu and persist it
   per player.
-- Tune `stroke_impulse`, `spin_down_time`, `uphill_drain`, `cruise_speed` and
-  the reward percentages in the Inspector. The old
+- Add the critical heartbeat/sputter/distortion audio and crash cut in the
+  feedback/audio pass; `MusicConductor.cut_for()` is already available.
+- Tune `stroke_impulse`, `spin_down_time`, `uphill_drain`, `cruise_speed`,
+  `base_drain_per_second` and the reward percentages in the Inspector. The old
   `above_cruise_decay`/`uphill_cruise_loss`/`spin_up_time` exports are gone.
 
 
@@ -1588,5 +1841,9 @@ check is §6.1k.
 | Speed reward is tiny after coasting | reward applied to current speed instead of cruise | ensure `RhythmRewards` finds `cruise_speed`; inspect `reference_speed` in `get_last_reward()` |
 | Rhythm accuracy seems too weak | base stroke dominates the +8%/+2% bonus | raise the reward percentages or lower `stroke_impulse` |
 | Speed never exceeds the starting value | no strokes, or rewards not applied | tap repeatedly; check the `RHYTHM` debug prints; check `max_speed` |
-| Signal Orb does not change yet | Phase 6 not implemented | `orb_reward_requested` is the hook; no orb state/UI exists yet |
+| Signal Orb does not change | `SignalSystem` missing / reward path broken | check `SignalSystem` in the scene and `RhythmRewards.orb_reward_requested`; enable `debug_print` |
+| Signal Orb drains too fast/slow | drain tuning or speed | adjust `base_drain_per_second` and the three speed multipliers; check `bike.get_speed()` |
+| Signal Orb is huge / crosses the track | orb follow lag or offsets | keep forward/height rigid in `SignalOrbView`; inspect `behind_distance`, `side_offset`, `height_offset` |
+| Crash does not damage signal | bike `crashed` signal not connected | check `SignalSystem` found `../Bike`; existing obstacle collision must trigger `Bike._check_crash()` |
+| Signal reaches 0 but scene keeps moving | `GameManager` died connection missing | check `GameManager` found `../SignalSystem`; inspect `GameOverLabel` visibility |
 | `input_buffer_ms` reads 220 again | live editor re-saved the scene | set it to `150.0` in `main.tscn`; also check `perfect_window_ms=80` and `long_release_tolerance_ms=150`; restart the editor |

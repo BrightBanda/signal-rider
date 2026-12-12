@@ -2,14 +2,19 @@ class_name GameManager
 extends Node
 
 # ---------------------------------------------------------------------------
-# Signal Rider — Game Manager (placeholder through Phase 5)
+# Signal Rider — Game Manager (Phases 1–6)
 # ---------------------------------------------------------------------------
-# Manages high-level game state and scene setup. Through Phase 5 this is
-# minimal; it will grow to own the Signal Orb and then run structure, segments,
-# scoring, and win/lose flow in Phases 6-9.
+# Owns high-level scene state. Phase 6 adds the Signal Orb / run-end flow;
+# later phases will grow run structure, segments and scoring here.
 # ---------------------------------------------------------------------------
 
 @onready var bike: CharacterBody3D = _find_bike()
+
+var signal_system: Node = null
+var game_over_label: Label = null
+var music: AudioStreamPlayer = null
+
+var _game_over: bool = false
 
 func _find_bike() -> CharacterBody3D:
 	var b = get_node("../Bike")
@@ -22,7 +27,21 @@ func _find_bike() -> CharacterBody3D:
 	return null
 
 func _ready() -> void:
-	print("Signal Rider — Phases 1–5: Bicycle + Rhythm + Speed Rewards")
+	signal_system = get_node_or_null("../SignalSystem")
+	game_over_label = get_node_or_null("../HUD/GameOverLabel") as Label
+	music = get_node_or_null("../MusicConductor") as AudioStreamPlayer
+	if music == null:
+		music = get_tree().get_first_node_in_group("music_conductor") as AudioStreamPlayer
+
+	if signal_system != null and signal_system.has_signal("died"):
+		signal_system.died.connect(_on_signal_died)
+	else:
+		push_warning("GameManager: SignalSystem not found; run-end flow is inactive.")
+
+	if game_over_label != null:
+		game_over_label.visible = false
+
+	print("Signal Rider — Phases 1–6: Bicycle + Rhythm + Signal Orb")
 	print("Controls: A/D = steer, P = pedal stroke on the beat (hold for long notes), R = restart")
 	print("Track test: 1 = flat, 2 = downhill, 3 = uphill")
 
@@ -33,5 +52,20 @@ func _ready() -> void:
 		print("WARNING: Bike node not found — GameManager cannot reference it.")
 
 func _process(_delta: float) -> void:
-	# Placeholder for future game-state management.
+	# Phase 6 owns the Signal Orb; run flow stays here for later phases.
 	pass
+
+func _on_signal_died() -> void:
+	if _game_over:
+		return
+	_game_over = true
+	print("SIGNAL LOST — run ended. Press R to restart.")
+	if bike != null:
+		bike.set_physics_process(false)
+	if music != null and music.has_method("stop"):
+		music.stop()
+	if game_over_label != null:
+		game_over_label.visible = true
+
+func is_game_over() -> bool:
+	return _game_over

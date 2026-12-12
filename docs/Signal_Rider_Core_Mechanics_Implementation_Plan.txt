@@ -696,6 +696,16 @@ DELIVERABLE
 A functional signal system driven by bicycle speed, rhythm rewards,
 near-misses, pickups and crashes.
 
+IMPLEMENTATION STATUS (2026-12-12)
+
+Implemented in src/core/signal_system.gd, src/world/signal_orb_view.gd,
+src/world/signal_fragment.gd and the run-end flow in game_manager.gd.
+The 25% crash damage and 0.5 s stun are fed by the existing obstacle
+collision signal; the +15% near-miss refill API is ready but automatic
+near-miss zones remain Phase 7 work. Five +10% purple pickups are placed
+on the test course. Tuning, errors and verification are recorded in
+docs/IMPLEMENTATION_NOTES.md sections 2g, 3.12-3.13 and 6.1q-6.1r.
+
 
 PHASE 7 — OBSTACLES, DODGING AND NEAR-MISS SYSTEM
 ---------------------------------------------------------------------
