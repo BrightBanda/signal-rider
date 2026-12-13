@@ -16,6 +16,10 @@ extends Node
 # All timing is derived from the conductor's audio clock. The public
 # `schedule_at()` / `judge_press_at()` / `judge_release_at()` methods take an
 # explicit beat position so the logic can be unit-tested headlessly.
+#
+# A note is hittable inside the conductor's input window. Once that window
+# closes it keeps travelling for `miss_grace_ms` before it is resolved as a
+# miss, which gives the view time to show it leaving the capture ring.
 # ---------------------------------------------------------------------------
 
 const BeatChartScript = preload("res://src/core/beat_chart.gd")
@@ -32,10 +36,16 @@ const BeatChartScript = preload("res://src/core/beat_chart.gd")
 ## How long (seconds) a dot takes to travel from the edge to the target.
 @export var approach_seconds: float = 2.0
 
-## Inner "perfect" window; the outer window comes from the conductor's
+## Inner "perfect" window; the outer hit window comes from the conductor's
 ## `input_buffer_ms` (150 ms shipped; 100 ms original GDD). The perfect band was
 ## widened from 50 ms to 80 ms after playtesting with obstacles.
 @export_range(0.0, 200.0, 1.0) var perfect_window_ms: float = 80.0
+
+## Extra late time after the hit window before an untouched note is marked as
+## missed. This is the visual "leaves the capture ring" grace: the dot keeps
+## travelling through and past the target instead of disappearing on the exact
+## edge of the hit window.
+@export_range(0.0, 400.0, 10.0) var miss_grace_ms: float = 140.0
 
 ## Grace on a long-note release: releasing this close to the end still
 ## completes the note. Matches the shipped outer window.
@@ -106,8 +116,8 @@ func _on_pedal_released() -> void:
 func schedule_at(now_beat: float) -> void:
 	var bpm := _bpm()
 	var approach_beats := approach_seconds * bpm / 60.0
-	var window_beats := _window_ms() / 1000.0 * bpm / 60.0
-	var min_beat := now_beat - window_beats
+	var miss_window_beats := _miss_window_ms() / 1000.0 * bpm / 60.0
+	var min_beat := now_beat - miss_window_beats
 
 	for entry in _chart:
 		if String(entry.get("type", "rest")) == "rest":
@@ -115,7 +125,7 @@ func schedule_at(now_beat: float) -> void:
 		for sub in _expand(entry):
 			var occ := _next_occurrence(float(sub.get("beat", 0.0)), min_beat)
 			var lead := occ - now_beat
-			if lead <= approach_beats and lead >= -window_beats:
+			if lead <= approach_beats and lead >= -miss_window_beats:
 				var id := int(round(occ * 1000.0))
 				if not _spawned_ids.has(id):
 					_spawned_ids[id] = true
@@ -135,7 +145,7 @@ func schedule_at(now_beat: float) -> void:
 	for note in _active.duplicate():
 		var state := String(note.get("state", ""))
 		if state == "pending":
-			if now_beat > float(note.get("target_beat", 0.0)) + window_beats:
+			if now_beat > float(note.get("target_beat", 0.0)) + miss_window_beats:
 				_debug("MISS", note, 0.0)
 				_resolve(note, "miss")
 		elif state == "holding":
@@ -231,6 +241,15 @@ func get_chart_entries() -> Array:
 func get_pattern_beats() -> float:
 	return _pattern_beats
 
+## Current hit window in milliseconds (the outer capture window).
+func get_hit_window_ms() -> float:
+	return _window_ms()
+
+## Current miss window in milliseconds (hit window + late miss grace). A note
+## stays visible and active for this long after its target beat.
+func get_miss_window_ms() -> float:
+	return _window_ms() + maxf(miss_grace_ms, 0.0)
+
 ## Clear all scheduled notes (also used when the tempo changes).
 func reset_notes() -> void:
 	_active.clear()
@@ -302,6 +321,9 @@ func _bpm() -> float:
 
 func _window_ms() -> float:
 	return float(conductor.input_buffer_ms) if conductor != null else 150.0
+
+func _miss_window_ms() -> float:
+	return _window_ms() + maxf(miss_grace_ms, 0.0)
 
 func _calibration_beats(bpm: float) -> float:
 	if conductor == null:

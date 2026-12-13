@@ -42,7 +42,7 @@ func _ready() -> void:
 		game_over_label.visible = false
 
 	print("Signal Rider — Phases 1–6: Bicycle + Rhythm + Signal Orb")
-	print("Controls: A/D = steer, P = pedal stroke on the beat (hold for long notes), R = restart")
+	print("Controls: A/D = change lane, P = pedal stroke on the beat (hold for long notes), R = restart")
 	print("Track test: 1 = flat, 2 = downhill, 3 = uphill")
 
 	if bike:

@@ -30,11 +30,12 @@ func _ready() -> void:
 	var manager = main.get_node_or_null("GameManager")
 	var label = main.get_node_or_null("HUD/GameOverLabel")
 	var rewards = main.get_node_or_null("RhythmRewards")
+	var judge = main.get_node_or_null("RhythmJudge")
 	var pickups = main.get_node_or_null("Pickups")
 
 	if bike == null or signal_system == null or orb == null or manager == null \
-			or label == null or rewards == null or pickups == null:
-		_check("Bike, SignalSystem, SignalOrbView, GameManager, HUD label, rewards and Pickups exist", false)
+			or label == null or rewards == null or judge == null or pickups == null:
+		_check("Bike, SignalSystem, SignalOrbView, GameManager, HUD label, rewards, judge and Pickups exist", false)
 		print("=== Phase 6 Signal Orb Test Complete: %d passed, %d failed ===" % [_pass, _fail])
 		get_tree().quit(1)
 		return
@@ -162,7 +163,9 @@ func _ready() -> void:
 	var wall = main.get_node_or_null("Obstacles/CSGBox3D")
 	if wall != null:
 		bike.set_physics_process(false)
-		bike.global_position = Vector3(float(wall.global_position.x), 0.52, float(wall.global_position.z) + 1.7)
+		bike.set_lane_origin_x(0.0, true)
+		bike.set_lane(0, true)
+		bike.global_position = Vector3(bike.get_lane_center_x(0), 0.52, float(wall.global_position.z) + 1.7)
 		bike.rotation = Vector3.ZERO
 		bike.velocity = Vector3.ZERO
 		bike.set_speed(float(bike.cruise_speed))
@@ -173,6 +176,7 @@ func _ready() -> void:
 		_check("Existing obstacle collision sends crash damage to the orb",
 			is_equal_approx(signal_system.get_signal(), signal_system.crash_damage * 3.0),
 			"signal=%.2f" % signal_system.get_signal())
+		bike.set_lane(1, true)
 		bike.global_position = Vector3(0.0, 0.52, 0.0)
 		bike.rotation = Vector3.ZERO
 		bike.velocity = Vector3.ZERO
@@ -180,6 +184,16 @@ func _ready() -> void:
 		signal_system.reset_signal(100.0)
 	else:
 		_check("Existing obstacle collision sends crash damage to the orb", false, "missing first obstacle")
+
+	# --- Misses and spam through the real rhythm bridge -------------------
+	signal_system.reset_signal(50.0)
+	judge.note_resolved.emit({"type": "short", "target_beat": 4.0}, "miss")
+	_check("A missed note drains the orb", is_equal_approx(signal_system.get_signal(), 45.0),
+		"signal=%.2f" % signal_system.get_signal())
+	signal_system.reset_signal(50.0)
+	judge.tap_ignored.emit(2.0)
+	_check("An unmatched spam press drains the orb", is_equal_approx(signal_system.get_signal(), 48.0),
+		"signal=%.2f" % signal_system.get_signal())
 
 	# --- State thresholds and orb visuals ---------------------------------
 	var states := [

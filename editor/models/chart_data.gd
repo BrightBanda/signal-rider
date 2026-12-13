@@ -1,0 +1,205 @@
+extends Resource
+class_name ChartData
+
+# ---------------------------------------------------------------------------
+# Signal Rider — Chart Data Model
+# ---------------------------------------------------------------------------
+# Complete chart metadata and note collection. Serializes to/from JSON.
+# Linear (non-repeating) chart structure with absolute beat positions.
+# ---------------------------------------------------------------------------
+
+## Chart format version (increment when schema changes)
+@export var version: int = 1
+
+## Referenced audio file (project-relative path)
+@export var song_path: String = ""
+
+## Song duration in seconds (for timeline scaling)
+@export var song_length_sec: float = 0.0
+
+## Song duration in beats (derived from BPM and length, or manual)
+@export var song_length_beats: float = 0.0
+
+## Beats per minute
+@export var bpm: float = 120.0
+
+## Time signature [numerator, denominator]
+@export var time_signature: Array[int] = [4, 4]
+
+## Audio offset in seconds (compensates for lead-in silence)
+@export var offset_sec: float = 0.0
+
+## All notes in the chart, sorted by beat position
+@export var notes: Array[ChartNote] = []
+
+## Chart author/editor metadata
+@export var author: String = ""
+@export var created_timestamp: int = 0
+@export var modified_timestamp: int = 0
+
+func _init() -> void:
+	notes = []
+	var now = Time.get_unix_time_from_system()
+	created_timestamp = now
+	modified_timestamp = now
+
+## Add a note and keep the array sorted by beat
+func add_note(note: ChartNote) -> void:
+	notes.append(note)
+	sort_notes()
+	modified_timestamp = Time.get_unix_time_from_system()
+
+## Remove a note by reference
+func remove_note(note: ChartNote) -> bool:
+	var idx = notes.find(note)
+	if idx != -1:
+		notes.remove_at(idx)
+		modified_timestamp = Time.get_unix_time_from_system()
+		return true
+	return false
+
+## Remove a note by ID
+func remove_note_by_id(note_id: int) -> bool:
+	for i in notes.size():
+		if notes[i].id == note_id:
+			notes.remove_at(i)
+			modified_timestamp = Time.get_unix_time_from_system()
+			return true
+	return false
+
+## Find a note by ID
+func find_note_by_id(note_id: int) -> ChartNote:
+	for note in notes:
+		if note.id == note_id:
+			return note
+	return null
+
+## Find notes at or near a beat position
+func find_notes_at_beat(p_beat: float, p_tolerance: float = 0.05) -> Array[ChartNote]:
+	var result: Array[ChartNote] = []
+	for note in notes:
+		if note.contains_beat(p_beat, p_tolerance):
+			result.append(note)
+	return result
+
+## Sort notes by beat position (and type for consistent ordering)
+func sort_notes() -> void:
+	notes.sort_custom(self, "_compare_notes")
+
+func _compare_notes(a: ChartNote, b: ChartNote) -> int:
+	if a.beat < b.beat:
+		return -1
+	elif a.beat > b.beat:
+		return 1
+	# Same beat: sort by type priority (short < long < double)
+	var type_order = {"short": 0, "long": 1, "double": 2}
+	var a_order = type_order.get(a.note_type, 99)
+	var b_order = type_order.get(b.note_type, 99)
+	if a_order < b_order:
+		return -1
+	elif a_order > b_order:
+		return 1
+	return 0
+
+## Get all selected notes
+func get_selected_notes() -> Array[ChartNote]:
+	var result: Array[ChartNote] = []
+	for note in notes:
+		if note.selected:
+			result.append(note)
+	return result
+
+## Clear selection on all notes
+func clear_selection() -> void:
+	for note in notes:
+		note.selected = false
+
+## Select notes in a beat range
+func select_range(start_beat: float, end_beat: float) -> void:
+	clear_selection()
+	var start = min(start_beat, end_beat)
+	var end = max(start_beat, end_beat)
+	for note in notes:
+		if note.beat >= start and note.beat <= end:
+			note.selected = true
+
+## Convert to dictionary for JSON serialization
+func to_dict() -> Dictionary:
+	var notes_data: Array = []
+	for note in notes:
+		notes_data.append(note.to_dict())
+	
+	return {
+		"version": version,
+		"song": song_path.get_file(),  # Just filename, not full path
+		"song_path": song_path,         # Full path for loading
+		"song_length_sec": song_length_sec,
+		"song_length_beats": song_length_beats,
+		"bpm": bpm,
+		"time_signature": time_signature,
+		"offset_sec": offset_sec,
+		"notes": notes_data,
+		"author": author,
+		"created_timestamp": created_timestamp,
+		"modified_timestamp": modified_timestamp,
+	}
+
+## Create from dictionary (JSON deserialization)
+static func from_dict(d: Dictionary) -> ChartData:
+	var chart = ChartData.new()
+	chart.version = d.get("version", 1)
+	chart.song_path = d.get("song_path", d.get("song", ""))
+	chart.song_length_sec = d.get("song_length_sec", 0.0)
+	chart.song_length_beats = d.get("song_length_beats", 0.0)
+	chart.bpm = d.get("bpm", 120.0)
+	chart.time_signature = d.get("time_signature", [4, 4])
+	chart.offset_sec = d.get("offset_sec", 0.0)
+	chart.author = d.get("author", "")
+	chart.created_timestamp = d.get("created_timestamp", 0)
+	chart.modified_timestamp = d.get("modified_timestamp", 0)
+	
+	chart.notes = []
+	for note_data in d.get("notes", []):
+		var note = ChartNote.from_dict(note_data)
+		chart.notes.append(note)
+	
+	chart.sort_notes()
+	return chart
+
+## Validate chart data integrity
+func validate() -> Array[String]:
+	var errors: Array[String] = []
+	
+	if song_path.is_empty():
+		errors.append("Missing song path")
+	
+	if bpm <= 0.0:
+		errors.append("Invalid BPM: must be > 0")
+	
+	if time_signature.size() != 2 or time_signature[0] <= 0 or time_signature[1] <= 0:
+		errors.append("Invalid time signature")
+	
+	# Check for duplicate IDs
+	var seen_ids: Dictionary = {}
+	for note in notes:
+		if seen_ids.has(note.id):
+			errors.append("Duplicate note ID: %d" % note.id)
+		seen_ids[note.id] = true
+		
+		# Validate note-specific fields
+		if note.note_type == "long" and note.duration <= 0.0:
+			errors.append("Long note at beat %.2f has invalid duration: %.2f" % [note.beat, note.duration])
+		if note.note_type == "double" and note.spacing <= 0.0:
+			errors.append("Double note at beat %.2f has invalid spacing: %.2f" % [note.beat, note.spacing])
+	
+	return errors
+
+## Calculate song_length_beats from BPM and song_length_sec
+func update_song_length_beats() -> void:
+	if bpm > 0.0 and song_length_sec > 0.0:
+		song_length_beats = song_length_sec * bpm / 60.0
+
+## Duplicate the chart (deep copy)
+func duplicate() -> ChartData:
+	var chart = ChartData.from_dict(to_dict())
+	return chart

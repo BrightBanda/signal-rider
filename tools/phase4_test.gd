@@ -5,9 +5,9 @@ extends Node
 # ---------------------------------------------------------------------------
 # Verifies the Beat Circle note system end-to-end at 80 BPM using explicit beat
 # positions (so results do not depend on wall-clock or audio timing):
-#   chart types, spawning, short hit windows, early/late/perfect/miss,
-#   long holds (complete / early release / miss), double notes, rests, the
-#   visual edge -> target geometry, and perfect-hit ripple feedback.
+#   chart types, spawning, configurable hit/miss windows and capture/miss
+#   radii, early/late/perfect/miss, long holds (complete / early release /
+#   miss), double notes, rests, visual geometry, and perfect-hit feedback.
 # ---------------------------------------------------------------------------
 
 var _resolved: Array = []
@@ -36,6 +36,7 @@ func _ready() -> void:
 	# Enforce it so a live-editor Inspector override cannot change the assertions.
 	conductor.set_input_buffer_ms(150.0)
 	judge.perfect_window_ms = 80.0
+	judge.miss_grace_ms = 140.0
 	judge.long_release_tolerance_ms = 150.0
 	circle.layout_size_override = Vector2(960.0, 540.0)
 
@@ -67,9 +68,26 @@ func _ready() -> void:
 		target_radius >= 16.0 and target_radius <= 24.0,
 		"radius=%.1fpx" % target_radius)
 
+	var hit_radius: float = circle.get_hit_radius()
+	var miss_radius: float = circle.get_miss_radius()
+	_check("Capture ring is wider than the target ring",
+		hit_radius > target_radius + 4.0,
+		"target=%.1fpx hit=%.1fpx" % [target_radius, hit_radius])
+	_check("Miss radius sits beyond the capture ring",
+		miss_radius > hit_radius + 4.0,
+		"hit=%.1fpx miss=%.1fpx" % [hit_radius, miss_radius])
+
 	_check("Timing window is the conductor's 150ms",
 		absf(float(conductor.input_buffer_ms) - 150.0) < 0.01,
 		"window=%.0fms" % conductor.input_buffer_ms)
+	conductor.set_input_buffer_ms(200.0)
+	var wide_hit_radius: float = circle.get_hit_radius()
+	conductor.set_input_buffer_ms(150.0)
+	var restored_hit_radius: float = circle.get_hit_radius()
+	_check("Capture ring follows the configurable input window",
+		wide_hit_radius > restored_hit_radius + 5.0
+			and absf(restored_hit_radius - hit_radius) < 0.5,
+		"wide=%.1fpx normal=%.1fpx" % [wide_hit_radius, restored_hit_radius])
 	_check("Perfect window is 80ms",
 		absf(float(judge.perfect_window_ms) - 80.0) < 0.01,
 		"perfect=%.0fms" % judge.perfect_window_ms)
@@ -96,8 +114,17 @@ func _ready() -> void:
 
 	_reset(judge)
 	judge.schedule_at(1.5)
-	r = judge.judge_press_at(4.12)
-	_check("90ms late press is LATE", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "late",
+	var late_note = _find_active(judge, 4.0)
+	var late_pos := Vector2.ZERO
+	if late_note != null:
+		late_pos = circle.get_note_position(late_note, 4.15)
+	_check("A press just outside the target ring is still inside the capture ring",
+		late_note != null and late_pos.distance_to(target) > target_radius
+			and late_pos.distance_to(target) <= hit_radius,
+		"distance=%.1fpx target=%.1fpx hit=%.1fpx" % [
+			late_pos.distance_to(target), target_radius, hit_radius])
+	r = judge.judge_press_at(4.15)
+	_check("112ms late press is LATE", bool(r.get("matched", false)) and String(r.get("judgement", "")) == "late",
 		"offset=%+.1fms" % float(r.get("offset_ms", 0.0)))
 	_check("Late hit does not spawn perfect ripples", circle.get_ripple_count() == 0,
 		"ripples=%d" % circle.get_ripple_count())
@@ -122,8 +149,18 @@ func _ready() -> void:
 	_reset(judge)
 	judge.schedule_at(1.5)
 	judge.schedule_at(4.25)
-	_check("Unpressed short note is MISSED", _last_result(4.0) == "miss",
-		"result=%s" % _last_result(4.0))
+	_check("A note is not missed while it is still inside the miss radius",
+		_last_result(4.0) == "", "result=%s" % _last_result(4.0))
+	var miss_note = _find_active(judge, 4.0)
+	var miss_pos := Vector2.ZERO
+	if miss_note != null:
+		miss_pos = circle.get_note_position(miss_note, 4.25)
+	_check("Pending note travels past the capture ring before miss",
+		miss_note != null and miss_pos.distance_to(target) > hit_radius,
+		"distance=%.1fpx hit=%.1fpx" % [miss_pos.distance_to(target), hit_radius])
+	judge.schedule_at(4.4)
+	_check("Unpressed short note is MISSED after leaving the miss radius",
+		_last_result(4.0) == "miss", "result=%s" % _last_result(4.0))
 
 	# --- Long note ---------------------------------------------------------
 	_reset(judge)
@@ -155,7 +192,7 @@ func _ready() -> void:
 
 	_reset(judge)
 	judge.schedule_at(3.5)
-	judge.schedule_at(6.25)
+	judge.schedule_at(6.4)
 	_check("Unpressed long note is MISSED", _last_result(6.0) == "miss",
 		"result=%s" % _last_result(6.0))
 

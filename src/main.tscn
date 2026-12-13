@@ -8,9 +8,9 @@
 [ext_resource type="Script" uid="uid://yldr0n8e1fom" path="res://src/core/rhythm_rewards.gd" id="6"]
 [ext_resource type="Script" uid="uid://sjcsd52vv2nu" path="res://src/tracks/track_test.gd" id="7"]
 [ext_resource type="Script" uid="uid://dlx8ji7naghwv" path="res://src/tracks/grade_test_track.gd" id="8"]
-[ext_resource type="Script" path="res://src/core/signal_system.gd" id="9"]
-[ext_resource type="Script" path="res://src/world/signal_orb_view.gd" id="10"]
-[ext_resource type="Script" path="res://src/world/signal_fragment.gd" id="11"]
+[ext_resource type="Script" uid="uid://cwljkavwscayu" path="res://src/core/signal_system.gd" id="9"]
+[ext_resource type="Script" uid="uid://c8qay2pulhn1w" path="res://src/world/signal_orb_view.gd" id="10"]
+[ext_resource type="Script" uid="uid://cq05ab0tf1gc4" path="res://src/world/signal_fragment.gd" id="11"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.298, 0.478, 0.780392, 1)
@@ -35,6 +35,12 @@ albedo_color = Color(0.419608, 0.501961, 0.321569, 1)
 
 [sub_resource type="BoxShape3D" id="4"]
 size = Vector3(14, 1, 680)
+
+[sub_resource type="BoxMesh" id="LaneLineMesh"]
+size = Vector3(0.06, 0.02, 680)
+
+[sub_resource type="StandardMaterial3D" id="LaneLineMat"]
+albedo_color = Color(0.91, 0.8, 0.48, 1)
 
 [sub_resource type="StandardMaterial3D" id="ObstacleMat"]
 albedo_color = Color(0.62, 0.12, 0.1, 1)
@@ -62,6 +68,18 @@ surface_material_override/0 = SubResource("GroundMat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -260)
 shape = SubResource("4")
 
+[node name="LaneGuides" type="Node3D" parent="Track" unique_id=2014]
+
+[node name="LeftLaneLine" type="MeshInstance3D" parent="Track/LaneGuides" unique_id=2015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0.02, -260)
+mesh = SubResource("LaneLineMesh")
+surface_material_override/0 = SubResource("LaneLineMat")
+
+[node name="RightLaneLine" type="MeshInstance3D" parent="Track/LaneGuides" unique_id=2016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0.02, -260)
+mesh = SubResource("LaneLineMesh")
+surface_material_override/0 = SubResource("LaneLineMat")
+
 [node name="DownhillTrack" type="Node3D" parent="." unique_id=3001]
 script = ExtResource("8")
 length = 300.0
@@ -83,7 +101,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
 speed = 20.0
 max_speed = 32.0
 min_speed = 8.0
-steer_rate = 1.6
 max_lean = 14.0
 cruise_speed = 20.0
 
@@ -150,13 +167,13 @@ size = Vector3(4.4923096, 1, 5.6601563)
 material = SubResource("ObstacleMat")
 
 [node name="CSGBox3D7" type="CSGBox3D" parent="Obstacles" unique_id=1281734431]
-transform = Transform3D(-0.9903021, 0, -0.13893121, 0, 1, 0, 0.13893121, 0, -0.9903021, 5.7898865, 0.31477594, -130.48232)
+transform = Transform3D(-0.999854, 0, -0.017086027, 0, 1, 0, 0.017086027, 0, -0.999854, 3.7655396, 0.31477594, -129.34058)
 use_collision = true
-size = Vector3(4.4923096, 1, 14.331543)
+size = Vector3(4.4923096, 1, 12.0477295)
 material = SubResource("ObstacleMat")
 
 [node name="CSGBox3D9" type="CSGBox3D" parent="Obstacles" unique_id=865208304]
-transform = Transform3D(-0.9903021, 0, -0.13893121, 0, 1, 0, 0.13893121, 0, -0.9903021, -2.4336336, 0.31477594, -129.38055)
+transform = Transform3D(-0.9999547, 0, -0.009529442, 0, 1, 0, 0.009529442, 0, -0.9999547, -4.0592985, 0.31477594, -129.38055)
 use_collision = true
 size = Vector3(4.4923096, 1, 12.106445)
 material = SubResource("ObstacleMat")
@@ -168,13 +185,13 @@ size = Vector3(2.4763489, 1, 2.0245361)
 material = SubResource("ObstacleMat")
 
 [node name="SlalomLeft1" type="CSGBox3D" parent="Obstacles" unique_id=4001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.31477594, -160)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.416301, 0.31477594, -160)
 use_collision = true
 size = Vector3(3.8, 1, 2.6)
 material = SubResource("ObstacleMat")
 
 [node name="SlalomRight1" type="CSGBox3D" parent="Obstacles" unique_id=4002]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.31477594, -195)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3809783, 0.31477594, -195)
 use_collision = true
 size = Vector3(3.8, 1, 2.6)
 material = SubResource("ObstacleMat")
@@ -300,18 +317,17 @@ text = "[1] Flat   [2] Downhill   [3] Uphill"
 
 [node name="GameOverLabel" type="Label" parent="HUD" unique_id=6003]
 visible = false
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.36, 0.22, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
 theme_override_constants/shadow_offset_x = 3
 theme_override_constants/shadow_offset_y = 3
 theme_override_font_sizes/font_size = 38
-text = "SIGNAL LOST\nPress R to restart"
+text = "SIGNAL LOST
+Press R to restart"
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -1,8 +1,9 @@
 extends Node
 
 # Temporary live check: verifies the shipped scene uses the playtest-tuned
-# windows and that the real audio clock classifies a +120ms tap as LATE and a
-# +~60ms tap as PERFECT. Saves one rendered frame.
+# windows and that the real audio clock classifies a late tap as LATE and an
+# on-beat tap as PERFECT. Targets sit below the intended offset because input
+# sampling is frame-quantised. Saves one rendered frame.
 
 var conductor
 var judge
@@ -39,8 +40,8 @@ func _ready() -> void:
 		and absf(float(judge.perfect_window_ms) - 80.0) < 0.01 \
 		and absf(float(judge.long_release_tolerance_ms) - 150.0) < 0.01
 
-	ok = ok and await _tap_at(_base + 4.17, "beat 4 +~130ms", "late")
-	ok = ok and await _tap_at(_base + 5.07, "beat 5 +~60ms", "perfect")
+	ok = ok and await _tap_at(_base + 4.08, "beat 4 +~60ms target (frame-late)", "late")
+	ok = ok and await _tap_at(_base + 5.02, "beat 5 +~15ms target (frame-late)", "perfect")
 
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()

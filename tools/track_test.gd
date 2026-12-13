@@ -193,10 +193,14 @@ func _ready() -> void:
 	var wall = obstacles_root.get_node_or_null("CSGBox3D")
 	if wall != null:
 		var wall_z := float(wall.global_position.z)
+		# The wall sits in the left lane; select flat and line up with that
+		# lane centre rather than teleporting the bike outside the lane grid.
+		manager.select_track(0)
 		bike.set_physics_process(true)
 		bike.set_process(false)
 		pedal.held = false
-		bike.global_position = Vector3(float(wall.global_position.x), 0.52, wall_z + 1.7)
+		bike.set_lane(0, true)
+		bike.global_position = Vector3(bike.get_lane_center_x(0), 0.52, wall_z + 1.7)
 		bike.rotation = Vector3.ZERO
 		bike.velocity = Vector3.ZERO
 		bike.steer_input = 0.0

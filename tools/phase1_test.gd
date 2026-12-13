@@ -3,7 +3,7 @@ extends Node
 # ---------------------------------------------------------------------------
 # Signal Rider — Phase 1 Functional Test
 # ---------------------------------------------------------------------------
-# Verifies bicycle movement and steering work correctly.
+# Verifies bicycle movement and three-lane steering work correctly.
 # ---------------------------------------------------------------------------
 
 func _ready() -> void:
@@ -89,69 +89,117 @@ func _ready() -> void:
 	else:
 		print("FAIL: add_speed exceeded max_speed: %f (max=%.1f)" % [at_max, configured_max])
 
-	# Test steering - directly set steer_input and check rotation changes
-	var rot_before = bike.rotation.y
-	bike.steer_input = 1.0  # steer right
-	bike._apply_steering(0.016)
-	var rot_after = bike.rotation.y
-	if rot_after != rot_before:
-		print("PASS: Bike rotates when steering: %f -> %f" % [rot_before, rot_after])
-	else:
-		print("FAIL: Bike did not rotate when steering")
+	# --- Three-lane steering ------------------------------------------------
+	# Freeze automatic physics so the lane checks are deterministic.
+	bike.set_physics_process(false)
+	bike.rotation = Vector3.ZERO
+	bike.velocity = Vector3.ZERO
+	bike.set_lane_origin_x(0.0, true)
+	bike.set_lane(1, true)
 
-	# Steering direction must be intuitive: right turns right, left turns left.
-	# In Godot, positive Y yaw turns the -Z forward axis toward -X (left).
-	bike.rotation.y = 0.0
-	bike.steer_input = 1.0  # right
-	bike._apply_steering(0.1)
-	var fwd_right: Vector3 = -bike.global_transform.basis.z
-	if fwd_right.x > 0.0:
-		print("PASS: Steering right turns right (forward.x=%.3f)" % fwd_right.x)
-	else:
-		print("FAIL: Steering right did not turn right (forward.x=%.3f)" % fwd_right.x)
-
-	bike.rotation.y = 0.0
-	bike.steer_input = -1.0  # left
-	bike._apply_steering(0.1)
-	var fwd_left: Vector3 = -bike.global_transform.basis.z
-	if fwd_left.x < 0.0:
-		print("PASS: Steering left turns left (forward.x=%.3f)" % fwd_left.x)
-	else:
-		print("FAIL: Steering left did not turn left (forward.x=%.3f)" % fwd_left.x)
-
-	# Movement must follow the bike's facing direction.
-	bike.rotation.y = 0.0
-	bike._apply_movement(0.016)
-	var v_straight: Vector3 = bike.velocity
-	bike.rotation.y = PI / 2.0
-	bike._apply_movement(0.016)
-	var v_turned: Vector3 = bike.velocity
-	if absf(v_turned.x) > absf(v_straight.x) + 0.5:
-		print("PASS: Movement follows facing (straight=%s turned=%s)" % [v_straight, v_turned])
-	else:
-		print("FAIL: Movement does not follow facing (straight=%s turned=%s)" % [v_straight, v_turned])
-
-	# Lean must be a sideways roll (rotation.z), not a pitch (rotation.x), and
-	# must bank into the turn.
 	var bike_model = bike.get_node("BikeModel")
 	# The autoload may run before the Bike's _ready populated its @onready ref.
 	if bike.bike_model == null:
 		bike.bike_model = bike_model
-	bike.rotation.y = 0.0
-	bike.steer_input = 1.0  # right
-	for i in range(40):
-		bike._apply_lean(0.05)
-	var roll_right := rad_to_deg(bike_model.rotation.z)
-	var pitch_right := rad_to_deg(bike_model.rotation.x)
-	if roll_right < -1.0 and absf(pitch_right) < 0.01:
-		print("PASS: Lean is a sideways roll into the turn (roll=%.1f deg, pitch=%.1f deg)" % [roll_right, pitch_right])
+	bike_model.rotation = Vector3.ZERO
+
+	var left_x := float(bike.get_lane_center_x(0))
+	var centre_x := float(bike.get_lane_center_x(1))
+	var right_x := float(bike.get_lane_center_x(2))
+	if int(bike.lane_count) == 3 and left_x < centre_x and centre_x < right_x \
+			and absf(centre_x) < 0.01 \
+			and is_equal_approx(right_x - centre_x, float(bike.lane_width)):
+		print("PASS: Three lanes centred at %.1f / %.1f / %.1f (width %.1f)" % [
+			left_x, centre_x, right_x, float(bike.lane_width)])
 	else:
-		print("FAIL: Lean incorrect (roll=%.1f deg, pitch=%.1f deg)" % [roll_right, pitch_right])
+		print("FAIL: Lane layout incorrect (left=%.1f centre=%.1f right=%.1f)" % [
+			left_x, centre_x, right_x])
+
+	# A lane request must begin a smooth move, not teleport to the target.
+	var started: bool = bike.request_lane_shift(1)
+	bike._update_lane_motion(0.06)
+	var mid_x := float(bike.global_position.x)
+	if started and bike.is_lane_switching() and bike.current_lane == 2 \
+			and mid_x > centre_x + 0.01 and mid_x < right_x - 0.01:
+		print("PASS: Lane change starts a smooth move (x=%.2f of %.2f)" % [mid_x, right_x])
+	else:
+		print("FAIL: Lane change was not a smooth transition (x=%.2f)" % mid_x)
+
+	# Finish the transition and confirm the bike settles on the target centre.
+	for _i in range(20):
+		bike._update_lane_motion(0.05)
+	if bike.current_lane == 2 and not bike.is_lane_switching() \
+			and absf(float(bike.global_position.x) - right_x) < 0.01:
+		print("PASS: Lane change completes in the right lane (x=%.2f)" % right_x)
+	else:
+		print("FAIL: Lane change did not finish at the right lane (x=%.2f)" % float(bike.global_position.x))
+
+	# A second press during the move is ignored so one tap cannot skip a lane.
+	bike.set_lane(1, true)
+	bike.request_lane_shift(1)
+	var queued: bool = bike.request_lane_shift(1)
+	if not queued and bike.current_lane == 2:
+		print("PASS: A second lane request during the turn is ignored")
+	else:
+		print("FAIL: A second lane request was accepted mid-turn")
+	for _i in range(20):
+		bike._update_lane_motion(0.05)
+
+	# Left lane switch mirrors the right.
+	bike.set_lane(1, true)
+	var left_started: bool = bike.request_lane_shift(-1)
+	for _i in range(20):
+		bike._update_lane_motion(0.05)
+	if left_started and bike.current_lane == 0 \
+			and absf(float(bike.global_position.x) - left_x) < 0.01:
+		print("PASS: Lane change completes in the left lane (x=%.2f)" % left_x)
+	else:
+		print("FAIL: Left lane change did not finish (x=%.2f)" % float(bike.global_position.x))
+
+	# The left edge is a hard boundary.
+	bike.set_lane(0, true)
+	var edge_shift: bool = bike.request_lane_shift(-1)
+	if not edge_shift and bike.current_lane == 0 \
+			and absf(float(bike.global_position.x) - left_x) < 0.01:
+		print("PASS: Left boundary prevents leaving the three-lane track")
+	else:
+		print("FAIL: Bike left the track at the left boundary")
+
+	# The model should visibly yaw and lean into the lane change, while the
+	# root body stays pointed straight down the track.
+	bike.set_lane(1, true)
+	bike.request_lane_shift(1)
+	bike._update_lane_motion(0.08)
+	for _i in range(12):
+		bike._apply_lean(0.05)
+	var turn_yaw := rad_to_deg(bike_model.rotation.y)
+	var turn_roll := rad_to_deg(bike_model.rotation.z)
+	var turn_pitch := rad_to_deg(bike_model.rotation.x)
+	if turn_yaw < -3.0 and turn_roll < -1.0 and absf(turn_pitch) < 0.01 \
+			and absf(bike.rotation.y) < 0.001:
+		print("PASS: Lane change animates a turn and lean (yaw=%.1f roll=%.1f pitch=%.1f)" % [
+			turn_yaw, turn_roll, turn_pitch])
+	else:
+		print("FAIL: Lane turn animation incorrect (yaw=%.1f roll=%.1f pitch=%.1f)" % [
+			turn_yaw, turn_roll, turn_pitch])
+
+	# Forward motion stays down the track even while changing lanes; lane
+	# movement owns X, so the player cannot steer diagonally off the course.
+	bike.set_lane(1, true)
+	bike.rotation = Vector3.ZERO
+	bike.set_speed(float(bike.cruise_speed))
+	bike._apply_movement(0.016)
+	var v_forward: Vector3 = bike.velocity
+	if absf(v_forward.x) < 0.01 and v_forward.z < 0.0:
+		print("PASS: Movement remains forward during lane steering (velocity=%s)" % v_forward)
+	else:
+		print("FAIL: Lane steering changed travel direction (velocity=%s)" % v_forward)
 
 	# Reset state.
 	bike.steer_input = 0.0
-	bike.rotation.y = 0.0
-	bike_model.rotation.z = 0.0
+	bike.rotation = Vector3.ZERO
+	bike.current_lean = 0.0
+	bike_model.rotation = Vector3.ZERO
 
 	# Verify required actions exist (project.godot owns them; bike.gd adds
 	# fallbacks if missing). Do not add them here — that would duplicate events.
@@ -179,5 +227,5 @@ func _ready() -> void:
 	Input.action_release("steer_left")
 
 	print("=== Phase 1 Test Complete ===")
-	print("All checks passed — bicycle movement and steering are functional.")
+	print("All checks passed — bicycle movement and three-lane steering are functional.")
 	get_tree().quit()

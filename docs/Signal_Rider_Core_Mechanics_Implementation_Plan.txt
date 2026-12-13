@@ -90,7 +90,7 @@ R       = Restart
 
 CONTROLLER
 
-LT / RT = Steer left / right
+LT / RT = Lane left / right (one lane per press)
 X       = Pedal stroke (one press = one impulse)
 Hold X  = Long-note hold only (no continuous power)
 A       = Jump
@@ -99,13 +99,13 @@ Start   = Restart
 
 MOBILE (OPTIONAL)
 
-Left half: swipe left/right = steer
+Left half: swipe left/right = change lane
 Right half: tap = pedal stroke
 Right half: hold = long-note hold (no continuous power)
 Swipe up = jump
 Two-finger hold = brake / tuck
 
-The four core gameplay inputs are steering, pedal, jump and brake.
+The four core gameplay inputs are lane switching, pedal, jump and brake.
 A pedal press is one stroke; holding is only for long-note state.
 
 IMPORTANT:
@@ -188,9 +188,9 @@ OBJECTIVE
 
 Implement the basic bicycle movement before adding rhythm gameplay.
 
-The bicycle must travel forward along the trail and respond to steering.
-Movement should feel responsive and readable at the game's intended
-speed.
+The bicycle must travel forward along the trail and change between three
+lanes. Movement should feel responsive and readable at the game's
+intended speed.
 
 MOVEMENT REQUIREMENTS
 
@@ -200,13 +200,16 @@ MOVEMENT REQUIREMENTS
    - The bicycle must not require the player to manually push it forward
      using a directional movement key.
 
-2. Steering
-   - A steers left.
-   - D steers right.
-   - Controller LT and RT provide the equivalent steering inputs.
-   - Steering makes the bicycle lean left or right.
-   - Steering is used to dodge obstacles once obstacles are introduced.
-   - The orb's swing and steering feedback will be connected later.
+2. Three-lane steering
+   - The track has left, centre and right lanes (Subway Surfers-style).
+   - A changes one lane left.
+   - D changes one lane right.
+   - Controller LT and RT provide the equivalent lane inputs.
+   - A press moves one lane; holding does not keep sliding.
+   - The lane change is a short animated turn (smooth slide, model yaw and
+     lean), not an instant teleport.
+   - Lane changes are used to dodge obstacles once obstacles are introduced.
+   - The orb's swing and lane-change feedback will be connected later.
 
 3. Camera
    - Use a third-person chase camera behind the rider.
@@ -222,23 +225,25 @@ MOVEMENT REQUIREMENTS
 
 SOURCE GDD MOVEMENT DETAILS
 
-- Steering: A/D or LT/RT.
-- Steering feedback: bike lean, orb swing and whoosh.
+- Steering: A/D or LT/RT changes one lane.
+- Lane feedback: smooth 0.32s slide, bike yaw/lean, orb swing and whoosh.
+- There are three lane centres; the bike cannot leave them.
 - Camera: third-person chase camera, slight follow lag, automatic curve
   adjustment and no manual camera control.
 
 DELIVERABLE
 
-A bicycle that moves forward and can be steered around the test track.
+A bicycle that moves forward and changes lanes around the test track.
 
 EXIT CRITERIA
 
 [ ] Bicycle moves forward.
-[ ] Bicycle responds to left and right steering.
-[ ] Bicycle leans when steering.
+[ ] Bicycle changes between three lanes with left and right input.
+[ ] Lane changes slide and animate instead of teleporting.
+[ ] Bicycle yaws and leans during a lane change.
 [ ] Camera follows from behind.
 [ ] Camera does not require manual control.
-[ ] Movement remains stable while steering.
+[ ] Movement remains stable while changing lanes.
 [ ] The bicycle can follow the test track without becoming stuck.
 
 DO NOT IMPLEMENT YET
@@ -406,7 +411,7 @@ RHYTHM TIMING REQUIREMENTS
 
 PLAYTEST TUNING (2026-12-12)
 - The shipped outer timing window is 150ms (raised from 100ms) and the
-  inner perfect band is 80ms (raised from 50ms) because steering and
+  inner perfect band is 80ms (raised from 50ms) because lane switching and
   obstacle dodging made 100ms feel unfairly tight.
 - Long-note release grace is 150ms. Calibration remains ±200ms.
 - All values remain Inspector-tunable; see docs/IMPLEMENTATION_NOTES.md.
@@ -449,7 +454,14 @@ BEAT CIRCLE DESIGN
   y = 58% in the current build), not at the bottom edge.
 - Beat dots spawn at the left/right edges.
 - Beat dots move horizontally inward toward the target circle.
-- When a dot enters the target circle, the player should tap P / X.
+- The capture tolerance is an invisible outer zone around the target.
+  Notes count as hit while their centre is inside it, so a press just
+  outside the small target ring is still forgiving without adding a
+  second visible circle.
+- When a dot enters the invisible capture zone, the player should tap P / X.
+- Un-hit dots keep travelling through the target and are only missed
+  after they leave a larger miss radius, so the miss has a visible
+  "just missed" moment instead of vanishing on the beat.
 - The playtest revision removed orb pulses, automatic target pulses and
   hold pulses; the small target ring and approaching dots are the cue.
   Perfect short hits keep a short two-ring ripple from the target.
@@ -485,7 +497,14 @@ NOTE TYPES
 TIMING EVALUATION
 
 - Short notes use the shipped ±150ms timing window (GDD 100ms,
-  widened after playtest).
+  widened after playtest). The window is a scene/Inspector variable
+  (`input_buffer_ms`) so it can be retuned without touching code.
+- The hit window maps to an invisible capture zone at the note travel
+  speed: at 960×540 with the 2s approach, 150ms is about 34.8px around
+  the target; the small target ring itself is about 20.5px.
+- An untouched note is missed only after the hit window plus a 140ms
+  miss grace (290ms total, about 67.3px from the target), so it visibly
+  leaves the capture zone before the miss registers.
 - Long notes require the player to hold for the duration represented
   by the gold tail.
 - Double notes require two separate taps.
@@ -500,7 +519,8 @@ BEAT CIRCLE FEEDBACK
 - On-time short tap: target ring briefly flashes green and two short
   green rings expand outward from it.
 - Early or late tap: target ring briefly flashes red (no ripple).
-- Miss: the dot turns gray and fades; target does not flash.
+- Miss: the dot turns gray and fades only after leaving the miss
+  radius; target does not flash.
 - Long note appears: gold head and tail appear.
 - Long note begins: target ring briefly flashes gold.
 - During hold: tail moves through the circle; no pulsing ring.
@@ -513,8 +533,9 @@ MECHANICAL RESULTS FROM THE GDD
 
 Short note:
 - On-time tap: +8% speed and +2% orb.
-- Early/late tap: +2% speed only.
-- Miss: no gain.
+- Early/late tap: +2% speed and -3% orb.
+- Miss: 0% speed and -5% orb.
+- Unmatched (spam) press: 0% speed and -2% orb.
 
 Long note:
 - Complete: +20% speed and +8% orb.
@@ -523,9 +544,10 @@ Long note:
 Playtest revision: the +15%-vs-mashing target is superseded by the
 pulse-pedal model. The base stroke is always applied; accurate timing
 adds the documented +8%/+2%/+20%/-5% speed bonus on top, making a
-perfect stroke stronger than an early/late stroke. Mashing is allowed
-by design, but it is no longer the reference baseline for reward
-tuning.
+perfect stroke stronger than an early/late stroke. Mashing is still
+mechanically possible, but it is no longer free: unmatched presses and
+missed notes drain the Signal Orb, so careless input cannot sustain a
+run. The orb is the only health bar and now teaches rhythm discipline.
 
 LONG NOTE AUDIO
 
@@ -558,7 +580,9 @@ EXIT CRITERIA
 [ ] Long notes can be held for the correct duration.
 [ ] Double notes require two taps.
 [ ] Rest periods require no input.
-[ ] ±150ms timing window is applied.
+[ ] ±150ms timing window is applied and configurable in the scene.
+[ ] Notes just outside the target ring still count inside the invisible capture zone.
+[ ] A note is missed only after it leaves the miss radius.
 [ ] Early, late, perfect and missed inputs are distinguishable.
 [ ] Beat Circle stays readable during gameplay.
 [ ] Visual note timing stays synchronized with the music.
@@ -588,8 +612,9 @@ INTEGRATION
 RESULTS
 
 - Perfect short note: +8% speed and +2% orb.
-- Early/late short note: +2% speed only.
-- Missed note: no gain.
+- Early/late short note: +2% speed and -3% orb.
+- Missed note: 0% speed and -5% orb.
+- Unmatched (spam) press: 0% speed and -2% orb.
 - Completed long note: +20% speed and +8% orb.
 - Broken long note: -5% speed and -3% orb.
 
@@ -597,6 +622,8 @@ Playtest revision: the +15%-vs-mashing baseline is retired because the
 bike no longer holds at a cruise speed. The base stroke is applied by
 the bike; the documented short/long percentages are the accuracy bonus
 on top, so a perfect stroke is stronger than an early/late stroke.
+Unmatched presses and misses cost orb signal, so mashing is not a
+risk-free way to build speed.
 
 DELIVERABLE
 
@@ -696,14 +723,17 @@ DELIVERABLE
 A functional signal system driven by bicycle speed, rhythm rewards,
 near-misses, pickups and crashes.
 
-IMPLEMENTATION STATUS (2026-12-12)
+IMPLEMENTATION STATUS (2026-12-13)
 
 Implemented in src/core/signal_system.gd, src/world/signal_orb_view.gd,
 src/world/signal_fragment.gd and the run-end flow in game_manager.gd.
 The 25% crash damage and 0.5 s stun are fed by the existing obstacle
 collision signal; the +15% near-miss refill API is ready but automatic
 near-miss zones remain Phase 7 work. Five +10% purple pickups are placed
-on the test course. Tuning, errors and verification are recorded in
+on the test course. Missed notes, early/late hits and unmatched spam
+presses now cost orb signal (-5/-3/-2), so mashing cannot sustain a run.
+The orb view was moved close to the bike after a distraction playtest.
+Tuning, errors and verification are recorded in
 docs/IMPLEMENTATION_NOTES.md sections 2g, 3.12-3.13 and 6.1q-6.1r.
 
 
@@ -720,7 +750,7 @@ OBSTACLE TYPES
 
 ROCK
 - Static obstacle.
-- Dodge: steer left or right.
+- Dodge: change lane left or right.
 - Near-miss window: 0.3m.
 - Crash: -25% signal and stun.
 
@@ -773,7 +803,7 @@ because doing so keeps the signal alive.
 
 DELIVERABLE
 
-A playable obstacle course where steering, jumping, braking and
+A playable obstacle course where lane switching, jumping, braking and
 near-misses work with bicycle movement and the signal system.
 
 
@@ -1105,8 +1135,9 @@ SAVE DATA
 BICYCLE AND PEDALLING
 
 [ ] Bicycle moves forward.
-[ ] Steering works.
-[ ] Bicycle leans when steering.
+[ ] Left/right input changes one lane at a time.
+[ ] Lane changes slide and animate instead of teleporting.
+[ ] Bicycle yaws and leans during a lane change.
 [ ] Camera follows correctly.
 [ ] Pedal tap works.
 [ ] One press adds one stroke impulse.
@@ -1205,7 +1236,7 @@ GATE A — BICYCLE FOUNDATION
 
 Complete:
 - Phase 0: Project foundation.
-- Phase 1: Bicycle movement and steering.
+- Phase 1: Bicycle movement and three-lane steering.
 
 Do not proceed until the bicycle can be controlled reliably.
 
@@ -1262,7 +1293,7 @@ Build only:
 - A bicycle.
 - A third-person chase camera.
 - Forward movement.
-- Left and right steering.
+- Left and right three-lane switching.
 - Pedal tap using P (one press = one stroke).
 - Hold P only for long notes; no continuous power.
 - Stroke impulses and momentum.

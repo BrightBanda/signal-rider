@@ -9,7 +9,7 @@ extends Node
 #     that knows both systems
 #   - every documented judgement maps to the documented speed/orb percentages
 #   - rewards are a percentage of current speed, clamped to max_speed
-#   - a miss gives no gain, a broken long note penalises speed
+#   - a miss costs orb signal; a broken long note penalises speed
 #   - starting a long hold does not pay the completion reward twice
 #   - a pedal press is one discrete stroke; holding it does not add power
 #   - repeated perfect strokes build more speed than repeated early strokes
@@ -80,25 +80,43 @@ func _ready() -> void:
 			and table.has("complete") and table.has("early_release"),
 		"keys=%d" % table.size())
 	_check("Perfect short note: +8% speed, +2% orb", _table_matches(table, "perfect", 8.0, 2.0))
-	_check("Early short note: +2% speed, 0% orb", _table_matches(table, "early", 2.0, 0.0))
-	_check("Late short note: +2% speed, 0% orb", _table_matches(table, "late", 2.0, 0.0))
-	_check("Missed note: 0% speed, 0% orb", _table_matches(table, "miss", 0.0, 0.0))
+	_check("Early short note: +2% speed, -3% orb", _table_matches(table, "early", 2.0, -3.0))
+	_check("Late short note: +2% speed, -3% orb", _table_matches(table, "late", 2.0, -3.0))
+	_check("Missed note: 0% speed, -5% orb", _table_matches(table, "miss", 0.0, -5.0))
 	_check("Completed long note: +20% speed, +8% orb", _table_matches(table, "complete", 20.0, 8.0))
 	_check("Broken long note: -5% speed, -3% orb", _table_matches(table, "early_release", -5.0, -3.0))
 
 	# --- Reward applications (base speed 10.0, scene cruise) --------------
 	_check_reward("Perfect short -> +8% of cruise, +8% signal, +2% orb",
 		"short", "perfect", 8.0, 2.0)
-	_check_reward("Early short -> +2% of cruise, +2% signal, no orb",
-		"short", "early", 2.0, 0.0)
-	_check_reward("Late short -> +2% of cruise, +2% signal, no orb",
-		"short", "late", 2.0, 0.0)
-	_check_reward("Missed note -> no speed gain, no orb",
-		"short", "miss", 0.0, 0.0)
+	_check_reward("Early short -> +2% of cruise, +2% signal, -3% orb",
+		"short", "early", 2.0, -3.0)
+	_check_reward("Late short -> +2% of cruise, +2% signal, -3% orb",
+		"short", "late", 2.0, -3.0)
+	_check_reward("Missed note -> no speed gain, -5% orb",
+		"short", "miss", 0.0, -5.0)
 	_check_reward("Completed long -> +20% of cruise, +8% orb",
 		"long", "complete", 20.0, 8.0)
 	_check_reward("Broken long -> -5% of cruise, -3% orb",
 		"long", "early_release", -5.0, -3.0)
+
+	# --- Unmatched press / spam ------------------------------------------
+	bike.set_speed(10.0)
+	_speed_events.clear()
+	_orb_events.clear()
+	var speed_before_spam := float(bike.get_speed())
+	judge.tap_ignored.emit(2.0)
+	var spam_last: Dictionary = rewards.get_last_reward()
+	var spam_pct := float(rewards.tap_spam_orb_pct)
+	var spam_ok := _speed_events.is_empty() \
+		and _orb_events.size() == 1 \
+		and absf(float(_orb_events[0].get("percent", 999.0)) - spam_pct) < 0.001 \
+		and String(_orb_events[0].get("result", "")) == "spam" \
+		and String(spam_last.get("result", "")) == "spam" \
+		and absf(float(spam_last.get("orb_pct", 999.0)) - spam_pct) < 0.001 \
+		and absf(float(spam_last.get("speed_after", 0.0)) - speed_before_spam) < 0.001
+	_check("Unmatched/spam press costs -2% orb without a speed reward", spam_ok,
+		"orb_sig=%.1f speed_events=%d" % [spam_pct, _speed_events.size()])
 
 	# --- Clamping ----------------------------------------------------------
 	# Start just below the scene-configured max so the +8% perfect reward would

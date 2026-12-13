@@ -16,20 +16,21 @@ extends Node3D
 @export var bike_path: NodePath = ^"../Bike"
 @export var signal_path: NodePath = ^"../SignalSystem"
 
-## Distance behind the bike (along its local +Z).
-@export var behind_distance: float = 2.3
+## Distance behind the bike (along its local +Z). Kept short so the orb reads
+## as part of the rider rather than a second HUD element.
+@export var behind_distance: float = 1.25
 
 ## Side offset so the orb does not sit directly over the rear wheel.
-@export var side_offset: float = 1.25
+@export var side_offset: float = 0.75
 
 ## Height above the bike origin.
-@export var height_offset: float = 2.25
+@export var height_offset: float = 1.65
 
 ## Smoothing speed for the orb's follow position. Higher is snappier.
 @export var follow_speed: float = 9.0
 
 @export_group("Orb")
-@export var orb_radius: float = 0.22
+@export var orb_radius: float = 0.18
 
 @export_group("Tether")
 @export var tether_anchor_height: float = 1.05
@@ -248,8 +249,8 @@ func _build_visuals() -> void:
 	_visual.add_child(_trail_root)
 
 	var trail_sphere := SphereMesh.new()
-	trail_sphere.radius = 0.13
-	trail_sphere.height = 0.26
+	trail_sphere.radius = 0.105
+	trail_sphere.height = 0.21
 	trail_sphere.radial_segments = 8
 	trail_sphere.rings = 4
 

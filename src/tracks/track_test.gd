@@ -98,6 +98,10 @@ func _reset_bike(pos: Vector3, grade: float, slope_degrees: float) -> void:
 	bike.velocity = Vector3.ZERO
 	bike.steer_input = 0.0
 	bike.current_lean = 0.0
+	# Keep the three-lane layout aligned with the debug lane. The grade lanes
+	# sit far to the side, so their middle lane becomes the track's lane_x.
+	bike.set_lane_origin_x(pos.x, true)
+	bike.set_lane(1, true)
 	bike.set_grade(grade)
 	bike.set_speed(float(bike.cruise_speed))
 	if bike.bike_model != null:

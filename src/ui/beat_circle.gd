@@ -15,9 +15,10 @@ extends Control
 # It is a pure view: it never reads input, moves the bike or scores.
 #
 # Playtest revision: the chart is small and sits near the centre so upcoming
-# beats can be read in peripheral vision. Hit feedback is limited to the colour
-# flash plus the perfect-hit ripples; hold pulses and automatic white pulses
-# stay removed.
+# beats can be read in peripheral vision. The outer capture tolerance is an
+# invisible zone, while un-hit dots visibly travel past the target to a larger
+# miss radius. Hit feedback is limited to the colour flash plus the perfect-hit
+# ripples; hold pulses and automatic white pulses stay removed.
 # ---------------------------------------------------------------------------
 
 const GOLD := Color(1.0, 0.8, 0.2, 1.0)
@@ -38,6 +39,14 @@ const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
 @export var long_radius: float = 11.0
 @export var tail_width: float = 6.0
 @export var flash_duration: float = 0.22
+
+## Outer capture ring: the notes are hittable while their centre is inside
+## this radius. It is derived from the judge's configured hit window and the
+## note travel speed. Hidden by default; enable it only while tuning.
+@export var show_hit_radius: bool = false
+@export var hit_radius_color: Color = Color(0.78, 0.94, 1.0, 0.22)
+@export var hit_radius_width: float = 1.5
+@export var hit_radius_dash_count: int = 32
 
 ## Perfect-hit ripples: two rings expand out from the target ring. They are
 ## intentionally short and low-contrast so they do not become a second target.
@@ -201,6 +210,12 @@ func _draw() -> void:
 	draw_arc(target, radius, 0.0, TAU, 64, ring, 2.5, true)
 	draw_circle(target, maxf(2.5, radius * 0.14), Color(1.0, 1.0, 1.0, 0.9))
 
+	# The capture ring is deliberately dashed and low-contrast: it shows how
+	# forgiving the input window is without becoming a second target.
+	if show_hit_radius:
+		_draw_dashed_ring(target, get_hit_radius(), hit_radius_color,
+			hit_radius_width, hit_radius_dash_count)
+
 	# Perfect-hit ripples start at the target ring and expand outward. Drawing
 	# them before the notes keeps the approaching dots readable.
 	for ripple in _ripples:
@@ -256,6 +271,16 @@ func get_target_radius() -> float:
 	var s := _screen_size()
 	return clampf(minf(s.x, s.y) * 0.038, 16.0, 22.0)
 
+## Screen-space radius in which a press captures a note. This is the hit
+## window converted to pixels at the current note travel speed.
+func get_hit_radius() -> float:
+	return _timing_radius(get_hit_window_ms())
+
+## Screen-space radius at which an untouched note becomes a miss. It is larger
+## than the capture ring so the dot visibly leaves the target first.
+func get_miss_radius() -> float:
+	return _timing_radius(get_miss_window_ms())
+
 ## Number of expanding perfect-hit rings currently alive. Public for tests.
 func get_ripple_count() -> int:
 	return _ripples.size()
@@ -273,10 +298,16 @@ func get_edge_point(side: int) -> Vector2:
 	return Vector2(x, target.y)
 
 ## Position of a note's head at a given absolute beat (edge -> target).
+## Pending notes keep travelling past the target after their beat so the player
+## sees them leave the capture ring before the miss is registered. A long note
+## that is being held keeps its head parked on the target.
 func get_note_position(note: Dictionary, now_beat: float) -> Vector2:
 	var edge := get_edge_point(_side_for_index(int(note.get("pattern_index", 0))))
 	var approach := maxf(float(note.get("approach_beats", 1.0)), 0.001)
-	var p := clampf((now_beat - float(note.get("spawn_beat", 0.0))) / approach, 0.0, 1.0)
+	var p := (now_beat - float(note.get("spawn_beat", 0.0))) / approach
+	p = maxf(p, 0.0)
+	if String(note.get("state", "")) == "holding":
+		p = minf(p, 1.0)
 	return edge.lerp(get_target_center(), p)
 
 ## Position of a long note's tail end at a given absolute beat.
@@ -284,8 +315,36 @@ func get_tail_position(note: Dictionary, now_beat: float) -> Vector2:
 	var edge := get_edge_point(_side_for_index(int(note.get("pattern_index", 0))))
 	var approach := maxf(float(note.get("approach_beats", 1.0)), 0.001)
 	var end_beat := float(note.get("target_beat", 0.0)) + float(note.get("duration_beats", 0.0))
-	var t := clampf((now_beat - (end_beat - approach)) / approach, 0.0, 1.0)
+	var t := maxf((now_beat - (end_beat - approach)) / approach, 0.0)
 	return edge.lerp(get_target_center(), t)
+
+func _timing_radius(window_ms: float) -> float:
+	var target := get_target_center()
+	var travel_px := get_edge_point(-1).distance_to(target)
+	var approach_sec := 2.0
+	if judge != null:
+		approach_sec = maxf(float(judge.get("approach_seconds")), 0.001)
+	return maxf(get_target_radius(), travel_px / approach_sec * maxf(window_ms, 0.0) / 1000.0)
+
+func get_hit_window_ms() -> float:
+	if judge != null and judge.has_method("get_hit_window_ms"):
+		return float(judge.get_hit_window_ms())
+	if conductor != null:
+		return float(conductor.input_buffer_ms)
+	return 150.0
+
+func get_miss_window_ms() -> float:
+	if judge != null and judge.has_method("get_miss_window_ms"):
+		return float(judge.get_miss_window_ms())
+	return get_hit_window_ms() + 140.0
+
+func _draw_dashed_ring(center: Vector2, radius: float, color: Color, width: float, dashes: int) -> void:
+	if radius <= 0.0 or dashes <= 0:
+		return
+	var step := TAU / float(dashes)
+	for i in range(dashes):
+		if i % 2 == 0:
+			draw_arc(center, radius, float(i) * step, float(i + 1) * step, 4, color, width, true)
 
 func _screen_size() -> Vector2:
 	if layout_size_override.x > 1.0 and layout_size_override.y > 1.0:

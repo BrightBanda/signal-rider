@@ -9,9 +9,10 @@ signal crashed(collider: Node)
 # Signal Rider — Bicycle Controller (Phases 1–5)
 # ---------------------------------------------------------------------------
 # The bicycle moves forward automatically along the trail. Steering (A/D)
-# yaws the bike and leans the visual model. Speed is exposed as a property
-# so the pedal input (Phase 2) and rhythm (Phase 5) systems can modify it
-# without replacing this controller.
+# shifts between three lane centres rather than continuously yawing the bike;
+# the move is animated so it does not feel like a teleport. Speed is exposed
+# as a property so the pedal input (Phase 2) and rhythm (Phase 5) systems can
+# modify it without replacing this controller.
 #
 # Pedal model (playtest revision):
 #   One press = one short acceleration impulse. Holding the pedal adds no
@@ -39,15 +40,30 @@ signal crashed(collider: Node)
 ## Minimum forward speed below which the bike is considered stopped.
 @export var min_speed: float = 1.0
 
-@export_group("Steering")
+@export_group("Lane Steering")
 
-## Degrees per second the bike yaws when steering fully left or right.
-@export var steer_rate: float = 2.0
+## Three-lane arcade steering: A/D (or the triggers) shifts one lane instead
+## of continuously yawing the bike.
+@export_range(1, 5, 1) var lane_count: int = 3
 
-## Maximum lean angle (degrees) applied to the bike model when steering.
+## Horizontal distance between lane centres.
+@export var lane_width: float = 3.4
+
+## Seconds for the bike to slide from one lane centre to the next. The body
+## stays pointed down the track; the model yaws and leans during the change.
+@export_range(0.05, 1.0, 0.01) var lane_switch_time: float = 0.32
+
+## Peak visual yaw (degrees) of the bike model during a lane change.
+@export_range(0.0, 40.0, 1.0) var lane_turn_angle: float = 13.0
+
+## Horizontal offset of the middle lane. The grade-test lanes move this so
+## their bike still starts in the centre of the debug lane.
+@export var lane_origin_x: float = 0.0
+
+## Maximum lean angle (degrees) applied to the bike model while changing lanes.
 @export var max_lean: float = 18.0
 
-## How quickly the lean returns to center when steering input is released.
+## How quickly the lean returns to center when a lane change ends.
 @export var lean_return_speed: float = 6.0
 
 @export_group("Pedal & Momentum")
@@ -88,9 +104,14 @@ signal crashed(collider: Node)
 @onready var pedal_input = get_node_or_null("PedalInput")
 
 # Internal state
-var steer_input: float = 0.0   # -1 (left) .. 1 (right), smoothed
+var steer_input: float = 0.0   # -1..1 animation signal while changing lanes
 var current_lean: float = 0.0  # degrees, applied to bike_model.rotation.z (roll)
+var current_lane: int = 1      # 0 = left, 1 = centre, 2 = right (for 3 lanes)
 var grade: float = 0.0         # -1 downhill .. +1 uphill (0 = flat)
+var _lane_from_x: float = 0.0
+var _lane_target_x: float = 0.0
+var _lane_elapsed: float = 0.0
+var _lane_transitioning: bool = false
 var _pedal_bob: float = 0.0    # current visual bob offset (units)
 var _stun_remaining: float = 0.0
 var _crash_cooldown: float = 0.0
@@ -99,8 +120,8 @@ func _ready() -> void:
 	# Ensure the required input actions exist with keyboard and controller
 	# bindings (fallback so controls work even if the project's Input Map is
 	# empty or an action has no event bound yet). Matches the control scheme
-	# in the implementation plan: A/D or LT/RT steer, P or X pedal, Space or A
-	# jump, L or B brake, R or Start restart.
+	# in the implementation plan: A/D or LT/RT change lane, P or X pedal,
+	# Space or A jump, L or B brake, R or Start restart.
 	_bind_key("steer_left", KEY_A)
 	_bind_axis("steer_left", JOY_AXIS_TRIGGER_LEFT)
 	_bind_key("steer_right", KEY_D)
@@ -116,6 +137,10 @@ func _ready() -> void:
 
 	# Keep tuning values coherent.
 	cruise_speed = clamp(cruise_speed, min_speed, max_speed)
+	lane_count = maxi(lane_count, 1)
+	current_lane = clampi(current_lane, 0, lane_count - 1)
+	_lane_target_x = get_lane_center_x(current_lane)
+	global_position.x = _lane_target_x
 
 	# Temporary mechanical feedback: a small bob whenever a pedal press starts.
 	if pedal_input and pedal_input.pedal_pressed.is_connected(_on_pedal_pressed) == false:
@@ -176,7 +201,9 @@ func _physics_process(delta: float) -> void:
 	# the obstacle system.
 	if _stun_remaining > 0.0:
 		_stun_remaining = maxf(0.0, _stun_remaining - delta)
-		steer_input = move_toward(steer_input, 0.0, delta * 8.0)
+		_update_lane_motion(delta)
+		if not _lane_transitioning:
+			steer_input = move_toward(steer_input, 0.0, delta * 8.0)
 		_apply_lean(delta)
 		_update_speed(delta)
 		_apply_movement(delta)
@@ -184,8 +211,8 @@ func _physics_process(delta: float) -> void:
 		_check_crash()
 		return
 
-	_update_steer_input(delta)
-	_apply_steering(delta)
+	_update_lane_input()
+	_update_lane_motion(delta)
 	_apply_lean(delta)
 	_update_speed(delta)
 	_apply_movement(delta)
@@ -214,27 +241,98 @@ func _process(delta: float) -> void:
 		bike_model.position.y = _pedal_bob
 
 # ---------------------------------------------------------------------------
-# Steering input
+# Three-lane steering
 # ---------------------------------------------------------------------------
 
-func _update_steer_input(delta: float) -> void:
-	var target: float = 0.0
-	if Input.is_action_pressed("steer_left"):
-		target -= 1.0
-	if Input.is_action_pressed("steer_right"):
-		target += 1.0
-	# Smooth the input so steering feels responsive but not twitchy.
-	steer_input = lerp(steer_input, target, delta * 10.0)
+## A/D (or LT/RT) is a lane-change command, not a continuous steering axis.
+## Input is edge-triggered so holding a direction does not skip lanes.
+func _update_lane_input() -> void:
+	if _stun_remaining > 0.0 or _lane_transitioning:
+		return
+	if Input.is_action_just_pressed("steer_left"):
+		request_lane_shift(-1)
+	elif Input.is_action_just_pressed("steer_right"):
+		request_lane_shift(1)
 
-# ---------------------------------------------------------------------------
-# Yaw (steering rotation)
-# ---------------------------------------------------------------------------
+## Requests a one-lane move. Returns false when the bike is already turning,
+## stunned, or at the edge of the track.
+func request_lane_shift(direction: int) -> bool:
+	if direction == 0 or _stun_remaining > 0.0 or _lane_transitioning:
+		return false
+	var step := 1 if direction > 0 else -1
+	var next_lane := current_lane + step
+	if next_lane < 0 or next_lane >= lane_count:
+		return false
 
-func _apply_steering(delta: float) -> void:
-	# In Godot, a positive Y rotation turns the -Z forward axis toward -X (left).
-	# Negate so steer right (+1) turns right and steer left (-1) turns left.
-	var yaw_delta = -steer_input * steer_rate * delta
-	rotate_y(yaw_delta)
+	current_lane = next_lane
+	_lane_from_x = global_position.x
+	_lane_target_x = get_lane_center_x(current_lane)
+	_lane_elapsed = 0.0
+	_lane_transitioning = true
+	return true
+
+## Places the bike directly in a lane. Used by tests and track resets; normal
+## play uses request_lane_shift() so the move is animated.
+func set_lane(lane_index: int, instant: bool = true) -> void:
+	current_lane = clampi(lane_index, 0, lane_count - 1)
+	_lane_target_x = get_lane_center_x(current_lane)
+	_lane_elapsed = 0.0
+	_lane_transitioning = not instant
+	_lane_from_x = global_position.x
+	if instant:
+		global_position.x = _lane_target_x
+		steer_input = 0.0
+		if bike_model:
+			bike_model.rotation.y = 0.0
+
+## Moves the lane layout with a track/debug lane. The middle lane sits at
+## `value`; the left and right lanes stay lane_width away on either side.
+func set_lane_origin_x(value: float, instant: bool = true) -> void:
+	lane_origin_x = value
+	_lane_target_x = get_lane_center_x(current_lane)
+	_lane_elapsed = 0.0
+	_lane_transitioning = not instant
+	_lane_from_x = global_position.x
+	if instant:
+		global_position.x = _lane_target_x
+		steer_input = 0.0
+		if bike_model:
+			bike_model.rotation.y = 0.0
+
+## World X of a lane centre. Pass -1 for the current lane.
+func get_lane_center_x(lane_index: int = -1) -> float:
+	var lane := current_lane if lane_index < 0 else clampi(lane_index, 0, lane_count - 1)
+	return lane_origin_x + (float(lane) - float(lane_count - 1) * 0.5) * lane_width
+
+func is_lane_switching() -> bool:
+	return _lane_transitioning
+
+## Smoothstep travel between lane centres. The body keeps pointing down the
+## track; the model yaws into the direction of travel and leans, then settles.
+func _update_lane_motion(delta: float) -> void:
+	if not _lane_transitioning:
+		global_position.x = _lane_target_x
+		steer_input = 0.0
+		return
+
+	var duration := maxf(lane_switch_time, 0.01)
+	_lane_elapsed = minf(_lane_elapsed + delta, duration)
+	var t := _lane_elapsed / duration
+	var eased := t * t * (3.0 - 2.0 * t)
+	global_position.x = lerpf(_lane_from_x, _lane_target_x, eased)
+
+	var direction := signf(_lane_target_x - _lane_from_x)
+	var turn_amount := sin(PI * t)
+	steer_input = direction * turn_amount
+	if bike_model:
+		bike_model.rotation.y = -direction * deg_to_rad(lane_turn_angle) * turn_amount
+
+	if t >= 1.0:
+		global_position.x = _lane_target_x
+		_lane_transitioning = false
+		steer_input = 0.0
+		if bike_model:
+			bike_model.rotation.y = 0.0
 
 # ---------------------------------------------------------------------------
 # Bike model lean (visual only)
@@ -297,9 +395,9 @@ func _on_pedal_pressed() -> void:
 # ---------------------------------------------------------------------------
 
 func _apply_movement(delta: float) -> void:
-	# Speed is owned by _update_speed; this only turns it into motion along
-	# the bike's own forward axis (-Z in Godot), so steering yaw actually
-	# changes the travel direction. Preserve vertical velocity for jumps.
+	# Speed is owned by _update_speed; lane motion owns the X position, so the
+	# bike always travels straight down the track. Preserve vertical velocity
+	# for jumps.
 	var prev_y := velocity.y
 	velocity = -global_transform.basis.z * speed
 	velocity.y = prev_y

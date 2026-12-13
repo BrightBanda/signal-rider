@@ -7,7 +7,8 @@ extends Node
 # This is the only place that knows both systems, which keeps the architecture
 # rule intact:
 #
-#   RhythmJudge  --note_resolved-->  RhythmRewards  -->  Bike.apply_speed_percent()
+#   RhythmJudge  --note_resolved / tap_ignored-->  RhythmRewards
+#       --> Bike.apply_speed_percent() and SignalSystem orb deltas
 #
 # The bike never references the judge or the Beat Circle, and the judge never
 # touches movement. Pedal input still produces base stroke impulses through
@@ -19,16 +20,22 @@ extends Node
 #   stroke than an early/late press, and completing a long note lands a larger
 #   impulse at the tail. Holding the pedal itself adds no continuous power.
 #
-# Phase 5 applies the speed portion of the documented rewards. The orb portion
-# is emitted as `orb_reward_requested` for Phase 6 to consume; no orb state or
-# UI exists yet.
+# This bridge applies the speed portion of the documented rewards. The orb
+# portion is emitted as `orb_reward_requested` for SignalSystem to consume; this
+# node owns neither orb state nor UI.
 #
-# Reward table (from the implementation plan):
+# Reward table (playtest revision):
 #   Perfect short note      +8% speed, +2% orb
-#   Early/late short note   +2% speed,  0% orb
-#   Missed note              0% speed,  0% orb
+#   Early/late short note   +2% speed, -3% orb
+#   Missed note              0% speed, -5% orb
 #   Completed long note    +20% speed, +8% orb
 #   Broken long note        -5% speed, -3% orb
+#   Unmatched/spam press     0% speed, -2% orb
+#
+# The orb penalties are deliberate: a health bar that only drains over time
+# cannot teach rhythm, so careless taps and missed notes cost signal. The
+# speed portion still rewards the base stroke, while the orb teaches the
+# player to wait for the circle instead of mashing.
 #
 # Speed percentages are applied to the bike's `cruise_speed`, not to a
 # momentarily low current speed. That keeps the accuracy bonus meaningful after
@@ -39,8 +46,8 @@ extends Node
 ## Emitted after a note result has been converted into a speed percentage.
 signal speed_reward_applied(percent: float, result: String, note_type: String)
 
-## Emitted for every note result. Phase 6's Signal Orb should connect here.
-## Percentages are deltas, not absolute orb values.
+## Emitted for every note result and for unmatched/spam presses. Phase 6's
+## Signal Orb should connect here. Percentages are deltas, not absolute values.
 signal orb_reward_requested(percent: float, result: String, note_type: String)
 
 @export_group("References")
@@ -73,11 +80,17 @@ signal orb_reward_requested(percent: float, result: String, note_type: String)
 ## Perfect timing on a short note.
 @export_range(-20.0, 20.0, 0.5) var perfect_short_orb_pct: float = 2.0
 
-## Early or late short note (speed only, no orb).
-@export_range(-20.0, 20.0, 0.5) var early_late_short_orb_pct: float = 0.0
+## Early or late short note: outside the perfect band, so it costs signal even
+## though the base stroke still gets a small speed bonus.
+@export_range(-20.0, 20.0, 0.5) var early_late_short_orb_pct: float = -3.0
 
-## Missed note (no orb gain).
-@export_range(-20.0, 20.0, 0.5) var missed_note_orb_pct: float = 0.0
+## Missed note: the note passed without an input and the orb pays for it.
+@export_range(-20.0, 20.0, 0.5) var missed_note_orb_pct: float = -5.0
+
+## An unmatched pedal press: no note was within the outer timing window. This
+## is the anti-spam cost; its speed effect is zero because Bike already applied
+## the press's base stroke.
+@export_range(-20.0, 20.0, 0.5) var tap_spam_orb_pct: float = -2.0
 
 ## Held a long note to its end.
 @export_range(-20.0, 20.0, 0.5) var long_complete_orb_pct: float = 8.0
@@ -104,6 +117,8 @@ func _ready() -> void:
 	elif judge.has_signal("note_resolved"):
 		if not judge.note_resolved.is_connected(_on_note_resolved):
 			judge.note_resolved.connect(_on_note_resolved)
+		if judge.has_signal("tap_ignored") and not judge.tap_ignored.is_connected(_on_tap_ignored):
+			judge.tap_ignored.connect(_on_tap_ignored)
 	else:
 		push_warning("RhythmRewards: node at %s has no note_resolved signal." % judge_path)
 
@@ -200,6 +215,33 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 			speed_after,
 			orb_pct,
 		])
+
+## An unmatched press is not a note result, so it has no speed reward. It still
+## costs signal: this is what makes mashing through rests or between notes fail.
+func _on_tap_ignored(now_beat: float) -> void:
+	var speed := 0.0
+	var reference_speed := -1.0
+	if bike != null:
+		speed = float(bike.get_speed())
+		var cruise_value = bike.get("cruise_speed")
+		if cruise_value != null and float(cruise_value) > 0.0:
+			reference_speed = float(cruise_value)
+
+	_last_reward = {
+		"result": "spam",
+		"note_type": "tap",
+		"target_beat": now_beat,
+		"duration_beats": 0.0,
+		"speed_pct": 0.0,
+		"orb_pct": tap_spam_orb_pct,
+		"reference_speed": reference_speed,
+		"speed_before": speed,
+		"speed_after": speed,
+	}
+
+	orb_reward_requested.emit(tap_spam_orb_pct, "spam", "tap")
+	if debug_print:
+		print("RHYTHM tap spam: speed +0.0% (base stroke only) orb %+.1f%%" % tap_spam_orb_pct)
 
 func _reward_for(result: String) -> Dictionary:
 	var table := get_reward_table()
