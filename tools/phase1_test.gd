@@ -9,10 +9,11 @@ extends Node
 func _ready() -> void:
 	print("=== Phase 1 Functional Test ===")
 
-	# Verify bike node exists
-	var bike = get_node("/root/Main/Bike")
+	# Verify bike node exists - use current_scene to be harness-friendly
+	var main := get_tree().current_scene
+	var bike = main.get_node_or_null("Bike") if main != null else null
 	if bike == null:
-		print("FAIL: Bike node not found at /root/Main/Bike!")
+		print("FAIL: Bike node not found in current scene!")
 		get_tree().quit(1)
 		return
 	print("PASS: Bike node found")
@@ -134,16 +135,22 @@ func _ready() -> void:
 	else:
 		print("FAIL: Lane change did not finish at the right lane (x=%.2f)" % float(bike.global_position.x))
 
-	# A second press during the move is ignored so one tap cannot skip a lane.
-	bike.set_lane(1, true)
-	bike.request_lane_shift(1)
-	var queued: bool = bike.request_lane_shift(1)
-	if not queued and bike.current_lane == 2:
-		print("PASS: A second lane request during the turn is ignored")
+	# Two quick taps must chain immediately instead of waiting for the first
+	# tween to finish. Start in the left lane and cross the centre lane.
+	bike.set_lane(0, true)
+	var first_tap: bool = bike.request_lane_shift(1)
+	bike._update_lane_motion(0.05)
+	var chained: bool = bike.request_lane_shift(1)
+	if first_tap and chained and bike.current_lane == 2 and bike.is_lane_switching():
+		print("PASS: Two quick lane taps retarget immediately (lane=%d)" % bike.current_lane)
 	else:
-		print("FAIL: A second lane request was accepted mid-turn")
+		print("FAIL: A second lane tap was delayed (lane=%d)" % bike.current_lane)
 	for _i in range(20):
 		bike._update_lane_motion(0.05)
+	if absf(float(bike.global_position.x) - right_x) < 0.01:
+		print("PASS: Chained lane tap crosses to the right lane (x=%.2f)" % right_x)
+	else:
+		print("FAIL: Chained lane tap missed the right lane (x=%.2f)" % float(bike.global_position.x))
 
 	# Left lane switch mirrors the right.
 	bike.set_lane(1, true)

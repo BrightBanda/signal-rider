@@ -11,9 +11,13 @@ signal play_pause_requested
 signal stop_requested
 signal seek_requested(position: float)
 signal speed_changed(speed: float)
+signal zoom_in_requested
+signal zoom_out_requested
 
 @onready var btn_play: Button = $Play
 @onready var btn_stop: Button = $Stop
+@onready var btn_zoom_in: Button = $ZoomIn
+@onready var btn_zoom_out: Button = $ZoomOut
 @onready var seek_slider: HSlider = $SeekSlider
 @onready var lbl_time: Label = $TimeLabel
 @onready var speed_spin: SpinBox = $SpeedSpin
@@ -24,6 +28,8 @@ var _updating_slider: bool = false
 func _ready() -> void:
 	btn_play.pressed.connect(play_pause_requested.emit)
 	btn_stop.pressed.connect(stop_requested.emit)
+	btn_zoom_in.pressed.connect(zoom_in_requested.emit)
+	btn_zoom_out.pressed.connect(zoom_out_requested.emit)
 	seek_slider.value_changed.connect(_on_seek_changed)
 	speed_spin.value_changed.connect(speed_changed.emit)
 	
@@ -40,7 +46,7 @@ func set_playing(playing: bool) -> void:
 	btn_play.text = "⏸" if playing else "▶"
 	btn_play.tooltip_text = "Pause (Space)" if playing else "Play (Space)"
 
-func set_position(position_sec: float, duration_sec: float) -> void:
+func set_playback_position(position_sec: float, duration_sec: float) -> void:
 	_updating_slider = true
 	_duration = duration_sec
 	

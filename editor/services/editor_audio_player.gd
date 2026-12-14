@@ -194,8 +194,8 @@ func get_playback_speed() -> float:
 ## Set loop enabled/disabled
 func set_loop_enabled(enabled: bool) -> void:
 	loop_enabled = enabled
-	if _stream:
-		_stream.loop_mode = AudioStream.LOOP_FORWARD if enabled else AudioStream.LOOP_DISABLED
+	if _stream and _stream is AudioStreamWAV:
+		_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD if enabled else AudioStreamWAV.LOOP_DISABLED
 
 ## Toggle play/pause
 func toggle_play_pause() -> void:

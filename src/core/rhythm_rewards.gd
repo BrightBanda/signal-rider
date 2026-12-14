@@ -50,6 +50,15 @@ signal speed_reward_applied(percent: float, result: String, note_type: String)
 ## Signal Orb should connect here. Percentages are deltas, not absolute values.
 signal orb_reward_requested(percent: float, result: String, note_type: String)
 
+## Emitted when the score changes.
+signal score_changed(score: int)
+
+## Emitted when the combo changes (0 when broken).
+signal combo_changed(combo: int)
+
+## Emitted on a perfect hit for visual feedback.
+signal perfect_hit()
+
 @export_group("References")
 
 ## Path to the RhythmJudge node (default: sibling in the Main scene).
@@ -98,6 +107,26 @@ signal orb_reward_requested(percent: float, result: String, note_type: String)
 ## Released a long note early ("broken long note").
 @export_range(-20.0, 20.0, 0.5) var long_broken_orb_pct: float = -3.0
 
+@export_group("Score Settings")
+
+## Base score for a perfect short note.
+@export var perfect_short_score: int = 300
+
+## Base score for early/late short note.
+@export var early_late_short_score: int = 100
+
+## Base score for completing a long note.
+@export var long_complete_score: int = 500
+
+## Score penalty for missed note.
+@export var missed_note_penalty: int = 50
+
+## Score penalty for early release of long note.
+@export var long_broken_penalty: int = 100
+
+## Score penalty for spam tap.
+@export var tap_spam_penalty: int = 25
+
 @export_group("Debug")
 
 ## Print each applied reward. Handy while tuning Phase 5.
@@ -107,6 +136,14 @@ var judge: Node = null
 var bike: Node = null
 
 var _last_reward: Dictionary = {}
+
+# Score tracking
+var _score: int = 0
+var _combo: int = 0
+var _max_combo: int = 0
+var _total_notes: int = 0
+var _perfect_hits: int = 0
+var _good_hits: int = 0
 
 func _ready() -> void:
 	add_to_group("rhythm_rewards")
@@ -176,6 +213,43 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 	var reward := _reward_for(result)
 	var speed_pct := float(reward.get("speed_pct", 0.0))
 	var orb_pct := float(reward.get("orb_pct", 0.0))
+	
+	# Score tracking
+	var score_delta := 0
+	_total_notes += 1
+	
+	match result:
+		"perfect":
+			_score += perfect_short_score
+			score_delta = perfect_short_score
+			_combo += 1
+			_perfect_hits += 1
+			perfect_hit.emit()
+		"complete":
+			_score += long_complete_score
+			score_delta = long_complete_score
+			_combo += 1
+			_perfect_hits += 1
+			perfect_hit.emit()
+		"early", "late":
+			_score += early_late_short_score
+			score_delta = early_late_short_score
+			_combo += 1
+			_good_hits += 1
+		"miss":
+			_score = max(0, _score - missed_note_penalty)
+			score_delta = -missed_note_penalty
+			_combo = 0
+		"early_release":
+			_score = max(0, _score - long_broken_penalty)
+			score_delta = -long_broken_penalty
+			_combo = 0
+	
+	if _combo > _max_combo:
+		_max_combo = _combo
+	
+	score_changed.emit(_score)
+	combo_changed.emit(_combo)
 
 	var speed_before := 0.0
 	var speed_after := 0.0
@@ -196,6 +270,7 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 		"duration_beats": float(note.get("duration_beats", 0.0)),
 		"speed_pct": speed_pct,
 		"orb_pct": orb_pct,
+		"score_delta": score_delta,
 		"reference_speed": reference_speed,
 		"speed_before": speed_before,
 		"speed_after": speed_after,
@@ -206,7 +281,7 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 
 	if debug_print:
 		var basis := "current speed" if reference_speed < 0.0 else "cruise %.2f" % reference_speed
-		print("RHYTHM %s %s: speed %+.1f%% of %s (%.2f -> %.2f) orb %+.1f%%" % [
+		print("RHYTHM %s %s: speed %+.1f%% of %s (%.2f -> %.2f) orb %+.1f%% score %+d" % [
 			note_type,
 			result,
 			speed_pct,
@@ -214,6 +289,7 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 			speed_before,
 			speed_after,
 			orb_pct,
+			score_delta,
 		])
 
 ## An unmatched press is not a note result, so it has no speed reward. It still
@@ -227,6 +303,11 @@ func _on_tap_ignored(now_beat: float) -> void:
 		if cruise_value != null and float(cruise_value) > 0.0:
 			reference_speed = float(cruise_value)
 
+	_score = max(0, _score - tap_spam_penalty)
+	_combo = 0
+	score_changed.emit(_score)
+	combo_changed.emit(_combo)
+
 	_last_reward = {
 		"result": "spam",
 		"note_type": "tap",
@@ -234,6 +315,7 @@ func _on_tap_ignored(now_beat: float) -> void:
 		"duration_beats": 0.0,
 		"speed_pct": 0.0,
 		"orb_pct": tap_spam_orb_pct,
+		"score_delta": -tap_spam_penalty,
 		"reference_speed": reference_speed,
 		"speed_before": speed,
 		"speed_after": speed,
@@ -241,10 +323,26 @@ func _on_tap_ignored(now_beat: float) -> void:
 
 	orb_reward_requested.emit(tap_spam_orb_pct, "spam", "tap")
 	if debug_print:
-		print("RHYTHM tap spam: speed +0.0% (base stroke only) orb %+.1f%%" % tap_spam_orb_pct)
+		print("RHYTHM tap spam: speed +0.0% (base stroke only) orb %+.1f%% score %d" % [tap_spam_orb_pct, -tap_spam_penalty])
 
 func _reward_for(result: String) -> Dictionary:
 	var table := get_reward_table()
 	if table.has(result):
 		return table[result]
 	return {"speed_pct": 0.0, "orb_pct": 0.0}
+
+# ---------------------------------------------------------------------------
+# Public getters for HUD/GameManager
+# ---------------------------------------------------------------------------
+
+func get_score() -> int:
+	return _score
+
+func get_max_combo() -> int:
+	return _max_combo
+
+func get_accuracy() -> float:
+	if _total_notes == 0:
+		return 1.0
+	# Accuracy = (perfect + good) / total
+	return float(_perfect_hits + _good_hits) / float(_total_notes)

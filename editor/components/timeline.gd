@@ -42,7 +42,7 @@ const RULER_HEIGHT: float = 40.0
 
 # State
 var _chart: ChartData = null
-var _waveform_data: WaveformAnalyzer.WaveformData = null
+var _waveform_data: WaveformData = null
 var _playhead_position_sec: float = 0.0
 var _playing: bool = false
 var _duration_sec: float = 0.0
@@ -70,14 +70,25 @@ var _panning: bool = false
 var _pan_start_x: float = 0.0
 var _pan_start_viewport: float = 0.0
 
+# Smooth playhead interpolation
+var _playhead_target_sec: float = 0.0
+var _playhead_smooth_speed: float = 10.0  # beats per second interpolation speed
+
 func _ready() -> void:
 	set_process(true)
 	set_process_unhandled_input(true)
 	mouse_filter = MOUSE_FILTER_STOP
 
 func _process(_delta: float) -> void:
-	# Update playhead during playback (handled by position_changed signal)
-	queue_redraw()
+	# Smoothly interpolate playhead during playback
+	if _playing:
+		var diff = _playhead_target_sec - _playhead_position_sec
+		if abs(diff) > 0.001:
+			_playhead_position_sec += diff * min(_delta * _playhead_smooth_speed, 1.0)
+			queue_redraw()
+	elif _playhead_position_sec != _playhead_target_sec:
+		_playhead_position_sec = _playhead_target_sec
+		queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -102,12 +113,14 @@ func set_chart(chart: ChartData) -> void:
 		_viewport_beats_visible = max(32.0, chart.song_length_beats)
 	queue_redraw()
 
-func set_waveform_data(data: WaveformAnalyzer.WaveformData) -> void:
+func set_waveform_data(data: WaveformData) -> void:
 	_waveform_data = data
 	queue_redraw()
 
 func set_playhead_position(position_sec: float) -> void:
-	_playhead_position_sec = position_sec
+	_playhead_target_sec = position_sec
+	if not _playing:
+		_playhead_position_sec = position_sec
 	queue_redraw()
 
 func set_playing(playing: bool) -> void:
@@ -124,6 +137,22 @@ func set_viewport(start_beat: float, beats_visible: float) -> void:
 func set_snap_settings(enabled: bool, division: int) -> void:
 	_snap_enabled = enabled
 	_snap_division = division
+	queue_redraw()
+
+func zoom_in() -> void:
+	_apply_zoom(0.75)
+
+func zoom_out() -> void:
+	_apply_zoom(1.33)
+
+func _apply_zoom(zoom_factor: float) -> void:
+	var center_beat = _viewport_start_beat + _viewport_beats_visible * 0.5
+	var new_visible = _viewport_beats_visible * zoom_factor
+	new_visible = clamp(new_visible, 0.5, 1024.0)
+	var ratio = (center_beat - _viewport_start_beat) / _viewport_beats_visible
+	var new_start = center_beat - new_visible * ratio
+	_viewport_start_beat = max(0.0, new_start)
+	_viewport_beats_visible = new_visible
 	queue_redraw()
 
 func set_selection(notes: Array[ChartNote]) -> void:
@@ -215,6 +244,15 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 			_pan_start_viewport = _viewport_start_beat
 		else:
 			_panning = false
+	elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		# Horizontal scroll with mouse wheel (Shift+wheel for horizontal)
+		if not event.pressed:
+			return
+		var scroll_amount = 2.0  # beats per wheel tick
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			scroll_amount = -scroll_amount
+		_viewport_start_beat = max(0.0, _viewport_start_beat + scroll_amount)
+		queue_redraw()
 
 func _on_left_press(pos: Vector2) -> void:
 	var note = _get_note_at_position(pos.x, pos.y)
@@ -287,10 +325,15 @@ func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
 			queue_redraw()
 
 func _handle_key(event: InputEventKey) -> void:
-	if event.pressed and event.keycode == KEY_ESCAPE:
-		_dragging_note = null
-		_selecting = false
-		queue_redraw()
+	if event.pressed:
+		if event.keycode == KEY_ESCAPE:
+			_dragging_note = null
+			_selecting = false
+			queue_redraw()
+		elif event.keycode == KEY_EQUAL or event.keycode == KEY_KP_ADD:
+			zoom_in()
+		elif event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
+			zoom_out()
 
 func _handle_pan_gesture(event: InputEventPanGesture) -> void:
 	var delta_beats = -event.delta.x / size.x * _viewport_beats_visible
@@ -479,7 +522,7 @@ func _draw_notes() -> void:
 		
 		# Selection highlight
 		if note.selected:
-			draw_rect(rect.grow(2.0), Color(0,0,0,0), false, 2.0, COLOR_SELECTION_BORDER)
+			draw_rect(rect.grow(2.0), COLOR_SELECTION_BORDER, false, 2.0)
 
 func _draw_short_note(rect: Rect2, color: Color, note: ChartNote) -> void:
 	# Triangle pointing up
@@ -490,12 +533,14 @@ func _draw_short_note(rect: Rect2, color: Color, note: ChartNote) -> void:
 	]
 	draw_polygon(points, [color])
 	# Outline
-	draw_polygon(points, [], [], [], 1.0, color.darkened(0.3))
+	var outline_color = color.darkened(0.3)
+	draw_polyline(points, outline_color, 1.0)
+	draw_line(points[2], points[0], outline_color, 1.0)
 
 func _draw_long_note(rect: Rect2, color: Color, note: ChartNote) -> void:
 	# Rectangle with rounded ends
 	draw_rect(rect, color)
-	draw_rect(rect, Color(0,0,0,0), false, 1.0, color.darkened(0.3))
+	draw_rect(rect, color.darkened(0.3), false, 1.0)
 	
 	# Duration text
 	if rect.size.x > 40:
@@ -536,8 +581,6 @@ func _draw_selection_box() -> void:
 	if not _selecting:
 		return
 	
-	var end_x = _selection_start_x + (get_viewport().get_mouse_position().x - _selection_start_x)  # This won't work directly
-	# Use stored mouse beat
 	var end_beat = _mouse_beat
 	var start_x = _beat_to_x(_selection_start_beat)
 	var end_x_pos = _beat_to_x(end_beat)
@@ -548,7 +591,7 @@ func _draw_selection_box() -> void:
 	)
 	
 	draw_rect(rect, COLOR_SELECTION_BOX)
-	draw_rect(rect, Color(0,0,0,0), false, 1.0, COLOR_SELECTION_BORDER)
+	draw_rect(rect, COLOR_SELECTION_BORDER, false, 1.0)
 
 func _draw_hover_info() -> void:
 	if _hovered_note == null:

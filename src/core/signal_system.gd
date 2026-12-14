@@ -23,6 +23,13 @@ signal near_miss
 signal picked_up
 signal died
 
+# Fragment collection tracking
+signal fragment_collected
+signal fragment_spawned
+# Backward-compatible names used by the HUD.
+signal signal_collected
+signal signal_spawned
+
 @export_group("Signal")
 @export_range(0.0, 100.0, 1.0) var max_signal: float = 100.0
 @export_range(0.0, 100.0, 1.0) var starting_signal: float = 100.0
@@ -59,6 +66,10 @@ signal died
 var signal_strength: float = 100.0
 var grace_remaining: float = 0.0
 var alive: bool = true
+
+# Fragment tracking
+var _fragments_collected: int = 0
+var _fragments_total: int = 0
 
 var bike
 var rhythm_rewards
@@ -102,6 +113,9 @@ func _process(delta: float) -> void:
 func collect_fragment() -> void:
 	if not alive:
 		return
+	_fragments_collected += 1
+	fragment_collected.emit()
+	signal_collected.emit()
 	picked_up.emit()
 	add_signal(pickup_refill, "pickup")
 
@@ -111,6 +125,12 @@ func register_near_miss() -> void:
 		return
 	near_miss.emit()
 	add_signal(near_miss_refill, "near_miss")
+
+## Call when a signal fragment is spawned in the world (e.g., by track generator).
+func register_fragment_spawned() -> void:
+	_fragments_total += 1
+	fragment_spawned.emit()
+	signal_spawned.emit()
 
 ## Crash event API for Phase 7 obstacle code and tests.
 func apply_crash() -> void:
@@ -221,3 +241,17 @@ func _die() -> void:
 	died.emit()
 	if debug_print:
 		print("SIGNAL died")
+
+# ---------------------------------------------------------------------------
+# Fragment tracking getters
+# ---------------------------------------------------------------------------
+
+func get_collected_count() -> int:
+	return _fragments_collected
+
+func get_total_count() -> int:
+	return _fragments_total
+
+func reset_fragment_counters() -> void:
+	_fragments_collected = 0
+	_fragments_total = 0

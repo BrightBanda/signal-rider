@@ -226,7 +226,7 @@ MOVEMENT REQUIREMENTS
 SOURCE GDD MOVEMENT DETAILS
 
 - Steering: A/D or LT/RT changes one lane.
-- Lane feedback: smooth 0.32s slide, bike yaw/lean, orb swing and whoosh.
+- Lane feedback: smooth 0.18s slide, bike yaw/lean, orb swing and whoosh.
 - There are three lane centres; the bike cannot leave them.
 - Camera: third-person chase camera, slight follow lag, automatic curve
   adjustment and no manual camera control.
@@ -728,8 +728,8 @@ IMPLEMENTATION STATUS (2026-12-13)
 Implemented in src/core/signal_system.gd, src/world/signal_orb_view.gd,
 src/world/signal_fragment.gd and the run-end flow in game_manager.gd.
 The 25% crash damage and 0.5 s stun are fed by the existing obstacle
-collision signal; the +15% near-miss refill API is ready but automatic
-near-miss zones remain Phase 7 work. Five +10% purple pickups are placed
+collision signal; the +15% near-miss refill is now fed by the
+lane-change dodge detector in src/world/near_miss_system.gd. Five +10% purple pickups are placed
 on the test course. Missed notes, early/late hits and unmatched spam
 presses now cost orb signal (-5/-3/-2), so mashing cannot sustain a run.
 The orb view was moved close to the bike after a distraction playtest.
@@ -784,18 +784,38 @@ OBSTACLE PLACEMENT RULES
 - Obstacles must be visible at least 2 seconds before arrival.
 - Keep the obstacle count scoped to the four main types plus wind gusts.
 
+MANUAL TRACK & FUTURE HAZARD DESIGN
+
+- Track layouts will be authored manually later with a track creation
+  system analogous to the chart editor. The current flat hazard course
+  is a temporary gameplay test bed.
+- Gaps / broken trail sections trigger an automatic jump; the player
+  does not press jump for them.
+- Wind zones push the rider toward another lane. Tucking/bracing
+  prevents the push; a missed tuck can force a lane change into danger.
+- Goats move across the track and require timing or a lane change.
+- Keep these hazards authored as track data, not hard-coded into the
+  bike controller.
+
 NEAR-MISS SYSTEM
 
-- Each obstacle has a near-miss zone around its collision box.
-- Passing through the zone without colliding triggers a near-miss.
-- Reward: +15% signal, score multiplier, brief speed boost and
-  visual/audio flare.
+- Primary trigger: the player changes lane just as they were about to
+  hit a hazard in the lane they are leaving.
+- The target lane must be clear at that hazard; switching into another
+  hazard is not a near miss.
+- Use a short speed-scaled window (0.24s, clamped to 1.5-8m at the
+  current speed) so an early dodge is just a normal lane change.
+- The dodge candidate is awarded when the lane tween finishes without a
+  collision. A crash cancels the pending near miss.
+- A second quick lane tap can continue the turn; keep the original
+  candidate if the final target lane is clear.
+- Reward: +15% signal now; score multiplier, brief speed boost and
+  visual/audio flare later.
 - Chain near-misses within 3 seconds for escalating multipliers:
   x2, x3, x4 and so on.
 - The multiplier resets to x1 if no near-miss occurs for 3 seconds.
-- The near-miss zone should remain narrow and deliberate.
-- The GDD identifies 0.3m as the narrow-zone reference, with
-  obstacle-specific windows listed above.
+- A narrow distance-based zone (0.3m reference) can be added later for
+  non-lane hazards, but the lane-change dodge is the current rule.
 
 The key design principle is:
 "Hug danger" — the player should want to pass close to obstacles

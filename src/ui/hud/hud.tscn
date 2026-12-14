@@ -1,0 +1,132 @@
+[gd_scene format=3 uid="uid://hud_scene"]
+
+[ext_resource type="Script" path="res://src/ui/hud/hud.gd" id="1"]
+[ext_resource type="Script" path="res://src/ui/beat_circle.gd" id="2"]
+[ext_resource type="PackedScene" path="res://src/ui/menus/pause_menu.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/ui/menus/game_over.tscn" id="4"]
+[ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="5"]
+
+[node name="HUD" type="CanvasLayer" layer=1]
+script = ExtResource("1")
+theme = ExtResource("5")
+
+[node name="TopLeft" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 20.0
+custom_constants = { "separation": 8 }
+
+[node name="ScoreLabel" type="Label" parent="TopLeft"]
+theme_type_variation = "title"
+theme_override_font_sizes/font_size = 28
+text = "0"
+theme_override_colors/font_color = Color(1.0, 0.9, 0.3, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+
+[node name="ComboContainer" type="HBoxContainer" parent="TopLeft"]
+custom_constants = { "separation": 8 }
+visible = false
+
+[node name="ComboLabel" type="Label" parent="TopLeft/ComboContainer"]
+text = "COMBO"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+
+[node name="ComboValue" type="Label" parent="TopLeft/ComboContainer"]
+text = "0"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1.0, 0.7, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+
+[node name="TopRight" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 2
+offset_right = -20.0
+offset_top = 20.0
+custom_constants = { "separation": 8 }
+
+[node name="SignalMeter" type="VBoxContainer" parent="TopRight"]
+custom_constants = { "separation": 4 }
+
+[node name="SignalLabel" type="Label" parent="TopRight/SignalMeter"]
+text = "SIGNAL"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+horizontal_alignment = 2
+
+[node name="SignalBarContainer" type="HBoxContainer" parent="TopRight/SignalMeter"]
+custom_constants = { "separation": 4 }
+
+[node name="SignalBarBG" type="PanelContainer" parent="TopRight/SignalMeter/SignalBarContainer"]
+custom_minimum_size = Vector2(180, 16)
+
+[node name="SignalBar" type="ProgressBar" parent="TopRight/SignalMeter/SignalBarContainer/SignalBarBG"]
+layout_mode = 3
+anchors_preset = 15
+min_value = 0.0
+max_value = 1.0
+value = 0.0
+
+[node name="SignalText" type="Label" parent="TopRight/SignalMeter/SignalBarContainer"]
+text = "0 / 0"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+custom_minimum_size = Vector2(60, 16)
+horizontal_alignment = 2
+
+[node name="SpeedContainer" type="HBoxContainer" parent="TopRight"]
+custom_constants = { "separation": 8 }
+
+[node name="SpeedLabel" type="Label" parent="TopRight/SpeedContainer"]
+text = "SPEED"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+
+[node name="SpeedValue" type="Label" parent="TopRight/SpeedContainer"]
+text = "0 km/h"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.3, 1.0, 0.5, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+
+[node name="BottomCenter" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_bottom = 1.0
+offset_bottom = -20.0
+custom_constants = { "separation": 8 }
+
+[node name="BeatCircle" type="Control" parent="BottomCenter"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2")
+conductor_path = NodePath("../../../MusicConductor")
+judge_path = NodePath("../../../RhythmJudge")
+target_y_ratio = 0.58
+
+[node name="CenterMessage" type="Label" parent="."]
+layout_mode = 3
+anchors_preset = 15
+visible = false
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="PauseMenu" type="Node" parent="."]
+[node name="GameOverMenu" type="Node" parent="."]

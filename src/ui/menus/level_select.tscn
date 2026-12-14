@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://level_select_scene"]
+
+[ext_resource type="Script" path="res://src/ui/menus/level_select.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
+
+[node name="LevelSelect" type="Window" layout_mode=3 anchors_preset=15]
+script = ExtResource("1")
+theme = ExtResource("2")
+title = "Select Chart"
+size = Vector2(700, 550)
+popup_centered = false
+modal = true
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+custom_constants = { "separation": 12 }
+
+[node name="Header" type="HBoxContainer" parent="VBoxContainer"]
+custom_constants = { "separation": 8 }
+
+[node name="Title" type="Label" parent="VBoxContainer/Header"]
+theme_type_variation = "title"
+theme_override_font_sizes/font_size = 24
+text = "SELECT CHART"
+size_flags_horizontal = 3
+
+[node name="BtnBack" type="Button" parent="VBoxContainer/Header"]
+theme_type_variation = "primary"
+text = "Back"
+custom_minimum_size = Vector2(80, 36)
+
+[node name="ChartList" type="ItemList" parent="VBoxContainer"]
+custom_minimum_size = Vector2(0, 380)
+v_size_flags = 3
+
+[node name="ChartInfo" type="VBoxContainer" parent="VBoxContainer"]
+custom_constants = { "separation": 4 }
+custom_minimum_size = Vector2(0, 80)
+
+[node name="InfoSong" type="Label" parent="VBoxContainer/ChartInfo"]
+text = "Select a chart to see details"
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+
+[node name="InfoDetails" type="Label" parent="VBoxContainer/ChartInfo"]
+text = ""
+theme_override_colors/font_color = Color(0.5, 0.55, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="BtnPlaySelected" type="Button" parent="VBoxContainer"]
+theme_type_variation = "primary"
+text = "Play Selected"
+custom_minimum_size = Vector2(0, 44)
+disabled = true

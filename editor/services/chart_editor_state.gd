@@ -1,4 +1,4 @@
-extends RefCounted
+extends Node
 class_name ChartEditorState
 
 # ---------------------------------------------------------------------------
@@ -115,7 +115,7 @@ func zoom_viewport(zoom_factor: float, center_beat: float = -1.0) -> void:
 		center_beat = viewport_start_beat + viewport_beats_visible * 0.5
 	
 	var new_visible = viewport_beats_visible * zoom_factor
-	new_visible = clamp(new_visible, 0.5, 1024.0)  # Min 0.5 beats, max 1024 beats
+	new_visible = clamp(new_visible, 0.5, 1024.0)
 	
 	var ratio = (center_beat - viewport_start_beat) / viewport_beats_visible
 	var new_start = center_beat - new_visible * ratio
@@ -200,7 +200,7 @@ func undo() -> bool:
 		return false
 	
 	var command = _undo_stack.pop_back()
-	if command.has("undo") and command["undo"].get_type() == Variant.TYPE_CALLABLE:
+	if command.has("undo") and command["undo"] is Callable:
 		command["undo"].call()
 	
 	_redo_stack.append(command)
@@ -213,7 +213,7 @@ func redo() -> bool:
 		return false
 	
 	var command = _redo_stack.pop_back()
-	if command.has("execute") and command["execute"].get_type() == Variant.TYPE_CALLABLE:
+	if command.has("execute") and command["execute"] is Callable:
 		command["execute"].call()
 	
 	_undo_stack.append(command)
@@ -236,11 +236,12 @@ func _clear_history() -> void:
 
 ## Create a command for adding a note
 func create_add_note_command(note: ChartNote) -> Dictionary:
+	var note_copy = note.duplicate()
 	return {
 		"type": "add_note",
 		"description": "Add %s note at beat %.2f" % [note.note_type, note.beat],
-		"execute": callable(_on_execute_add_note.bind(note.duplicate())),
-		"undo": callable(_on_undo_add_note.bind(note.id)),
+		"execute": _on_execute_add_note.bind(note_copy),
+		"undo": _on_undo_add_note.bind(note.id),
 		"note_id": note.id,
 	}
 
@@ -250,9 +251,10 @@ func create_remove_note_command(note: ChartNote) -> Dictionary:
 	return {
 		"type": "remove_note",
 		"description": "Remove %s note at beat %.2f" % [note.note_type, note.beat],
-		"execute": callable(_on_execute_remove_note.bind(note_copy)),
-		"undo": callable(_on_undo_remove_note.bind(note_copy)),
-		"note_data": note_copy.to_dict(),
+		"execute": _on_execute_remove_note.bind(note_copy),
+		"undo": _on_undo_remove_note.bind(note_copy),
+		"note_data": note_copy,
+		"note_id": note_copy.id,
 	}
 
 ## Create a command for moving a note
@@ -260,8 +262,8 @@ func create_move_note_command(note: ChartNote, old_beat: float, new_beat: float)
 	return {
 		"type": "move_note",
 		"description": "Move %s note from beat %.2f to %.2f" % [note.note_type, old_beat, new_beat],
-		"execute": callable(_on_execute_move_note.bind(note.id, new_beat)),
-		"undo": callable(_on_undo_move_note.bind(note.id, old_beat)),
+		"execute": _on_execute_move_note.bind(note.id, new_beat),
+		"undo": _on_undo_move_note.bind(note.id, old_beat),
 		"note_id": note.id,
 		"old_beat": old_beat,
 		"new_beat": new_beat,
@@ -272,8 +274,8 @@ func create_change_note_command(note: ChartNote, old_data: Dictionary, new_data:
 	return {
 		"type": "change_note",
 		"description": "Change %s note at beat %.2f" % [note.note_type, note.beat],
-		"execute": callable(_on_execute_change_note.bind(note.id, new_data)),
-		"undo": callable(_on_undo_change_note.bind(note.id, old_data)),
+		"execute": _on_execute_change_note.bind(note.id, new_data),
+		"undo": _on_undo_change_note.bind(note.id, old_data),
 		"note_id": note.id,
 		"old_data": old_data,
 		"new_data": new_data,

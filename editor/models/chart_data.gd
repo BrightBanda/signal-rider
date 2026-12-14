@@ -24,13 +24,13 @@ class_name ChartData
 @export var bpm: float = 120.0
 
 ## Time signature [numerator, denominator]
-@export var time_signature: Array[int] = [4, 4]
+@export var time_signature: Array = [4, 4]
 
 ## Audio offset in seconds (compensates for lead-in silence)
 @export var offset_sec: float = 0.0
 
 ## All notes in the chart, sorted by beat position
-@export var notes: Array[ChartNote] = []
+var notes: Array[ChartNote] = []
 
 ## Chart author/editor metadata
 @export var author: String = ""
@@ -84,7 +84,7 @@ func find_notes_at_beat(p_beat: float, p_tolerance: float = 0.05) -> Array[Chart
 
 ## Sort notes by beat position (and type for consistent ordering)
 func sort_notes() -> void:
-	notes.sort_custom(self, "_compare_notes")
+	notes.sort_custom(Callable(self, "_compare_notes"))
 
 func _compare_notes(a: ChartNote, b: ChartNote) -> int:
 	if a.beat < b.beat:
@@ -158,7 +158,7 @@ static func from_dict(d: Dictionary) -> ChartData:
 	chart.created_timestamp = d.get("created_timestamp", 0)
 	chart.modified_timestamp = d.get("modified_timestamp", 0)
 	
-	chart.notes = []
+	chart.notes.clear()
 	for note_data in d.get("notes", []):
 		var note = ChartNote.from_dict(note_data)
 		chart.notes.append(note)
@@ -200,6 +200,6 @@ func update_song_length_beats() -> void:
 		song_length_beats = song_length_sec * bpm / 60.0
 
 ## Duplicate the chart (deep copy)
-func duplicate() -> ChartData:
+func duplicate_chart() -> ChartData:
 	var chart = ChartData.from_dict(to_dict())
 	return chart

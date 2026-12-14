@@ -2,8 +2,10 @@ class_name Bike
 extends CharacterBody3D
 
 ## Fired when the bike hits a wall/obstacle. Phase 6 consumes this for signal
-## damage, stun and drain grace; Phase 7 will add the near-miss counterpart.
+## damage, stun and drain grace; Phase 7's NearMissSystem uses it to cancel a
+## pending lane-change near miss.
 signal crashed(collider: Node)
+signal lane_shift_started(from_lane: int, to_lane: int)
 
 # ---------------------------------------------------------------------------
 # Signal Rider — Bicycle Controller (Phases 1–5)
@@ -51,7 +53,7 @@ signal crashed(collider: Node)
 
 ## Seconds for the bike to slide from one lane centre to the next. The body
 ## stays pointed down the track; the model yaws and leans during the change.
-@export_range(0.05, 1.0, 0.01) var lane_switch_time: float = 0.32
+@export_range(0.05, 1.0, 0.01) var lane_switch_time: float = 0.18
 
 ## Peak visual yaw (degrees) of the bike model during a lane change.
 @export_range(0.0, 40.0, 1.0) var lane_turn_angle: float = 13.0
@@ -115,6 +117,7 @@ var _lane_transitioning: bool = false
 var _pedal_bob: float = 0.0    # current visual bob offset (units)
 var _stun_remaining: float = 0.0
 var _crash_cooldown: float = 0.0
+var _distance_traveled: float = 0.0
 
 func _ready() -> void:
 	# Ensure the required input actions exist with keyboard and controller
@@ -245,30 +248,34 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 
 ## A/D (or LT/RT) is a lane-change command, not a continuous steering axis.
-## Input is edge-triggered so holding a direction does not skip lanes.
+## Input is edge-triggered so holding a direction does not skip lanes, but a
+## new press may immediately retarget an in-progress lane change.
 func _update_lane_input() -> void:
-	if _stun_remaining > 0.0 or _lane_transitioning:
+	if _stun_remaining > 0.0:
 		return
 	if Input.is_action_just_pressed("steer_left"):
 		request_lane_shift(-1)
 	elif Input.is_action_just_pressed("steer_right"):
 		request_lane_shift(1)
 
-## Requests a one-lane move. Returns false when the bike is already turning,
-## stunned, or at the edge of the track.
+## Requests a one-lane move. A request made during a move retargets from the
+## bike's current x so quick double-taps stay responsive instead of waiting.
+## Returns false when stunned or at the edge of the track.
 func request_lane_shift(direction: int) -> bool:
-	if direction == 0 or _stun_remaining > 0.0 or _lane_transitioning:
+	if direction == 0 or _stun_remaining > 0.0:
 		return false
 	var step := 1 if direction > 0 else -1
 	var next_lane := current_lane + step
 	if next_lane < 0 or next_lane >= lane_count:
 		return false
 
+	var from_lane := current_lane
 	current_lane = next_lane
 	_lane_from_x = global_position.x
 	_lane_target_x = get_lane_center_x(current_lane)
 	_lane_elapsed = 0.0
 	_lane_transitioning = true
+	lane_shift_started.emit(from_lane, current_lane)
 	return true
 
 ## Places the bike directly in a lane. Used by tests and track resets; normal
@@ -402,6 +409,10 @@ func _apply_movement(delta: float) -> void:
 	velocity = -global_transform.basis.z * speed
 	velocity.y = prev_y
 
+	# Track distance traveled (in meters/units)
+	if speed > 0.0:
+		_distance_traveled += speed * delta
+
 # ---------------------------------------------------------------------------
 # Public API (for Phase 2 pedalling and Phase 5 rhythm systems)
 # ---------------------------------------------------------------------------
@@ -409,6 +420,10 @@ func _apply_movement(delta: float) -> void:
 ## Returns the current forward speed.
 func get_speed() -> float:
 	return speed
+
+## Returns the total distance traveled in meters.
+func get_distance() -> float:
+	return _distance_traveled
 
 ## Sets the current forward speed (clamped to limits).
 ## Used by pedalling and rhythm reward systems.

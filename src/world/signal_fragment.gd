@@ -25,6 +25,10 @@ func _ready() -> void:
 	signal_system = _find_signal_system()
 	_build_visuals()
 	body_entered.connect(_on_body_entered)
+	
+	# Register this fragment with the SignalSystem for tracking
+	if signal_system != null and signal_system.has_method("register_fragment_spawned"):
+		signal_system.register_fragment_spawned()
 
 func _process(delta: float) -> void:
 	_time += delta

@@ -1,0 +1,130 @@
+[gd_scene format=3 uid="uid://settings_menu_scene"]
+
+[ext_resource type="Script" path="res://src/ui/menus/settings_menu.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
+
+[node name="SettingsMenu" type="Window" layout_mode=3 anchors_preset=15]
+script = ExtResource("1")
+theme = ExtResource("2")
+title = "Settings"
+size = Vector2(550, 600)
+popup_centered = false
+modal = true
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+custom_constants = { "separation": 12 }
+
+[node name="Header" type="HBoxContainer" parent="VBoxContainer"]
+custom_constants = { "separation": 8 }
+
+[node name="Title" type="Label" parent="VBoxContainer/Header"]
+theme_type_variation = "title"
+theme_override_font_sizes/font_size = 24
+text = "SETTINGS"
+size_flags_horizontal = 3
+
+[node name="BtnClose" type="Button" parent="VBoxContainer/Header"]
+theme_type_variation = "primary"
+text = "Close"
+custom_minimum_size = Vector2(80, 36)
+
+[node name="Tabs" type="TabContainer" parent="VBoxContainer"]
+v_size_flags = 3
+
+[node name="AudioTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+title = "Audio"
+custom_constants = { "separation": 12 }
+
+[node name="AudioMasterLabel" type="Label" parent="VBoxContainer/Tabs/AudioTab"]
+text = "Master Volume"
+theme_override_font_sizes/font_size = 14
+
+[node name="AudioMasterSlider" type="HSlider" parent="VBoxContainer/Tabs/AudioTab"]
+custom_minimum_size = Vector2(0, 32)
+
+[node name="AudioMusicLabel" type="Label" parent="VBoxContainer/Tabs/AudioTab"]
+text = "Music Volume"
+theme_override_font_sizes/font_size = 14
+
+[node name="AudioMusicSlider" type="HSlider" parent="VBoxContainer/Tabs/AudioTab"]
+custom_minimum_size = Vector2(0, 32)
+
+[node name="AudioSFXLabel" type="Label" parent="VBoxContainer/Tabs/AudioTab"]
+text = "SFX Volume"
+theme_override_font_sizes/font_size = 14
+
+[node name="AudioSFXSlider" type="HSlider" parent="VBoxContainer/Tabs/AudioTab"]
+custom_minimum_size = Vector2(0, 32)
+
+[node name="VideoTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+title = "Video"
+custom_constants = { "separation": 12 }
+
+[node name="VideoVSync" type="CheckBox" parent="VBoxContainer/Tabs/VideoTab"]
+text = "VSync"
+button_pressed = true
+
+[node name="VideoFullscreen" type="CheckBox" parent="VBoxContainer/Tabs/VideoTab"]
+text = "Fullscreen"
+button_pressed = true
+
+[node name="VideoResolutionLabel" type="Label" parent="VBoxContainer/Tabs/VideoTab"]
+text = "Resolution"
+theme_override_font_sizes/font_size = 14
+
+[node name="VideoResolution" type="OptionButton" parent="VBoxContainer/Tabs/VideoTab"]
+custom_minimum_size = Vector2(200, 36)
+
+[node name="GameplayTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+title = "Gameplay"
+custom_constants = { "separation": 12 }
+
+[node name="GameplayCalibrationLabel" type="Label" parent="VBoxContainer/Tabs/GameplayTab"]
+text = "Calibration Offset (ms)"
+theme_override_font_sizes/font_size = 14
+
+[node name="GameplayCalibration" type="SpinBox" parent="VBoxContainer/Tabs/GameplayTab"]
+custom_minimum_size = Vector2(120, 36)
+step = 1.0
+min_value = -200.0
+max_value = 200.0
+suffix = " ms"
+
+[node name="GameplayTimingWindowLabel" type="Label" parent="VBoxContainer/Tabs/GameplayTab"]
+text = "Timing Window (ms)"
+theme_override_font_sizes/font_size = 14
+
+[node name="GameplayTimingWindow" type="SpinBox" parent="VBoxContainer/Tabs/GameplayTab"]
+custom_minimum_size = Vector2(120, 36)
+step = 5.0
+min_value = 50.0
+max_value = 300.0
+suffix = " ms"
+
+[node name="GameplayApproachLabel" type="Label" parent="VBoxContainer/Tabs/GameplayTab"]
+text = "Note Approach Time (sec)"
+theme_override_font_sizes/font_size = 14
+
+[node name="GameplayApproach" type="SpinBox" parent="VBoxContainer/Tabs/GameplayTab"]
+custom_minimum_size = Vector2(120, 36)
+step = 0.1
+min_value = 1.0
+max_value = 4.0
+suffix = " s"
+
+[node name="ControlsTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+title = "Controls"
+custom_constants = { "separation": 12 }
+
+[node name="ControlsInfo" type="Label" parent="VBoxContainer/Tabs/ControlsTab"]
+text = "Key bindings are configured in Project Settings → Input Map"
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+autowrap_mode = 2
+
+[node name="VersionInfo" type="Label" parent="VBoxContainer"]
+text = "Signal Rider v0.1.0 — Phase 6"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.4, 0.45, 0.55, 1)
+theme_override_font_sizes/font_size = 12

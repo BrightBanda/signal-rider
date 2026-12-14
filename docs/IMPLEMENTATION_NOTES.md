@@ -82,13 +82,12 @@ Main (Node3D)
 ├── RhythmRewards (Node)                # judge results -> accuracy stroke bonus/orb deltas
 ├── SignalSystem (Node)                 # Signal Orb health/drain/refills/death
 ├── SignalOrbView (Node3D)              # orb, tether, trail, shatter visuals
-├── TrackTest (Node)                    # 1/2/3 selector; readout hidden during play
+├── TrackTest (Node)                    # 1/2/3 selector; state used by tests
 ├── Obstacles (Node3D)                  # user-authored collidable CSG hazard boxes
 ├── Pickups (Node3D)                    # five purple SignalFragment areas
-└── HUD (CanvasLayer)
-    ├── BeatCircle (Control)            # compact near-centre rhythm guide
-    ├── TrackTestLabel (Label)          # hidden debug track/grade/speed readout
-    └── GameOverLabel (Label)           # hidden until signal reaches 0%
+└── HUD (CanvasLayer, hud.tscn instance)
+    └── BottomCenter/BeatCircle (Control)  # compact near-centre rhythm guide
+    # The game-over window is instantiated by hud.gd at run end.
 ```
 
 ### Bike scene tree (`src/player/bike.tscn`)
@@ -97,6 +96,7 @@ Main (Node3D)
 Bike (CharacterBody3D, group "bike")
 ├── CollisionShape3D        # BoxShape3D (0.5, 1.05, 1.8) at y = 0.53
 ├── PedalInput (Node)       # press/release tracking for strokes + long notes
+├── NearMissSystem (Node)   # lane-dodge near-miss detector (Phase 7)
 ├── BikeModel (Node3D)      # visual model; yawed (Y) and rolled (Z) in lane changes
 │   ├── FrontWheel / RearWheel
 │   ├── Frame / SeatTube / Seat / Stem / Handlebars
@@ -117,7 +117,7 @@ Bike (CharacterBody3D, group "bike")
 | Controller mappings without changing logic | ✅ | Controller events bound in Input Map + runtime fallback |
 | Bicycle moves forward | ✅ | Automatic, driven by `speed` |
 | Shifts between three lanes | ✅ | A/D requests one lane per press; no continuous manual steering |
-| Lane change is animated | ✅ | 0.32 s smoothstep slide, ±13° model yaw and lean |
+| Lane change is animated | ✅ | 0.18 s smoothstep slide, ±13° model yaw and lean |
 | Leans during a lane change | ✅ | Sideways roll into the turn |
 | Camera follows from behind | ✅ | Centered on X, raised, tilted down |
 | Camera needs no manual control | ✅ | Fully automatic |
@@ -233,7 +233,7 @@ rewards, but changes the movement model and the Beat Circle presentation. Phase
 | Coast floor | 6 | **8** | Keeps the fast pace from collapsing completely |
 | Coast-down | 1.5 s (hold model) | **4.0 s** (`spin_down_time`) | Releasing should lose momentum gradually |
 | Uphill drain | 12 u/s² with a 14 u/s pedal target | **4 u/s² extra coast drain** | A perfect stroke just about holds speed on a climb; early strokes lose ground |
-| Steering model | Continuous yaw at 1.6 rad/s | **Three-lane, 0.32 s animated slide** | Subway-surfers-style dodging; no manual steering |
+| Steering model | Continuous yaw at 1.6 rad/s | **Three-lane, 0.18 s animated slide** | Subway-surfers-style dodging; no manual steering |
 | Lane layout | n/a | **3.4-unit lane spacing, ±3.4 centres** | Keeps dodges readable and obstacles lane-sized |
 | Flat course | 8.8 × 343 visual; 258 collision | **12 × 680 visual; 14 × 680 collision** | Longer run and fairer dodge windows |
 | Grade lanes | 150 units | **300 units** | Longer uphill/downhill comparison runs |
@@ -270,13 +270,13 @@ The Signal Orb is now the only health bar. `SignalSystem` owns the value and
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Orb is the only health bar | ✅ | No traditional HP bar; `HUD/GameOverLabel` appears only at 0% |
+| Orb is the only health bar | ✅ | No traditional HP bar; the HUD game-over window appears only at 0% |
 | Orb floats behind rider, tethered | ✅ | `SignalOrbView`, thin emissive beam |
 | Constant drain | ✅ | `base_drain_per_second = 1.5` at cruise |
 | Slow/stopped movement drains faster | ✅ | Speed multiplier `2.5×` at the coast floor; `5×` stopped |
 | Fast movement slows drain | ✅ | `0.55×` at `max_speed` |
 | Rhythm results feed the orb | ✅ | Perfect +2%, completed long +8%, broken −3%, early/late −3%, miss −5%, spam −2% via `orb_reward_requested` |
-| Near-miss refill +15% | ✅ API | `register_near_miss()`; automatic near-miss detection is Phase 7 |
+| Near-miss refill +15% | ✅ | `NearMissSystem` detects a just-in-time lane dodge, then calls `register_near_miss()` |
 | Signal fragment pickup +10% | ✅ | Five purple `SignalFragment` areas on the course |
 | Crash damage −25% | ✅ | Existing obstacle collisions emit `Bike.crashed` and damage the orb |
 | Crash stun 0.5 s | ✅ | `Bike.stun()` locks lane/pedal input; movement/collision continue |
@@ -325,7 +325,7 @@ keeps the orb visually attached to the bike (short tether, roughly 35 px core at
 | `min_speed` | `1.0` | Lower clamp / coast floor |
 | `lane_count` | `3` | Number of lane centres |
 | `lane_width` | `3.4` | Horizontal spacing between lane centres |
-| `lane_switch_time` | `0.32` | Seconds for the smoothstep slide to the next lane |
+| `lane_switch_time` | `0.18` | Seconds for the smoothstep slide to the next lane |
 | `lane_turn_angle` | `13.0` | Peak visual model yaw during a lane change (degrees) |
 | `lane_origin_x` | `0.0` | Middle-lane world X; the debug grade lanes shift this |
 | `max_lean` | `18.0` | Max roll angle (degrees) |
@@ -342,13 +342,13 @@ keeps the orb visually attached to the bike (short tether, roughly 35 px core at
 The table lists **script defaults**. The current `main.tscn` tunes
 `speed = 20.0`, `max_speed = 32.0`, `min_speed = 8.0`, `cruise_speed = 20.0`,
 `stroke_impulse = 4.0`, `spin_down_time = 4.0`, `uphill_drain = 4.0`,
-`lane_count = 3`, `lane_width = 3.4`, `lane_switch_time = 0.32`,
+`lane_count = 3`, `lane_width = 3.4`, `lane_switch_time = 0.18`,
 `lane_turn_angle = 13.0`, and `max_lean = 14.0`; the tests read these
 configured values, so scene tuning does not create false failures.
 
 **Per-frame pipeline** (`_physics_process` → `move_and_slide()`):
 
-1. `_update_lane_input()` — edge-triggered `steer_left`/`steer_right`; one press requests one lane. Input is ignored while a lane change is already running or the bike is stunned.
+1. `_update_lane_input()` — edge-triggered `steer_left`/`steer_right`; one press requests one lane. A second press during the 0.18 s tween retargets immediately from the bike's current X; only stun blocks input.
 2. `_update_lane_motion(delta)` — smoothstep travel from the old lane X to the new lane X over `lane_switch_time`; the body stays track-aligned.
 3. `_apply_lean(delta)` — rolls the *visual* model: `bike_model.rotation.z`; `steer_input` acts as the during-turn animation signal and the model also yaws by up to `lane_turn_angle`.
 4. `_update_speed(delta)` — coasts, applies uphill/downhill grade effects, clamps limits. Press impulses arrive separately through the `pedal_pressed` signal.
@@ -376,6 +376,7 @@ configured values, so scene tuning does not create false failures.
 | `is_stunned() -> bool` | True while the control lock is active |
 | `get_stun_remaining() -> float` | Remaining stun seconds |
 | `crashed(collider)` | Signal emitted after a wall/obstacle collision |
+| `lane_shift_started(from, to)` | Signal emitted when a lane change begins or retargets; consumed by `NearMissSystem` |
 
 **Architecture rule honoured:** speed/movement is owned here. Pedal *input* is
 read from the separate `PedalInput` node, and the controller never evaluates
@@ -478,10 +479,10 @@ there is no hold-to-cruise state any more.
 ### 3.5 Game manager — `src/core/game_manager.gd`
 
 Phase 6 run-state owner. Finds the bike via `../Bike` (fallback group
-`"bike"`), connects `SignalSystem.died` to `_on_signal_died()`, and keeps the
-`GameOverLabel` hidden until signal reaches zero. On death it stops the bike's
-physics, stops the conductor, shows **SIGNAL LOST / Press R to restart**, and
-exposes `is_game_over()`. `R` still reloads the scene through `Bike._input()`.
+`"bike"`), connects `SignalSystem.died` to `_on_signal_died()`, and emits
+`game_over` when signal reaches zero. On death it stops the bike's physics and
+the conductor; the HUD then opens its game-over window. `is_game_over()`
+reports the state. `R` still reloads the scene through `Bike._input()`.
 Run structure, segments and scoring remain future work (Phases 7–9).
 
 ### 3.6 Scene / lighting — `src/main.tscn`
@@ -807,7 +808,7 @@ group `"signal_system"`. It owns the only health value in the game.
 | `get_grace_remaining()` | Remaining crash protection |
 | `add_signal(percent, source)` | Generic delta, clamped and death-checked |
 | `apply_crash()` | −25%, stun, 1.5 s grace |
-| `register_near_miss()` | +15%; Phase 7 will call this from obstacle proximity |
+| `register_near_miss()` | +15%; called by `NearMissSystem` after a lane-change dodge |
 | `collect_fragment()` | +10%; called by purple pickups |
 | `reset_signal(value)` | Test/restart helper |
 | `set_drain_enabled(bool)` | Tuning/debug pause without killing the orb |
@@ -841,7 +842,7 @@ The orb material, light and four trail puffs are driven by `SignalSystem` state:
 
 On `died`, the orb, tether, trail and light hide and eight small shards spawn
 with outward velocities/gravity, fading over **0.85 s**. The game-over overlay
-is a separate `HUD` label; there is no HP bar.
+is the HUD's run-end window; there is no HP bar.
 
 `SignalFragment` (`Area3D`, group `"signal_fragment"`) builds a purple core,
 translucent halo, glow and 0.65-radius pickup shape. On `body_entered` by the
@@ -868,9 +869,10 @@ finds the bike through the `"bike"` group, and while active:
 
 `src/tracks/track_test.gd` is the selector: **1 = flat, 2 = downhill,
 3 = uphill**. It teleports the bike to the lane start, resets speed to
-`cruise_speed`, aligns the lane origin/centre, clears lean, and updates `HUD/TrackTestLabel` with the
+`cruise_speed`, aligns the lane origin/centre, clears lean, and tracks the
 active track, grade and current speed. The keys are handled as raw debug input,
-not as canonical gameplay actions. Inactive lanes are hidden
+not as canonical gameplay actions. The old debug label was removed with the
+HUD scene migration; tests read the selector state instead. Inactive lanes are hidden
 (`Visual.visible = false`) so the flat gameplay view stays clean; only the
 selected lane is shown.
 
@@ -903,7 +905,7 @@ Defined in `project.godot` → `[input]` (the correct Godot 4 section name).
 >
 > Steering is now **edge-triggered lane switching**, not a held axis: one tap
 > moves one lane, holding does not keep sliding, and a second request during
-> the 0.32 s turn is ignored. The track has three lane centres at **−3.4 / 0 /
+> a new press can retarget the turn immediately. The track has three lane centres at **−3.4 / 0 /
 > +3.4** with thin guide lines at ±1.7.
 
 **Runtime fallback (`bike.gd _ready`):** every action is ensured to exist and is
@@ -1219,12 +1221,13 @@ PASS: Bike.is_moving() returns true
 PASS: Bike.add_speed(5.0) increased speed: 20.000000 -> 25.000000
 PASS: add_speed respects max_speed: 32.000000 (max=32.0)
 PASS: Three lanes centred at -3.4 / 0.0 / 3.4 (width 3.4)
-PASS: Lane change starts a smooth move (x=0.31 of 3.40)
+PASS: Lane change starts a smooth move (x=0.88 of 3.40)
 PASS: Lane change completes in the right lane (x=3.40)
-PASS: A second lane request during the turn is ignored
+PASS: Two quick lane taps retarget immediately (lane=2)
+PASS: Chained lane tap crosses to the right lane (x=3.40)
 PASS: Lane change completes in the left lane (x=-3.40)
 PASS: Left boundary prevents leaving the three-lane track
-PASS: Lane change animates a turn and lean (yaw=-9.2 roll=-9.8 pitch=0.0)
+PASS: Lane change animates a turn and lean (yaw=-12.8 roll=-13.6 pitch=0.0)
 PASS: Movement remains forward during lane steering (velocity=(0.0, 0.0, -20.0))
 PASS: All input actions registered
 PASS: Input.parse_input_event registers key press
@@ -1530,24 +1533,26 @@ Interpretation:
 
 ### 6.1l Regression suite after capture-ring/anti-spam, three-lane steering and Phase 6
 
-All prior phases plus the Phase 6 Signal Orb were re-run on the current scene:
+All prior phases plus the Phase 6 Signal Orb and Phase 7 lane-change near miss were re-run on the current scene:
 
 | Test | Result |
 |---|---|
-| Phase 1 — movement/three-lane steering | **19/19 pass** |
+| Phase 1 — movement/three-lane steering | **20/20 pass** |
 | Phase 2 — pedal strokes/momentum | **17/17 pass** |
 | Phase 3 — music timing/buffer/calibration | **21/21 pass** |
 | Phase 4 — Beat Circle/notes | **44/44 pass** |
 | Phase 5 — rhythm rewards | **27/27 pass** |
 | Phase 6 — Signal Orb health/refills/death | **38/38 pass** |
+| Phase 7 — lane-change near miss | **8/8 pass** |
 | Grade test track + obstacle course | **37/37 pass** |
 
-**Total: 203/203 pass.** The Phase 3/4 counts include the playtest-tuned windows
+**Total: 212/212 pass.** The Phase 3/4 counts include the playtest-tuned windows
 (150 ms outer, 80 ms perfect, **140 ms miss grace**, 150 ms long-release
 grace) and the capture/miss-ring tests. The grade-track test
-is separate from the Phase 1–6 suite and runs on the same scene; it now checks
+is separate from the Phase 1–7 suite and runs on the same scene; it now checks
 the 680-unit flat course length, 300-unit grade lanes, all 23 collidable hazards,
-hidden debug HUD, and single/repeated-stroke uphill/downhill behaviour. The
+HUD presence and track-selector state, and single/repeated-stroke
+uphill/downhill behaviour. The
 Phase 6 test also confirms that an existing obstacle collision sends −25% to the
 orb through `Bike.crashed`.
 
@@ -1772,6 +1777,30 @@ lane lines; the settled frame shows it centred in the right lane. The two thin
 guide lines at x = ±1.7 divide the 12-unit track into the three 3.4-unit lanes.
 The body never yaws away from the track, so forward travel stays straight.
 
+### 6.1t Phase 7 near-miss test — `tools/phase7_test.gd`
+
+The lane-change near miss is event-driven: `Bike.lane_shift_started` arms a
+candidate when a collidable hazard is close in the lane being left and the
+target lane is clear at that hazard. The candidate is awarded when the lane
+tween settles without a crash; a second quick tap keeps the original candidate
+if the new target is still clear.
+
+```
+PASS: NearMissSystem is attached to the bike
+PASS: A lane change just before a hazard arms a near miss (gap=3.0 candidate=true)
+PASS: The completed dodge refills the orb by +15% (signal=65.00)
+PASS: The near miss emits exactly once (count=1)
+PASS: A chained double-tap keeps the near miss (signal=65.00)
+PASS: An early lane change is not a near miss (signal=50.00)
+PASS: Switching into another hazard is not a near miss (signal=50.00)
+PASS: A crash cancels the pending near-miss reward (signal=50.00)
+```
+
+The detector uses a **0.24 s speed-scaled window** (clamped to 1.5–8.0 units),
+a 0.25 horizontal edge margin, and only collidable boxes. The existing red CSG
+hazards are the test input; a future manual track builder can point the
+`NearMissSystem.obstacles_root_path` at its own obstacle root.
+
 ### 6.2 Input Map dump (headless)
 
 Temporary autoload that prints each action's events produced:
@@ -1804,7 +1833,7 @@ DISPLAY=:0 /usr/bin/godot --path . --resolution 960x540
 Confirmed:
 - bike visible and recognisable (wheels / red frame / seat / handlebars),
 - lighting correct (sky, ambient, downward sun),
-- pressing **D** starts a smooth move to the right lane (x = 0 → +3.40 over 0.32 s),
+- pressing **D** starts a smooth move to the right lane (x = 0 → +3.40 over 0.18 s),
 - the model **yaws and rolls** into the lane change, then settles upright,
 - the root body stays track-aligned, so forward motion remains straight,
 - camera **centred on X**, raised, pitched **down ~12°**, with trail visible ahead,
@@ -1844,7 +1873,7 @@ check is §6.1k. Phase 6's deterministic test is §6.1q and its rendered check i
 
 ---
 
-## 8. Known Limitations & Phase 7 Hooks
+## 8. Known Limitations & Remaining Phase 7 Hooks
 
 - **Pedalling, music timing, the Beat Circle and rhythm rewards are implemented
   (Phases 2–5)** but feel is still being tuned; movement, timing, reward and
@@ -1858,9 +1887,10 @@ check is §6.1k. Phase 6's deterministic test is §6.1q and its rendered check i
   `orb_reward_requested` (+2%/+8%/−3% plus early/late −3%, miss −5% and spam −2%), drains by speed, handles crash/refills
   and death, and `SignalOrbView` renders the states. No traditional HP bar
   exists.
-- **Automatic near-miss detection is still Phase 7.** `register_near_miss()`
-  applies the +15% refill and is tested, but the 0.3–0.4 m obstacle proximity
-  zones and chain multipliers are not implemented yet.
+- **Near-miss detection is lane-change based.** `NearMissSystem` arms when the
+  player leaves a lane just before a hazard and the target lane is clear, then
+  calls `register_near_miss()` for +15%. Distance-based 0.3–0.4 m proximity
+  zones, chain multipliers and dodge scoring are not implemented yet.
 - **Crash audio/heartbeat is not implemented.** Critical is currently a visual
   warning (red flicker, short trail, fast pulse); heartbeat, sputter and
   distortion audio belong to the feedback/audio phase.
@@ -1889,7 +1919,8 @@ check is §6.1k. Phase 6's deterministic test is §6.1q and its rendered check i
   dodging can be tested. Wall collisions now damage the orb (−25%), stun for
   0.5 s and start 1.5 s grace; signal reaching 0 ends the run. `jump` and
   `brake` are bound but intentionally deferred. There are no moving goats,
-  near-miss zones, lane-specific crash variants or dodge scoring yet (Phase 7).
+  automatic gap jumps, wind/tuck pushes, manual track authoring, lane-specific
+  crash variants or dodge scoring yet. The next phase owns those.
 - **Grade is a debug/test hook.** The flat gameplay track does not yet read
   terrain normals. Two visible test lanes (`DownhillTrack`, `UphillTrack`) call
   `set_grade()` and pin the bike to a sloped surface so speed behaviour can be
@@ -1908,13 +1939,16 @@ check is §6.1k. Phase 6's deterministic test is §6.1q and its rendered check i
   it before saving project settings so the cleaned `[input]` map is kept.
 
 ### Suggested Phase 7 entry points
-- Add per-obstacle near-miss zones (0.3 m pedestrians, 0.4 m carts, 0.2 m
-  airborne goats, 0.3 m walls per the plan) and call
-  `SignalSystem.register_near_miss()` once per cleared obstacle.
+- The lane-change near miss is implemented in `NearMissSystem`; tune
+  `window_seconds`, `edge_margin` and the 0.18 s lane tween together.
 - Add the 3-second near-miss chain multiplier and score feedback; keep the
   signal refill itself in `SignalSystem`.
 - Add dodge feedback and crash variants (goat flees, cart full stop, etc.)
   without moving signal maths into the obstacle scripts.
+- Replace the static CSG test course with the planned manual track builder.
+  Keep the near-miss detector pointed at the builder's authored obstacle root.
+- Add automatic gap jumps, wind pushes that require tuck, and moving goats as
+  authored/moving hazards. The current `jump` and `brake` actions are hooks.
 - Keep `RhythmRewards` as the single rhythm→gameplay adapter; do not move
   scoring or speed maths into `bike.gd`.
 - Add a small debug readout for speed and orb value while tuning, then hide it
@@ -1970,7 +2004,7 @@ check is §6.1k. Phase 6's deterministic test is §6.1q and its rendered check i
 | Signal Orb drains too fast/slow | drain tuning or speed | adjust `base_drain_per_second` and the three speed multipliers; check `bike.get_speed()` |
 | Signal Orb is huge / crosses the track | orb follow lag or offsets | keep forward/height rigid in `SignalOrbView`; inspect `behind_distance`, `side_offset`, `height_offset` |
 | Crash does not damage signal | bike `crashed` signal not connected | check `SignalSystem` found `../Bike`; existing obstacle collision must trigger `Bike._check_crash()` |
-| Signal reaches 0 but scene keeps moving | `GameManager` died connection missing | check `GameManager` found `../SignalSystem`; inspect `GameOverLabel` visibility |
+| Signal reaches 0 but scene keeps moving | `GameManager` died connection missing | check `GameManager` found `../SignalSystem`; inspect the HUD game-over window |
 | `input_buffer_ms` reads 220 again | live editor re-saved the scene | set it to `150.0` in `main.tscn`; also check `perfect_window_ms=80`, `miss_grace_ms=140` and `long_release_tolerance_ms=150`; restart the editor |
 | Notes vanish the instant the hit window closes | miss grace too low | raise `miss_grace_ms` (default 140 ms); the dot should travel through the invisible capture zone first |
 | Early/late hits give positive orb again | stale scene overrides on `RhythmRewards` | reset `perfect_short_orb_pct=2`, `early_late_short_orb_pct=-3`, `long_broken_orb_pct=-3`, or remove the overrides |

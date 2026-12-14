@@ -1,4 +1,4 @@
-extends RefCounted
+extends Node
 class_name WaveformAnalyzer
 
 # ---------------------------------------------------------------------------
@@ -9,62 +9,18 @@ class_name WaveformAnalyzer
 # Run as an EditorScript or import plugin.
 # ---------------------------------------------------------------------------
 
-class_name WaveformData extends Resource
-## Peak amplitudes per time window (normalized 0.0-1.0)
-@export var peaks: PackedFloat32Array
-## Window size in seconds per peak sample
-@export var window_size_sec: float = 0.1
-## Total duration in seconds
-@export var duration_sec: float = 0.0
-## Sample rate of source audio
-@export var sample_rate: int = 44100
-
-func _init() -> void:
-	peaks = PackedFloat32Array()
-
-## Get peak at a specific time (interpolated)
-func get_peak_at_time(time_sec: float) -> float:
-	if peaks.is_empty() or window_size_sec <= 0.0:
-		return 0.0
-	
-	var index = time_sec / window_size_sec
-	var i = int(floor(index))
-	var frac = index - i
-	
-	if i >= peaks.size() - 1:
-		return peaks[peaks.size() - 1]
-	if i < 0:
-		return peaks[0]
-	
-	return lerp(peaks[i], peaks[i + 1], frac)
-
-## Get peaks in a time range (for rendering)
-func get_peaks_in_range(start_sec: float, end_sec: float) -> Array[float]:
-	if peaks.is_empty() or window_size_sec <= 0.0:
-		return []
-	
-	var start_idx = max(0, int(floor(start_sec / window_size_sec)))
-	var end_idx = min(peaks.size() - 1, int(ceil(end_sec / window_size_sec)))
-	
-	var result: Array[float] = []
-	for i in range(start_idx, end_idx + 1):
-		result.append(peaks[i])
-	return result
-
-# ---------------------------------------------------------------------------
-# Analysis Functions
-# ---------------------------------------------------------------------------
+const WaveformDataScript = preload("res://editor/models/waveform_data.gd")
 
 ## Analyze an AudioStreamWAV and generate WaveformData
 static func analyze_wav_stream(stream: AudioStreamWAV, window_size_sec: float = 0.1) -> WaveformData:
 	if stream == null:
 		push_error("Invalid stream")
-		return WaveformData.new()
+		return WaveformDataScript.new()
 	
 	var data = stream.data
 	if data.is_empty():
 		push_error("Stream has no data")
-		return WaveformData.new()
+		return WaveformDataScript.new()
 	
 	var format = stream.format
 	var mix_rate = stream.mix_rate
@@ -73,12 +29,12 @@ static func analyze_wav_stream(stream: AudioStreamWAV, window_size_sec: float = 
 	# Convert to float samples (-1.0 to 1.0)
 	var samples = _decode_wav_data(data, format, stereo)
 	if samples.is_empty():
-		return WaveformData.new()
+		return WaveformDataScript.new()
 	
 	# Calculate peaks
 	var peaks = _calculate_peaks(samples, mix_rate, window_size_sec, stereo)
 	
-	var wfd = WaveformData.new()
+	var wfd = WaveformDataScript.new()
 	wfd.peaks = peaks
 	wfd.window_size_sec = window_size_sec
 	wfd.duration_sec = stream.get_length()
@@ -89,16 +45,12 @@ static func analyze_wav_stream(stream: AudioStreamWAV, window_size_sec: float = 
 ## Decode WAV data to float array (mono, interleaved if stereo)
 static func _decode_wav_data(data: PackedByteArray, format: int, stereo: bool) -> PackedFloat32Array:
 	var samples = PackedFloat32Array()
-	var bytes_per_sample = 2  # Assume 16-bit for now
+	var bytes_per_sample = 2
 	
 	if format == AudioStreamWAV.FORMAT_8_BITS:
 		bytes_per_sample = 1
 	elif format == AudioStreamWAV.FORMAT_16_BITS:
 		bytes_per_sample = 2
-	elif format == AudioStreamWAV.FORMAT_24_BITS:
-		bytes_per_sample = 3
-	elif format == AudioStreamWAV.FORMAT_32_BITS:
-		bytes_per_sample = 4
 	else:
 		push_error("Unsupported WAV format: %d" % format)
 		return samples
@@ -120,21 +72,8 @@ static func _decode_wav_data(data: PackedByteArray, format: int, stereo: bool) -
 			elif format == AudioStreamWAV.FORMAT_16_BITS:
 				sample = data.decode_s16(pos) / 32768.0
 				pos += 2
-			elif format == AudioStreamWAV.FORMAT_24_BITS:
-				# 24-bit is trickier, read 3 bytes
-				var b1 = data[pos]
-				var b2 = data[pos + 1]
-				var b3 = data[pos + 2]
-				var val = (b3 << 16) | (b2 << 8) | b1
-				if val & 0x800000:
-					val |= 0xFF000000
-				sample = val / 8388608.0
-				pos += 3
-			elif format == AudioStreamWAV.FORMAT_32_BITS:
-				sample = data.decode_s32(pos) / 2147483648.0
-				pos += 4
 			sum += sample
-		samples[idx] = sum / channels  # Mono mix
+		samples[idx] = sum / channels
 		idx += 1
 	
 	return samples
@@ -169,10 +108,7 @@ static func save_waveform_data(waveform: WaveformData, file_path: String) -> Err
 		file_path += ".tres"
 	
 	var dir = file_path.get_base_dir()
-	if not DirAccess.dir_exists_absolute(dir):
-		var da = DirAccess.create_for_path(dir)
-		if da:
-			da.make_dir_recursive_absolute(dir)
+	DirAccess.make_dir_recursive_absolute(dir)
 	
 	return ResourceSaver.save(waveform, file_path)
 

@@ -22,7 +22,7 @@ class_name ChartEditor
 
 var _current_chart: ChartData = null
 var _current_audio_path: String = ""
-var _waveform_data: WaveformAnalyzer.WaveformData = null
+var _waveform_data: WaveformData = null
 
 func _ready() -> void:
 	# Connect audio player signals
@@ -53,14 +53,17 @@ func _ready() -> void:
 	timeline.seek_requested.connect(_on_seek_requested)
 	
 	# Connect audio controls
-.audio_controls.play_pause_requested.connect(_on_play_pause)
+	audio_controls.play_pause_requested.connect(_on_play_pause)
 	audio_controls.stop_requested.connect(_on_stop)
 	audio_controls.seek_requested.connect(_on_seek)
 	audio_controls.speed_changed.connect(_on_speed_changed)
+	audio_controls.zoom_in_requested.connect(_on_zoom_in)
+	audio_controls.zoom_out_requested.connect(_on_zoom_out)
 	
 	# Connect BPM controls
 	bpm_controls.bpm_changed.connect(_on_bpm_changed)
 	bpm_controls.tap_tempo.connect(_on_tap_tempo)
+	bpm_controls.tap_reset.connect(_on_tap_reset)
 	bpm_controls.offset_changed.connect(_on_offset_changed)
 	bpm_controls.detect_bpm_requested.connect(_on_detect_bpm)
 	
@@ -246,7 +249,7 @@ func _on_save_chart() -> void:
 	if _current_chart.song_path.is_empty() and not _current_audio_path.is_empty():
 		_current_chart.song_path = _current_audio_path
 	
-	var file_path = _current_chart.song_path.get_basename_dir().path_join(_current_chart.song_path.get_file().get_basename() + ".json")
+	var file_path = _current_chart.song_path.get_base_dir().path_join(_current_chart.song_path.get_file().get_basename() + ".json")
 	if not FileAccess.file_exists(file_path):
 		_on_save_as_chart()
 		return
@@ -294,6 +297,28 @@ func _on_load_audio() -> void:
 	dialog.popup_centered()
 
 func _on_audio_file_selected(file_path: String) -> void:
+	# Copy audio to assets/music/ if not already there
+	var project_music_dir = "res://assets/music/"
+	var audio_file_name = file_path.get_file()
+	
+	if not file_path.begins_with(project_music_dir):
+		var dest_path = project_music_dir.path_join(audio_file_name)
+		if not FileAccess.file_exists(dest_path):
+			var da = DirAccess.open(project_music_dir)
+			if da == null:
+				da = DirAccess.create_for_path(project_music_dir)
+				if da:
+					da.make_dir_recursive_absolute(project_music_dir)
+			if da:
+				var copy_err = da.copy(file_path, dest_path)
+				if copy_err != OK:
+					push_warning("Could not copy audio to assets/music/: %s" % copy_err)
+				else:
+					file_path = dest_path
+					print("Audio copied to: %s" % file_path)
+		else:
+			file_path = dest_path
+	
 	_current_audio_path = file_path
 	audio_player.load_audio_from_path(file_path)
 	_load_waveform_data()
@@ -311,14 +336,38 @@ func _load_waveform_data() -> void:
 	if _current_audio_path.is_empty():
 		return
 	
-	var waveform_path = _current_audio_path.get_basename_dir().path_join(_current_audio_path.get_file().get_basename() + ".waveform.tres")
+	var waveform_path = _current_audio_path.get_base_dir().path_join(_current_audio_path.get_file().get_basename() + ".waveform.tres")
+	
 	if FileAccess.file_exists(waveform_path):
 		_waveform_data = WaveformAnalyzer.load_waveform_data(waveform_path)
 		timeline.set_waveform_data(_waveform_data)
 	else:
-		_waveform_data = null
-		timeline.set_waveform_data(null)
-		print("No waveform data found. Run waveform analyzer to generate.")
+		# Auto-generate waveform from WAV if possible
+		_waveform_data = _generate_waveform_from_audio(_current_audio_path)
+		if _waveform_data:
+			# Save the generated waveform for future use
+			var err = WaveformAnalyzer.save_waveform_data(_waveform_data, waveform_path)
+			if err == OK:
+				print("Waveform generated and saved: %s" % waveform_path)
+			else:
+				push_warning("Could not save waveform data: %s" % err)
+		else:
+			print("No waveform data found. Run waveform analyzer to generate.")
+		timeline.set_waveform_data(_waveform_data)
+
+## Auto-generate waveform data from an audio file (WAV only for direct PCM access)
+func _generate_waveform_from_audio(file_path: String) -> WaveformData:
+	var stream = ResourceLoader.load(file_path)
+	if stream == null:
+		return null
+	
+	if stream is AudioStreamWAV:
+		return WaveformAnalyzer.analyze_wav_stream(stream)
+	
+	# For OGG/MP3, we can't directly access PCM data in Godot 4
+	# Return null so the user knows to run the import tool
+	push_warning("Direct waveform analysis not available for %s files. Use waveform_import.gd tool." % stream.get_class())
+	return null
 
 func _on_undo() -> void:
 	editor_state.undo()
@@ -363,7 +412,7 @@ func _on_playback_stopped() -> void:
 	timeline.set_playhead_position(0.0)
 
 func _on_position_changed(position_sec: float) -> void:
-	audio_controls.set_position(position_sec, audio_player.get_duration())
+	audio_controls.set_playback_position(position_sec, audio_player.get_duration())
 	timeline.set_playhead_position(position_sec)
 
 func _on_duration_changed(duration_sec: float) -> void:
@@ -460,6 +509,12 @@ func _on_seek(position_sec: float) -> void:
 func _on_speed_changed(speed: float) -> void:
 	audio_player.set_playback_speed(speed)
 
+func _on_zoom_in() -> void:
+	timeline.zoom_in()
+
+func _on_zoom_out() -> void:
+	timeline.zoom_out()
+
 # ---------------------------------------------------------------------------
 # BPM Controls Callbacks
 # ---------------------------------------------------------------------------
@@ -480,9 +535,15 @@ func _on_bpm_changed(bpm: float) -> void:
 func _on_tap_tempo() -> void:
 	bpm_detector.tap()
 	var bpm = bpm_detector.get_tap_bpm()
+	var count = bpm_detector.get_tap_count()
+	bpm_controls.set_tap_info(count, bpm)
 	if bpm > 0.0:
 		bpm_controls.set_bpm(bpm)
 		_on_bpm_changed(bpm)
+
+func _on_tap_reset() -> void:
+	bpm_detector.reset_tap()
+	bpm_controls.reset_tap_display()
 
 func _on_offset_changed(offset_sec: float) -> void:
 	if _current_chart == null:
@@ -492,16 +553,8 @@ func _on_offset_changed(offset_sec: float) -> void:
 	timeline.set_chart(_current_chart)
 	toolbar.set_chart_saved(false)
 
-func _on_detect_bpm() -> void:
-	if _current_audio_path.is_empty():
-		push_warning("No audio loaded for BPM detection")
-		return
-	
-	# Placeholder - would need actual audio analysis
-	push_warning("Automatic BPM detection not yet implemented")
-	# var candidates = BPMDetector.analyze_audio_file(_current_audio_path)
-	# if candidates.size() > 0:
-	#     bpm_controls.set_bpm(candidates[0].bpm)
+	func _on_detect_bpm() -> void:
+		push_warning("BPM detection not yet implemented")
 
 # ---------------------------------------------------------------------------
 # Note Inspector Callbacks

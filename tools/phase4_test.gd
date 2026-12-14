@@ -19,7 +19,7 @@ func _ready() -> void:
 	var main = get_tree().current_scene
 	var conductor = main.get_node_or_null("MusicConductor")
 	var judge = main.get_node_or_null("RhythmJudge")
-	var circle = main.get_node_or_null("HUD/BeatCircle")
+	var circle = main.get_node_or_null("HUD/BottomCenter/BeatCircle")
 
 	if conductor == null or judge == null or circle == null:
 		print("FAIL: missing node (conductor=%s judge=%s circle=%s)" % [

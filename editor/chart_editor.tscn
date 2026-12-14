@@ -1,0 +1,257 @@
+[gd_scene format=3 uid="uid://chart_editor_scene"]
+
+[ext_resource type="Script" path="res://editor/chart_editor.gd" id="1"]
+[ext_resource type="Script" path="res://editor/services/editor_audio_player.gd" id="2"]
+[ext_resource type="Script" path="res://editor/services/chart_serializer.gd" id="3"]
+[ext_resource type="Script" path="res://editor/services/bpm_detector.gd" id="4"]
+[ext_resource type="Script" path="res://editor/services/waveform_analyzer.gd" id="5"]
+[ext_resource type="Script" path="res://editor/services/chart_editor_state.gd" id="6"]
+[ext_resource type="Script" path="res://editor/components/editor_toolbar.gd" id="7"]
+[ext_resource type="Script" path="res://editor/components/song_info_panel.gd" id="8"]
+[ext_resource type="Script" path="res://editor/components/timeline.gd" id="9"]
+[ext_resource type="Script" path="res://editor/components/audio_controls.gd" id="10"]
+[ext_resource type="Script" path="res://editor/components/bpm_controls.gd" id="11"]
+[ext_resource type="Script" path="res://editor/components/note_inspector.gd" id="12"]
+
+[node name="ChartEditor" type="Control" layout_mode=3 anchors_preset=15 script=ExtResource("1")]
+size = Vector2(1280, 720)
+
+[node name="Services" type="Node" parent="."]
+[node name="EditorAudioPlayer" type="Node" parent="Services" script=ExtResource("2")]
+[node name="ChartSerializer" type="Node" parent="Services" script=ExtResource("3")]
+[node name="BPMDetector" type="Node" parent="Services" script=ExtResource("4")]
+[node name="WaveformAnalyzer" type="Node" parent="Services" script=ExtResource("5")]
+[node name="ChartEditorState" type="Node" parent="Services" script=ExtResource("6")]
+
+[node name="UI" type="VBoxContainer" parent="."]
+
+[node name="TopPanel" type="HBoxContainer" parent="UI"]
+theme_override_constants/separation = 8
+custom_constants = { "separation": 8 }
+
+[node name="Toolbar" type="HBoxContainer" parent="UI/TopPanel"]
+layout_mode = 3
+anchors_preset = 0
+size_flags_horizontal = 3
+custom_constants = { "separation": 4 }
+script = ExtResource("7")
+
+[node name="New" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "New"
+tooltip_text = "New Chart (Ctrl+N)"
+flat = true
+
+[node name="Open" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "Open"
+tooltip_text = "Open Chart (Ctrl+O)"
+flat = true
+
+[node name="Save" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "Save"
+tooltip_text = "Save Chart (Ctrl+S)"
+flat = true
+
+[node name="SaveAs" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "Save As..."
+tooltip_text = "Save Chart As..."
+flat = true
+
+[node name="LoadAudio" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "Load Audio"
+tooltip_text = "Load Audio File"
+flat = true
+
+[node name="HSeparator1" type="HSeparator" parent="UI/TopPanel/Toolbar"]
+
+[node name="Undo" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "↶ Undo"
+tooltip_text = "Undo (Ctrl+Z)"
+flat = true
+
+[node name="Redo" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "↷ Redo"
+tooltip_text = "Redo (Ctrl+Y)"
+flat = true
+
+[node name="HSeparator2" type="HSeparator" parent="UI/TopPanel/Toolbar"]
+
+[node name="Preview" type="Button" parent="UI/TopPanel/Toolbar"]
+text = "Preview"
+tooltip_text = "Preview in Game"
+flat = true
+theme_override_colors/font_color = Color(0.3, 1, 0.4, 1)
+
+[node name="HSeparator3" type="HSeparator" parent="UI/TopPanel/Toolbar"]
+
+[node name="SongLabel" type="Label" parent="UI/TopPanel/Toolbar"]
+text = "No song loaded"
+theme_override_font_sizes/font_size = 13
+
+[node name="HSeparator4" type="HSeparator" parent="UI/TopPanel/Toolbar"]
+
+[node name="StatusLabel" type="Label" parent="UI/TopPanel/Toolbar"]
+text = "Ready"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+
+[node name="SongInfoPanel" type="VBoxContainer" parent="UI/TopPanel"]
+size_flags_horizontal = 1
+custom_constants = { "separation": 2 }
+script = ExtResource("8")
+
+[node name="SongName" type="Label" parent="UI/TopPanel/SongInfoPanel"]
+text = "Song: —"
+theme_override_font_sizes/font_size = 12
+
+[node name="Duration" type="Label" parent="UI/TopPanel/SongInfoPanel"]
+text = "Duration: —"
+theme_override_font_sizes/font_size = 12
+
+[node name="BPM" type="Label" parent="UI/TopPanel/SongInfoPanel"]
+text = "BPM: —"
+theme_override_font_sizes/font_size = 12
+
+[node name="TimeSignature" type="Label" parent="UI/TopPanel/SongInfoPanel"]
+text = "Time Sig: —"
+theme_override_font_sizes/font_size = 12
+
+[node name="Offset" type="Label" parent="UI/TopPanel/SongInfoPanel"]
+text = "Offset: —"
+theme_override_font_sizes/font_size = 12
+
+[node name="NoteCount" type="Label" parent="UI/TopPanel/SongInfoPanel"]
+text = "Notes: 0"
+theme_override_font_sizes/font_size = 12
+
+[node name="TimelineArea" type="VBoxContainer" parent="UI"]
+v_size_flags = 3
+
+[node name="Timeline" type="Control" parent="UI/TimelineArea"]
+custom_minimum_size = Vector2(0, 400)
+script = ExtResource("9")
+
+[node name="BottomPanel" type="HBoxContainer" parent="UI"]
+custom_constants = { "separation": 16 }
+theme_override_constants/separation = 16
+
+[node name="AudioControls" type="HBoxContainer" parent="UI/BottomPanel"]
+custom_constants = { "separation": 8 }
+script = ExtResource("10")
+
+[node name="Play" type="Button" parent="UI/BottomPanel/AudioControls"]
+text = "▶"
+tooltip_text = "Play/Pause (Space)"
+flat = false
+custom_minimum_size = Vector2(40, 32)
+
+[node name="Stop" type="Button" parent="UI/BottomPanel/AudioControls"]
+text = "■"
+tooltip_text = "Stop (Esc)"
+flat = false
+custom_minimum_size = Vector2(40, 32)
+
+[node name="ZoomIn" type="Button" parent="UI/BottomPanel/AudioControls"]
+text = "⊕"
+tooltip_text = "Zoom In (+)"
+flat = false
+custom_minimum_size = Vector2(32, 32)
+
+[node name="ZoomOut" type="Button" parent="UI/BottomPanel/AudioControls"]
+text = "⊖"
+tooltip_text = "Zoom Out (-)"
+flat = false
+custom_minimum_size = Vector2(32, 32)
+
+[node name="SeekSlider" type="HSlider" parent="UI/BottomPanel/AudioControls"]
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(200, 32)
+
+[node name="TimeLabel" type="Label" parent="UI/BottomPanel/AudioControls"]
+text = "--:-- / --:--"
+theme_override_font_sizes/font_size = 12
+custom_minimum_size = Vector2(120, 32)
+
+[node name="SpeedSpin" type="SpinBox" parent="UI/BottomPanel/AudioControls"]
+custom_minimum_size = Vector2(80, 32)
+
+[node name="BPMControls" type="HBoxContainer" parent="UI/BottomPanel"]
+custom_constants = { "separation": 8 }
+script = ExtResource("11")
+
+[node name="BPMLabel" type="Label" parent="UI/BottomPanel/BPMControls"]
+text = "BPM:"
+theme_override_font_sizes/font_size = 13
+
+[node name="BPMSpin" type="SpinBox" parent="UI/BottomPanel/BPMControls"]
+custom_minimum_size = Vector2(80, 32)
+
+[node name="TapTempo" type="Button" parent="UI/BottomPanel/BPMControls"]
+text = "Tap"
+tooltip_text = "Tap Tempo"
+flat = false
+custom_minimum_size = Vector2(50, 32)
+
+[node name="TapStatus" type="Label" parent="UI/BottomPanel/BPMControls"]
+text = ""
+theme_override_font_sizes/font_size = 11
+custom_minimum_size = Vector2(120, 32)
+
+[node name="OffsetLabel" type="Label" parent="UI/BottomPanel/BPMControls"]
+text = "Offset:"
+theme_override_font_sizes/font_size = 13
+
+[node name="OffsetSpin" type="SpinBox" parent="UI/BottomPanel/BPMControls"]
+custom_minimum_size = Vector2(80, 32)
+suffix = "s"
+
+[node name="DetectBPM" type="Button" parent="UI/BottomPanel/BPMControls"]
+text = "Auto Detect"
+tooltip_text = "Automatic BPM Detection"
+flat = false
+custom_minimum_size = Vector2(100, 32)
+
+[node name="RightPanel" type="VBoxContainer" parent="UI/BottomPanel"]
+size_flags_horizontal = 1
+custom_minimum_size = Vector2(250, 0)
+
+[node name="NoteInspector" type="VBoxContainer" parent="UI/BottomPanel/RightPanel"]
+script = ExtResource("12")
+
+[node name="NoteType" type="Label" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+text = "No note selected"
+theme_override_font_sizes/font_size = 14
+custom_constants = { "separation": 8 }
+
+[node name="BeatLabel" type="Label" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+text = "Beat:"
+theme_override_font_sizes/font_size = 12
+
+[node name="BeatSpin" type="SpinBox" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+custom_minimum_size = Vector2(200, 30)
+step = 0.01
+
+[node name="DurationLabel" type="Label" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+text = "Duration (beats):"
+theme_override_font_sizes/font_size = 12
+visible = false
+
+[node name="DurationSpin" type="SpinBox" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+custom_minimum_size = Vector2(200, 30)
+step = 0.01
+visible = false
+
+[node name="SpacingLabel" type="Label" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+text = "Spacing (beats):"
+theme_override_font_sizes/font_size = 12
+visible = false
+
+[node name="SpacingSpin" type="SpinBox" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+custom_minimum_size = Vector2(200, 30)
+step = 0.01
+visible = false
+
+[node name="DeleteBtn" type="Button" parent="UI/BottomPanel/RightPanel/NoteInspector"]
+text = "Delete Note"
+flat = false
+custom_minimum_size = Vector2(200, 32)
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)

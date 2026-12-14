@@ -4,13 +4,13 @@
 [ext_resource type="PackedScene" uid="uid://c3pm1ysaxsmrw" path="res://src/player/bike.tscn" id="2"]
 [ext_resource type="Script" uid="uid://cstl0twllto44" path="res://src/core/music_conductor.gd" id="3"]
 [ext_resource type="Script" uid="uid://bk4i8dap788ys" path="res://src/core/rhythm_judge.gd" id="4"]
-[ext_resource type="Script" uid="uid://c1w1earspwlpq" path="res://src/ui/beat_circle.gd" id="5"]
-[ext_resource type="Script" uid="uid://yldr0n8e1fom" path="res://src/core/rhythm_rewards.gd" id="6"]
-[ext_resource type="Script" uid="uid://sjcsd52vv2nu" path="res://src/tracks/track_test.gd" id="7"]
-[ext_resource type="Script" uid="uid://dlx8ji7naghwv" path="res://src/tracks/grade_test_track.gd" id="8"]
-[ext_resource type="Script" uid="uid://cwljkavwscayu" path="res://src/core/signal_system.gd" id="9"]
-[ext_resource type="Script" uid="uid://c8qay2pulhn1w" path="res://src/world/signal_orb_view.gd" id="10"]
-[ext_resource type="Script" uid="uid://cq05ab0tf1gc4" path="res://src/world/signal_fragment.gd" id="11"]
+[ext_resource type="Script" uid="uid://yldr0n8e1fom" path="res://src/core/rhythm_rewards.gd" id="5"]
+[ext_resource type="Script" uid="uid://sjcsd52vv2nu" path="res://src/tracks/track_test.gd" id="6"]
+[ext_resource type="Script" uid="uid://dlx8ji7naghwv" path="res://src/tracks/grade_test_track.gd" id="7"]
+[ext_resource type="Script" uid="uid://cwljkavwscayu" path="res://src/core/signal_system.gd" id="8"]
+[ext_resource type="Script" uid="uid://c8qay2pulhn1w" path="res://src/world/signal_orb_view.gd" id="9"]
+[ext_resource type="Script" uid="uid://cq05ab0tf1gc4" path="res://src/world/signal_fragment.gd" id="10"]
+[ext_resource type="PackedScene" path="res://src/ui/hud/hud.tscn" id="11"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.298, 0.478, 0.780392, 1)
@@ -81,13 +81,13 @@ mesh = SubResource("LaneLineMesh")
 surface_material_override/0 = SubResource("LaneLineMat")
 
 [node name="DownhillTrack" type="Node3D" parent="." unique_id=3001]
-script = ExtResource("8")
+script = ExtResource("7")
 length = 300.0
 start_y = 4.0
 track_color = Color(0.12, 0.55, 0.7, 1)
 
 [node name="UphillTrack" type="Node3D" parent="." unique_id=3002]
-script = ExtResource("8")
+script = ExtResource("7")
 track_name = "Uphill"
 lane_x = -16.0
 grade = 1.0
@@ -116,16 +116,16 @@ script = ExtResource("4")
 debug_print = false
 
 [node name="RhythmRewards" type="Node" parent="." unique_id=2013]
-script = ExtResource("6")
+script = ExtResource("5")
 
 [node name="SignalSystem" type="Node" parent="." unique_id=6001]
-script = ExtResource("9")
+script = ExtResource("8")
 
 [node name="SignalOrbView" type="Node3D" parent="." unique_id=6002]
-script = ExtResource("10")
+script = ExtResource("9")
 
 [node name="TrackTest" type="Node" parent="." unique_id=3003]
-script = ExtResource("7")
+script = ExtResource("6")
 label_path = NodePath("../HUD/TrackTestLabel")
 
 [node name="Obstacles" type="Node3D" parent="." unique_id=976770274]
@@ -272,62 +272,22 @@ material = SubResource("ObstacleMat")
 
 [node name="SignalFragment1" type="Area3D" parent="Pickups" unique_id=7001]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -20)
-script = ExtResource("11")
+script = ExtResource("10")
 
 [node name="SignalFragment2" type="Area3D" parent="Pickups" unique_id=7002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -115)
-script = ExtResource("11")
+script = ExtResource("10")
 
 [node name="SignalFragment3" type="Area3D" parent="Pickups" unique_id=7003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -180)
-script = ExtResource("11")
+script = ExtResource("10")
 
 [node name="SignalFragment4" type="Area3D" parent="Pickups" unique_id=7004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -250)
-script = ExtResource("11")
+script = ExtResource("10")
 
 [node name="SignalFragment5" type="Area3D" parent="Pickups" unique_id=7005]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -330)
-script = ExtResource("11")
+script = ExtResource("10")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=2011]
-
-[node name="BeatCircle" type="Control" parent="HUD" unique_id=2012]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("5")
-
-[node name="TrackTestLabel" type="Label" parent="HUD" unique_id=3004]
-visible = false
-offset_left = 24.0
-offset_top = 18.0
-offset_right = 900.0
-offset_bottom = 92.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
-theme_override_constants/shadow_offset_x = 2
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 18
-text = "[1] Flat   [2] Downhill   [3] Uphill"
-
-[node name="GameOverLabel" type="Label" parent="HUD" unique_id=6003]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.36, 0.22, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_constants/shadow_offset_x = 3
-theme_override_constants/shadow_offset_y = 3
-theme_override_font_sizes/font_size = 38
-text = "SIGNAL LOST
-Press R to restart"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="HUD" parent="." unique_id=2011 instance=ExtResource("11")]

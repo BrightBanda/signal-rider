@@ -1,4 +1,4 @@
-extends RefCounted
+extends Node
 class_name ChartSerializer
 
 # ---------------------------------------------------------------------------
@@ -18,10 +18,7 @@ func save_chart(chart: ChartData, file_path: String) -> Error:
 	
 	# Ensure directory exists
 	var dir = file_path.get_base_dir()
-	if not DirAccess.dir_exists_absolute(dir):
-		var da = DirAccess.create_for_path(dir)
-		if da:
-			da.make_dir_recursive_absolute(dir)
+	DirAccess.make_dir_recursive_absolute(dir)
 	
 	var json_string = JSON.stringify(chart.to_dict(), "\t")
 	var file = FileAccess.open(file_path, FileAccess.WRITE)
@@ -43,12 +40,21 @@ func load_chart(file_path: String) -> ChartData:
 	file.close()
 	
 	var parse_result = JSON.parse_string(json_string)
-	if parse_result.error != OK:
-		push_error("Failed to parse chart JSON: %s" % parse_result.error_string)
-		return null
 	
-	var data = parse_result.result
-	if data.get_type() != Variant.TYPE_DICTIONARY:
+	# Godot 4 returns the parsed value directly; handle dict with error/result keys if present
+	var data: Variant = null
+	if parse_result is Dictionary:
+		if parse_result.has("error") and parse_result.has("result"):
+			if parse_result.error != OK:
+				push_error("Failed to parse chart JSON: %s" % parse_result.error_string)
+				return null
+			data = parse_result.result
+		else:
+			data = parse_result
+	else:
+		data = parse_result
+	
+	if data is Dictionary == false:
 		push_error("Chart JSON root is not a dictionary")
 		return null
 	
@@ -74,9 +80,6 @@ func _migrate_chart(chart_dict: Dictionary) -> Dictionary:
 	
 	if version < CURRENT_VERSION:
 		push_warning("Migrating chart from version %d to %d" % [version, CURRENT_VERSION])
-		
-		# Version 1 is current, no migration needed yet
-		# Future versions would add migration logic here
 	
 	chart_dict["version"] = CURRENT_VERSION
 	return chart_dict
@@ -84,9 +87,7 @@ func _migrate_chart(chart_dict: Dictionary) -> Dictionary:
 ## Save chart to a temporary file for preview
 func save_temp_chart(chart: ChartData) -> String:
 	var temp_dir = OS.get_cache_dir().path_join("signal_rider_editor")
-	var da = DirAccess.create_for_path(temp_dir)
-	if da:
-		da.make_dir_recursive_absolute(temp_dir)
+	DirAccess.make_dir_recursive_absolute(temp_dir)
 	
 	var timestamp = Time.get_ticks_msec()
 	var temp_path = temp_dir.path_join("preview_chart_%d.json" % timestamp)

@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://main_menu_scene"]
+
+[ext_resource type="Script" path="res://src/ui/menus/main_menu.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://src/ui/menus/settings_menu.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/ui/menus/level_select.tscn" id="4"]
+
+[node name="MainMenu" type="Control" layout_mode=3 anchors_preset=15]
+script = ExtResource("1")
+theme = ExtResource("2")
+
+[node name="Background" type="ColorRect" parent="."]
+color = Color(0.02, 0.03, 0.05, 1)
+
+[node name="Vignette" type="TextureRect" parent="."]
+layout_mode = 3
+anchors_preset = 15
+texture = null
+mouse_filter = 2
+modulate = Color(0.0, 0.0, 0.0, 0.3)
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchors_left = 0.2
+anchors_right = 0.8
+anchors_top = 0.2
+anchors_bottom = 0.8
+custom_constants = { "separation": 20 }
+
+[node name="TitleContainer" type="VBoxContainer" parent="Content"]
+custom_constants = { "separation": 4 }
+
+[node name="GameTitle" type="Label" parent="Content/TitleContainer"]
+theme_type_variation = "title"
+text = "SIGNAL RIDER"
+horizontal_alignment = 1
+
+[node name="GameSubtitle" type="Label" parent="Content/TitleContainer"]
+theme_type_variation = "subtitle"
+text = "Rhythm Racing Through the Signal"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="Content"]
+
+[node name="ButtonContainer" type="VBoxContainer" parent="Content"]
+custom_constants = { "separation": 12 }
+
+[node name="BtnPlay" type="Button" parent="Content/ButtonContainer"]
+theme_type_variation = "primary"
+text = "Play"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="BtnEditor" type="Button" parent="Content/ButtonContainer"]
+text = "Chart Editor"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="BtnSettings" type="Button" parent="Content/ButtonContainer"]
+text = "Settings"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="BtnQuit" type="Button" parent="Content/ButtonContainer"]
+theme_type_variation = "danger"
+text = "Quit"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="VersionLabel" type="Label" parent="Content"]
+text = "v0.1.0 — Phase 6"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.4, 0.45, 0.55, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="SettingsMenu" type="Node" parent="."]
+[node name="LevelSelectMenu" type="Node" parent="."]

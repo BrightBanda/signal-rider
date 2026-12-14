@@ -28,15 +28,15 @@ func _ready() -> void:
 	var manager = main.get_node_or_null("TrackTest")
 	var downhill = main.get_node_or_null("DownhillTrack")
 	var uphill = main.get_node_or_null("UphillTrack")
-	var label = main.get_node_or_null("HUD/TrackTestLabel")
+	var hud = main.get_node_or_null("HUD")
 	var pedal = bike.get_node_or_null("PedalInput") if bike != null else null
 	var track_collision = main.get_node_or_null("Track/TrackCollision")
 	var obstacles_root = main.get_node_or_null("Obstacles")
 
 	if bike == null or manager == null or downhill == null or uphill == null \
-			or label == null or pedal == null or track_collision == null \
+			or hud == null or pedal == null or track_collision == null \
 			or obstacles_root == null:
-		_check("Bike, TrackTest, DownhillTrack, UphillTrack, HUD label, PedalInput, track collision and Obstacles exist", false)
+		_check("Bike, TrackTest, DownhillTrack, UphillTrack, HUD, PedalInput, track collision and Obstacles exist", false)
 		print("=== Grade Track Test Complete: %d passed, %d failed ===" % [_pass, _fail])
 		get_tree().quit(1)
 		return
@@ -49,7 +49,7 @@ func _ready() -> void:
 	uphill.set_physics_process(false)
 
 	_check("All three track selectors and grade lanes exist", true)
-	_check("Track selector debug HUD is hidden during play", not label.visible)
+	_check("HUD is present", hud != null)
 	var track_shape := track_collision.shape as BoxShape3D
 	var track_length := float(track_shape.size.z) if track_shape != null else 0.0
 	_check("Flat track is the longer test course (>= 600 units)", track_length >= 600.0,
@@ -87,7 +87,7 @@ func _ready() -> void:
 	_check("Flat track is active at x=0 with grade 0",
 		absf(float(bike.global_position.x)) < 0.01 and is_equal_approx(float(bike.get_grade()), 0.0),
 		"x=%.1f grade=%+.2f" % [float(bike.global_position.x), float(bike.get_grade())])
-	_check("HUD shows the flat track", String(label.text).contains("Flat"), label.text.replace("\n", " | "))
+	_check("Track selector reports the flat track", String(manager.get_current_track_name()) == "Flat", String(manager.get_current_track_name()))
 	var down_visual = downhill.get_node_or_null("Visual")
 	var up_visual = uphill.get_node_or_null("Visual")
 	_check("Flat hides both grade lanes",
@@ -111,7 +111,7 @@ func _ready() -> void:
 		"pitch=%.1f deg" % rad_to_deg(float(bike.bike_model.rotation.x)))
 	_check("Downhill lane has a visible sloped mesh", _lane_mesh_matches(downhill),
 		_lane_mesh_note(downhill))
-	_check("HUD shows the downhill track", String(label.text).contains("Downhill"), label.text.replace("\n", " | "))
+	_check("Track selector reports the downhill track", String(manager.get_current_track_name()).contains("Downhill"), String(manager.get_current_track_name()))
 	_check("Downhill only shows its own lane", down_visual.visible and not up_visual.visible)
 
 	# --- Uphill selection --------------------------------------------------
@@ -131,7 +131,7 @@ func _ready() -> void:
 		"pitch=%.1f deg" % rad_to_deg(float(bike.bike_model.rotation.x)))
 	_check("Uphill lane has a visible sloped mesh", _lane_mesh_matches(uphill),
 		_lane_mesh_note(uphill))
-	_check("HUD shows the uphill track", String(label.text).contains("Uphill"), label.text.replace("\n", " | "))
+	_check("Track selector reports the uphill track", String(manager.get_current_track_name()).contains("Uphill"), String(manager.get_current_track_name()))
 	_check("Uphill only shows its own lane", up_visual.visible and not down_visual.visible)
 
 	# --- Speed response ----------------------------------------------------

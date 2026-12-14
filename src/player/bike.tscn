@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://8malh00fjp1f" path="res://src/player/bike.gd" id="1"]
 [ext_resource type="Script" uid="uid://bqeacbvj7g4dl" path="res://src/core/chase_camera.gd" id="2"]
 [ext_resource type="Script" uid="uid://ber5mo5hrw7jp" path="res://src/player/pedal_input.gd" id="3"]
+[ext_resource type="Script" path="res://src/world/near_miss_system.gd" id="4"]
 
 [sub_resource type="BoxShape3D" id="4"]
 size = Vector3(0.5, 1.05, 1.8)
@@ -54,6 +55,10 @@ shape = SubResource("4")
 
 [node name="PedalInput" type="Node" parent="." unique_id=1017 groups=["pedal_input"]]
 script = ExtResource("3")
+
+[node name="NearMissSystem" type="Node" parent="." unique_id=1018]
+script = ExtResource("4")
+obstacles_root_path = NodePath("../../Obstacles")
 
 [node name="BikeModel" type="Node3D" parent="." unique_id=1003]
 

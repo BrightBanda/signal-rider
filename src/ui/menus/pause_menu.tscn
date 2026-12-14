@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://pause_menu_scene"]
+
+[ext_resource type="Script" path="res://src/ui/menus/pause_menu.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://src/ui/menus/settings_menu.tscn" id="3"]
+
+[node name="PauseMenu" type="Window" layout_mode=3 anchors_preset=15]
+script = ExtResource("1")
+theme = ExtResource("2")
+title = "Paused"
+size = Vector2(400, 400)
+popup_centered = false
+modal = true
+
+[node name="Background" type="ColorRect" parent="."]
+color = Color(0.0, 0.0, 0.0, 0.6)
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchors_left = 0.25
+anchors_right = 0.75
+anchors_top = 0.25
+anchors_bottom = 0.75
+custom_constants = { "separation": 16 }
+
+[node name="Title" type="Label" parent="VBoxContainer"]
+theme_type_variation = "title"
+theme_override_font_sizes/font_size = 28
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="BtnResume" type="Button" parent="VBoxContainer"]
+theme_type_variation = "primary"
+text = "Resume"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="BtnRestart" type="Button" parent="VBoxContainer"]
+text = "Restart"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="BtnSettings" type="Button" parent="VBoxContainer"]
+text = "Settings"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="BtnMainMenu" type="Button" parent="VBoxContainer"]
+theme_type_variation = "danger"
+text = "Main Menu"
+custom_minimum_size = Vector2(0, 50)
+
+[node name="SettingsMenu" type="Node" parent="."]

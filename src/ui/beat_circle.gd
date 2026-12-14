@@ -25,8 +25,8 @@ const GOLD := Color(1.0, 0.8, 0.2, 1.0)
 const WHITE := Color(1.0, 1.0, 1.0, 1.0)
 const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
 
-@export var conductor_path: NodePath = ^"../../MusicConductor"
-@export var judge_path: NodePath = ^"../../RhythmJudge"
+@export var conductor_path: NodePath = ^"../../../MusicConductor"
+@export var judge_path: NodePath = ^"../../../RhythmJudge"
 
 ## Vertical position of the target as a fraction of screen height. 0.5 is the
 ## exact centre; 0.58 keeps it readable without covering the bike/horizon.
