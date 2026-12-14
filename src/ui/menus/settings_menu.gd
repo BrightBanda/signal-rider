@@ -1,43 +1,45 @@
-extends Window
+extends Control
 class_name SettingsMenu
 
 # ---------------------------------------------------------------------------
 # Signal Rider — Settings Menu
 # ---------------------------------------------------------------------------
-# Handles audio, video, gameplay, and control settings.
-# Settings are saved to ProjectSettings for persistence.
+# Audio, video and gameplay settings stored in user://settings.cfg.
 # ---------------------------------------------------------------------------
 
 signal settings_closed
 
-@onready var btn_close: Button = $VBoxContainer/Header/BtnClose
-@onready var tabs: TabContainer = $VBoxContainer/Tabs
+@onready var btn_close: Button = $Center/Panel/Margin/Content/Header/BtnClose
+@onready var tabs: TabContainer = $Center/Panel/Margin/Content/Tabs
 
 # Audio
-@onready var master_slider: HSlider = $VBoxContainer/Tabs/AudioTab/AudioMasterSlider
-@onready var music_slider: HSlider = $VBoxContainer/Tabs/AudioTab/AudioMusicSlider
-@onready var sfx_slider: HSlider = $VBoxContainer/Tabs/AudioTab/AudioSFXSlider
+@onready var master_slider: HSlider = $Center/Panel/Margin/Content/Tabs/AudioTab/AudioMasterSlider
+@onready var music_slider: HSlider = $Center/Panel/Margin/Content/Tabs/AudioTab/AudioMusicSlider
+@onready var sfx_slider: HSlider = $Center/Panel/Margin/Content/Tabs/AudioTab/AudioSFXSlider
+@onready var master_label: Label = $Center/Panel/Margin/Content/Tabs/AudioTab/AudioMasterLabel
+@onready var music_label: Label = $Center/Panel/Margin/Content/Tabs/AudioTab/AudioMusicLabel
+@onready var sfx_label: Label = $Center/Panel/Margin/Content/Tabs/AudioTab/AudioSFXLabel
 
 # Video
-@onready var vsync_check: CheckBox = $VBoxContainer/Tabs/VideoTab/VideoVSync
-@onready var fullscreen_check: CheckBox = $VBoxContainer/Tabs/VideoTab/VideoFullscreen
-@onready var resolution_option: OptionButton = $VBoxContainer/Tabs/VideoTab/VideoResolution
+@onready var vsync_check: CheckBox = $Center/Panel/Margin/Content/Tabs/VideoTab/VideoVSync
+@onready var fullscreen_check: CheckBox = $Center/Panel/Margin/Content/Tabs/VideoTab/VideoFullscreen
+@onready var resolution_option: OptionButton = $Center/Panel/Margin/Content/Tabs/VideoTab/VideoResolution
 
 # Gameplay
-@onready var calibration_spin: SpinBox = $VBoxContainer/Tabs/GameplayTab/GameplayCalibration
-@onready var timing_window_spin: SpinBox = $VBoxContainer/Tabs/GameplayTab/GameplayTimingWindow
-@onready var approach_spin: SpinBox = $VBoxContainer/Tabs/GameplayTab/GameplayApproach
-
-const SETTINGS_PREFIX = "signal_rider/"
+@onready var calibration_spin: SpinBox = $Center/Panel/Margin/Content/Tabs/GameplayTab/GameplayCalibration
+@onready var timing_window_spin: SpinBox = $Center/Panel/Margin/Content/Tabs/GameplayTab/GameplayTimingWindow
+@onready var approach_spin: SpinBox = $Center/Panel/Margin/Content/Tabs/GameplayTab/GameplayApproach
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 	btn_close.pressed.connect(_on_close_pressed)
-	
 	_setup_sliders()
 	_setup_video_options()
 	_load_settings()
-	
-	# Connect change signals
+	_setup_tab_titles()
+
+	# Connect only after loading so setup does not write or apply values.
 	master_slider.value_changed.connect(_on_master_changed)
 	music_slider.value_changed.connect(_on_music_changed)
 	sfx_slider.value_changed.connect(_on_sfx_changed)
@@ -48,6 +50,21 @@ func _ready() -> void:
 	timing_window_spin.value_changed.connect(_on_timing_window_changed)
 	approach_spin.value_changed.connect(_on_approach_changed)
 
+	btn_close.grab_focus()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			_on_close_pressed()
+			get_viewport().set_input_as_handled()
+
+func _setup_tab_titles() -> void:
+	tabs.set_tab_title(0, "Audio")
+	tabs.set_tab_title(1, "Video")
+	tabs.set_tab_title(2, "Gameplay")
+	tabs.set_tab_title(3, "Controls")
+	tabs.current_tab = 0
+
 func _setup_sliders() -> void:
 	for slider in [master_slider, music_slider, sfx_slider]:
 		slider.min_value = 0.0
@@ -56,116 +73,87 @@ func _setup_sliders() -> void:
 
 func _setup_video_options() -> void:
 	resolution_option.clear()
-	var resolutions = [
-		Vector2(1280, 720),
-		Vector2(1366, 768),
-		Vector2(1600, 900),
-		Vector2(1920, 1080),
-		Vector2(2560, 1440),
-		Vector2(3840, 2160),
-	]
-	for res in resolutions:
-		resolution_option.add_item("%dx%d" % [int(res.x), int(res.y)])
-	
-	# Try to select current resolution
-	var current = DisplayServer.window_get_size()
-	for i in range(resolutions.size()):
-		if resolutions[i] == current:
-			resolution_option.select(i)
+	for resolution in SettingsStore.RESOLUTIONS:
+		resolution_option.add_item("%dx%d" % [resolution.x, resolution.y])
+
+	var saved := Vector2i(
+		int(SettingsStore.get_value("window_width")),
+		int(SettingsStore.get_value("window_height"))
+	)
+	var selected := 0
+	for i in range(SettingsStore.RESOLUTIONS.size()):
+		if SettingsStore.RESOLUTIONS[i] == saved:
+			selected = i
 			break
+	resolution_option.select(selected)
 
 func _load_settings() -> void:
-	# Audio
-	master_slider.value = ProjectSettings.get_setting("%smaster_volume" % SETTINGS_PREFIX, 1.0)
-	music_slider.value = ProjectSettings.get_setting("%smusic_volume" % SETTINGS_PREFIX, 1.0)
-	sfx_slider.value = ProjectSettings.get_setting("%ssfx_volume" % SETTINGS_PREFIX, 1.0)
-	
-	# Apply audio volumes immediately
-	_set_master_volume(master_slider.value)
-	
-	# Video
-	vsync_check.button_pressed = ProjectSettings.get_setting("%svsync" % SETTINGS_PREFIX, true)
-	fullscreen_check.button_pressed = ProjectSettings.get_setting("%sfullscreen" % SETTINGS_PREFIX, true)
-	
-	# Gameplay
-	calibration_spin.value = ProjectSettings.get_setting("%scalibration_offset_ms" % SETTINGS_PREFIX, 0.0)
-	timing_window_spin.value = ProjectSettings.get_setting("%stiming_window_ms" % SETTINGS_PREFIX, 150.0)
-	approach_spin.value = ProjectSettings.get_setting("%sapproach_seconds" % SETTINGS_PREFIX, 2.0)
+	master_slider.value = float(SettingsStore.get_value("master_volume"))
+	music_slider.value = float(SettingsStore.get_value("music_volume"))
+	sfx_slider.value = float(SettingsStore.get_value("sfx_volume"))
+	_update_audio_labels()
 
-func _save_setting(key: String, value: Variant) -> void:
-	ProjectSettings.set_setting("%s%s" % [SETTINGS_PREFIX, key], value)
-	ProjectSettings.save()
+	vsync_check.button_pressed = bool(SettingsStore.get_value("vsync"))
+	fullscreen_check.button_pressed = bool(SettingsStore.get_value("fullscreen"))
+
+	calibration_spin.value = float(SettingsStore.get_value("calibration_offset_ms"))
+	timing_window_spin.value = float(SettingsStore.get_value("timing_window_ms"))
+	approach_spin.value = float(SettingsStore.get_value("approach_seconds"))
+
+func _update_audio_labels() -> void:
+	master_label.text = "Master Volume   %d%%" % roundi(master_slider.value * 100.0)
+	music_label.text = "Music Volume   %d%%" % roundi(music_slider.value * 100.0)
+	sfx_label.text = "SFX Volume   %d%%" % roundi(sfx_slider.value * 100.0)
 
 # Audio callbacks
 func _on_master_changed(value: float) -> void:
-	_save_setting("master_volume", value)
-	_set_master_volume(value)
+	SettingsStore.set_value("master_volume", value)
+	_update_audio_labels()
+	SettingsStore.apply_audio(get_tree())
 
 func _on_music_changed(value: float) -> void:
-	_save_setting("music_volume", value)
-	# Music volume applied via MusicConductor when it exists
-	if has_node("/root/Main/MusicConductor"):
-		var conductor = get_node("/root/Main/MusicConductor")
-		if conductor != null:
-			conductor.volume_db = lerpf(-80.0, 0.0, value * master_slider.value)
+	SettingsStore.set_value("music_volume", value)
+	_update_audio_labels()
+	SettingsStore.apply_audio(get_tree())
 
 func _on_sfx_changed(value: float) -> void:
-	_save_setting("sfx_volume", value)
-
-func _set_master_volume(value: float) -> void:
-	# -80 dB to 0 dB
-	var db = lerpf(-80.0, 0.0, value)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), db)
+	SettingsStore.set_value("sfx_volume", value)
+	_update_audio_labels()
+	SettingsStore.apply_audio(get_tree())
 
 # Video callbacks
 func _on_vsync_changed(pressed: bool) -> void:
-	_save_setting("vsync", pressed)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if pressed else DisplayServer.VSYNC_DISABLED)
+	SettingsStore.set_value("vsync", pressed)
+	SettingsStore.set_value("video_configured", true)
+	SettingsStore.apply_video()
 
 func _on_fullscreen_changed(pressed: bool) -> void:
-	_save_setting("fullscreen", pressed)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if pressed else DisplayServer.WINDOW_MODE_WINDOWED)
+	SettingsStore.set_value("fullscreen", pressed)
+	SettingsStore.set_value("video_configured", true)
+	SettingsStore.apply_video()
 
 func _on_resolution_changed(index: int) -> void:
-	var resolutions = [
-		Vector2(1280, 720),
-		Vector2(1366, 768),
-		Vector2(1600, 900),
-		Vector2(1920, 1080),
-		Vector2(2560, 1440),
-		Vector2(3840, 2160),
-	]
-	if index >= 0 and index < resolutions.size():
-		var res = resolutions[index]
-		DisplayServer.window_set_size(Vector2i(int(res.x), int(res.y)))
+	if index < 0 or index >= SettingsStore.RESOLUTIONS.size():
+		return
+	var resolution := SettingsStore.RESOLUTIONS[index]
+	SettingsStore.set_value("window_width", resolution.x)
+	SettingsStore.set_value("window_height", resolution.y)
+	SettingsStore.set_value("video_configured", true)
+	SettingsStore.apply_video()
 
 # Gameplay callbacks
 func _on_calibration_changed(value: float) -> void:
-	_save_setting("calibration_offset_ms", value)
-	# Apply to MusicConductor if in game
-	if has_node("/root/Main/MusicConductor"):
-		var conductor = get_node("/root/Main/MusicConductor")
-		if conductor != null:
-			conductor.set_calibration_offset_ms(value)
+	SettingsStore.set_value("calibration_offset_ms", value)
+	SettingsStore.apply_gameplay(get_tree())
 
 func _on_timing_window_changed(value: float) -> void:
-	_save_setting("timing_window_ms", value)
-	if has_node("/root/Main/MusicConductor"):
-		var conductor = get_node("/root/Main/MusicConductor")
-		if conductor != null:
-			conductor.set_input_buffer_ms(value)
+	SettingsStore.set_value("timing_window_ms", value)
+	SettingsStore.apply_gameplay(get_tree())
 
 func _on_approach_changed(value: float) -> void:
-	_save_setting("approach_seconds", value)
-	if has_node("/root/Main/RhythmJudge"):
-		var judge = get_node("/root/Main/RhythmJudge")
-		if judge != null:
-			judge.approach_seconds = value
+	SettingsStore.set_value("approach_seconds", value)
+	SettingsStore.apply_gameplay(get_tree())
 
 func _on_close_pressed() -> void:
 	settings_closed.emit()
 	queue_free()
-
-func _on_gui_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		_on_close_pressed()

@@ -3,52 +3,81 @@
 [ext_resource type="Script" path="res://src/ui/menus/level_select.gd" id="1"]
 [ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
 
-[node name="LevelSelect" type="Window" layout_mode=3 anchors_preset=15]
+[node name="LevelSelect" type="Control" layout_mode=3 anchors_preset=15]
+anchor_right = 1.0
+anchor_bottom = 1.0
+process_mode = 3
 script = ExtResource("1")
 theme = ExtResource("2")
-title = "Select Chart"
-size = Vector2(700, 550)
-popup_centered = false
-modal = true
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
-layout_mode = 3
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
 anchors_preset = 15
-custom_constants = { "separation": 12 }
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.82)
 
-[node name="Header" type="HBoxContainer" parent="VBoxContainer"]
-custom_constants = { "separation": 8 }
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 
-[node name="Title" type="Label" parent="VBoxContainer/Header"]
-theme_type_variation = "title"
-theme_override_font_sizes/font_size = 24
-text = "SELECT CHART"
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(760, 0)
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Content/Header"]
+layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = "title"
+theme_override_font_sizes/font_size = 26
+text = "SELECT CHART"
 
-[node name="BtnBack" type="Button" parent="VBoxContainer/Header"]
+[node name="BtnBack" type="Button" parent="Center/Panel/Margin/Content/Header"]
+layout_mode = 2
 theme_type_variation = "primary"
 text = "Back"
-custom_minimum_size = Vector2(80, 36)
+custom_minimum_size = Vector2(84, 38)
 
-[node name="ChartList" type="ItemList" parent="VBoxContainer"]
-custom_minimum_size = Vector2(0, 380)
-v_size_flags = 3
+[node name="ChartList" type="ItemList" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 300)
+size_flags_vertical = 3
 
-[node name="ChartInfo" type="VBoxContainer" parent="VBoxContainer"]
-custom_constants = { "separation": 4 }
-custom_minimum_size = Vector2(0, 80)
+[node name="ChartInfo" type="VBoxContainer" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 62)
+theme_override_constants/separation = 4
 
-[node name="InfoSong" type="Label" parent="VBoxContainer/ChartInfo"]
+[node name="InfoSong" type="Label" parent="Center/Panel/Margin/Content/ChartInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
 text = "Select a chart to see details"
-theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
 
-[node name="InfoDetails" type="Label" parent="VBoxContainer/ChartInfo"]
-text = ""
+[node name="InfoDetails" type="Label" parent="Center/Panel/Margin/Content/ChartInfo"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.5, 0.55, 0.65, 1)
 theme_override_font_sizes/font_size = 12
+text = ""
 
-[node name="BtnPlaySelected" type="Button" parent="VBoxContainer"]
+[node name="BtnPlaySelected" type="Button" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 theme_type_variation = "primary"
 text = "Play Selected"
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 disabled = true

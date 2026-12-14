@@ -3,128 +3,184 @@
 [ext_resource type="Script" path="res://src/ui/menus/settings_menu.gd" id="1"]
 [ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
 
-[node name="SettingsMenu" type="Window" layout_mode=3 anchors_preset=15]
+[node name="SettingsMenu" type="Control" layout_mode=3 anchors_preset=15]
+anchor_right = 1.0
+anchor_bottom = 1.0
+process_mode = 3
 script = ExtResource("1")
 theme = ExtResource("2")
-title = "Settings"
-size = Vector2(550, 600)
-popup_centered = false
-modal = true
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
-layout_mode = 3
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
 anchors_preset = 15
-custom_constants = { "separation": 12 }
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.84)
 
-[node name="Header" type="HBoxContainer" parent="VBoxContainer"]
-custom_constants = { "separation": 8 }
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 
-[node name="Title" type="Label" parent="VBoxContainer/Header"]
-theme_type_variation = "title"
-theme_override_font_sizes/font_size = 24
-text = "SETTINGS"
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(640, 0)
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Content/Header"]
+layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = "title"
+theme_override_font_sizes/font_size = 26
+text = "SETTINGS"
 
-[node name="BtnClose" type="Button" parent="VBoxContainer/Header"]
+[node name="BtnClose" type="Button" parent="Center/Panel/Margin/Content/Header"]
+layout_mode = 2
 theme_type_variation = "primary"
 text = "Close"
-custom_minimum_size = Vector2(80, 36)
+custom_minimum_size = Vector2(84, 38)
 
-[node name="Tabs" type="TabContainer" parent="VBoxContainer"]
-v_size_flags = 3
+[node name="Tabs" type="TabContainer" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 400)
+size_flags_vertical = 3
 
-[node name="AudioTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+[node name="AudioTab" type="VBoxContainer" parent="Center/Panel/Margin/Content/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 10
 title = "Audio"
-custom_constants = { "separation": 12 }
 
-[node name="AudioMasterLabel" type="Label" parent="VBoxContainer/Tabs/AudioTab"]
-text = "Master Volume"
+[node name="AudioMasterLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/AudioTab"]
+layout_mode = 2
+text = "Master Volume   80%"
 theme_override_font_sizes/font_size = 14
 
-[node name="AudioMasterSlider" type="HSlider" parent="VBoxContainer/Tabs/AudioTab"]
-custom_minimum_size = Vector2(0, 32)
+[node name="AudioMasterSlider" type="HSlider" parent="Center/Panel/Margin/Content/Tabs/AudioTab"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 28)
 
-[node name="AudioMusicLabel" type="Label" parent="VBoxContainer/Tabs/AudioTab"]
-text = "Music Volume"
+[node name="AudioMusicLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/AudioTab"]
+layout_mode = 2
+text = "Music Volume   70%"
 theme_override_font_sizes/font_size = 14
 
-[node name="AudioMusicSlider" type="HSlider" parent="VBoxContainer/Tabs/AudioTab"]
-custom_minimum_size = Vector2(0, 32)
+[node name="AudioMusicSlider" type="HSlider" parent="Center/Panel/Margin/Content/Tabs/AudioTab"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 28)
 
-[node name="AudioSFXLabel" type="Label" parent="VBoxContainer/Tabs/AudioTab"]
-text = "SFX Volume"
+[node name="AudioSFXLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/AudioTab"]
+layout_mode = 2
+text = "SFX Volume   80%"
 theme_override_font_sizes/font_size = 14
 
-[node name="AudioSFXSlider" type="HSlider" parent="VBoxContainer/Tabs/AudioTab"]
-custom_minimum_size = Vector2(0, 32)
+[node name="AudioSFXSlider" type="HSlider" parent="Center/Panel/Margin/Content/Tabs/AudioTab"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 28)
 
-[node name="VideoTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+[node name="VideoTab" type="VBoxContainer" parent="Center/Panel/Margin/Content/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 12
 title = "Video"
-custom_constants = { "separation": 12 }
 
-[node name="VideoVSync" type="CheckBox" parent="VBoxContainer/Tabs/VideoTab"]
+[node name="VideoVSync" type="CheckBox" parent="Center/Panel/Margin/Content/Tabs/VideoTab"]
+layout_mode = 2
 text = "VSync"
 button_pressed = true
 
-[node name="VideoFullscreen" type="CheckBox" parent="VBoxContainer/Tabs/VideoTab"]
+[node name="VideoFullscreen" type="CheckBox" parent="Center/Panel/Margin/Content/Tabs/VideoTab"]
+layout_mode = 2
 text = "Fullscreen"
-button_pressed = true
+button_pressed = false
 
-[node name="VideoResolutionLabel" type="Label" parent="VBoxContainer/Tabs/VideoTab"]
+[node name="VideoResolutionLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/VideoTab"]
+layout_mode = 2
 text = "Resolution"
 theme_override_font_sizes/font_size = 14
 
-[node name="VideoResolution" type="OptionButton" parent="VBoxContainer/Tabs/VideoTab"]
-custom_minimum_size = Vector2(200, 36)
+[node name="VideoResolution" type="OptionButton" parent="Center/Panel/Margin/Content/Tabs/VideoTab"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(220, 38)
 
-[node name="GameplayTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+[node name="GameplayTab" type="VBoxContainer" parent="Center/Panel/Margin/Content/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 10
 title = "Gameplay"
-custom_constants = { "separation": 12 }
 
-[node name="GameplayCalibrationLabel" type="Label" parent="VBoxContainer/Tabs/GameplayTab"]
+[node name="GameplayCalibrationLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/GameplayTab"]
+layout_mode = 2
 text = "Calibration Offset (ms)"
 theme_override_font_sizes/font_size = 14
 
-[node name="GameplayCalibration" type="SpinBox" parent="VBoxContainer/Tabs/GameplayTab"]
-custom_minimum_size = Vector2(120, 36)
+[node name="GameplayCalibration" type="SpinBox" parent="Center/Panel/Margin/Content/Tabs/GameplayTab"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(160, 36)
 step = 1.0
 min_value = -200.0
 max_value = 200.0
 suffix = " ms"
 
-[node name="GameplayTimingWindowLabel" type="Label" parent="VBoxContainer/Tabs/GameplayTab"]
+[node name="GameplayTimingWindowLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/GameplayTab"]
+layout_mode = 2
 text = "Timing Window (ms)"
 theme_override_font_sizes/font_size = 14
 
-[node name="GameplayTimingWindow" type="SpinBox" parent="VBoxContainer/Tabs/GameplayTab"]
-custom_minimum_size = Vector2(120, 36)
+[node name="GameplayTimingWindow" type="SpinBox" parent="Center/Panel/Margin/Content/Tabs/GameplayTab"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(160, 36)
 step = 5.0
 min_value = 50.0
 max_value = 300.0
 suffix = " ms"
 
-[node name="GameplayApproachLabel" type="Label" parent="VBoxContainer/Tabs/GameplayTab"]
+[node name="GameplayApproachLabel" type="Label" parent="Center/Panel/Margin/Content/Tabs/GameplayTab"]
+layout_mode = 2
 text = "Note Approach Time (sec)"
 theme_override_font_sizes/font_size = 14
 
-[node name="GameplayApproach" type="SpinBox" parent="VBoxContainer/Tabs/GameplayTab"]
-custom_minimum_size = Vector2(120, 36)
+[node name="GameplayApproach" type="SpinBox" parent="Center/Panel/Margin/Content/Tabs/GameplayTab"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(160, 36)
 step = 0.1
 min_value = 1.0
 max_value = 4.0
 suffix = " s"
 
-[node name="ControlsTab" type="VBoxContainer" parent="VBoxContainer/Tabs"]
+[node name="ControlsTab" type="VBoxContainer" parent="Center/Panel/Margin/Content/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 12
 title = "Controls"
-custom_constants = { "separation": 12 }
 
-[node name="ControlsInfo" type="Label" parent="VBoxContainer/Tabs/ControlsTab"]
-text = "Key bindings are configured in Project Settings → Input Map"
+[node name="ControlsInfo" type="Label" parent="Center/Panel/Margin/Content/Tabs/ControlsTab"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+text = "Steer: A / D or left stick
+Pedal: P or gamepad A
+Restart: R
+Pause: Esc
+Key bindings live in Project Settings → Input Map."
 autowrap_mode = 2
 
-[node name="VersionInfo" type="Label" parent="VBoxContainer"]
-text = "Signal Rider v0.1.0 — Phase 6"
-horizontal_alignment = 1
+[node name="VersionInfo" type="Label" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.4, 0.45, 0.55, 1)
 theme_override_font_sizes/font_size = 12
+text = "Signal Rider v0.1.0 — Phase 7"
+horizontal_alignment = 1

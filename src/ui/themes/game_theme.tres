@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://game_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.07, 0.08, 0.1, 0.92)
+bg_color = Color(0.07, 0.08, 0.1, 0.98)
 border_width_bottom = 1
 border_width_top = 1
 border_width_left = 1
@@ -55,6 +55,18 @@ border_width_top = 1
 border_width_left = 1
 border_width_right = 1
 border_color = Color(0.1, 0.12, 0.16, 1)
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 2
+border_width_top = 2
+border_width_left = 2
+border_width_right = 2
+border_color = Color(0.35, 0.8, 0.5, 1)
 corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
 corner_radius_top_left = 6
@@ -160,6 +172,10 @@ border_width_right = 0
 border_color = Color(0.15, 0.18, 0.25, 0.8)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
 bg_color = Color(0.12, 0.15, 0.22, 1)
 border_width_bottom = 0
 border_width_top = 2
@@ -171,7 +187,27 @@ corner_radius_bottom_right = 0
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_hover"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
+bg_color = Color(0.16, 0.2, 0.28, 1)
+border_width_bottom = 0
+border_width_top = 2
+border_width_left = 1
+border_width_right = 1
+border_color = Color(0.3, 0.45, 0.6, 1)
+corner_radius_bottom_left = 0
+corner_radius_bottom_right = 0
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_unselected"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 7.0
 bg_color = Color(0.08, 0.1, 0.14, 1)
 corner_radius_bottom_left = 0
 corner_radius_bottom_right = 0
@@ -179,235 +215,108 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 
 [resource]
-theme_types = {
-"PanelContainer": {
-"styles": {
-"panel": SubResource("StyleBoxFlat_panel")
-}
-},
-"VBoxContainer": {
-"constants": {
-"separation": 8
-}
-},
-"HBoxContainer": {
-"constants": {
-"separation": 8
-}
-},
-"Button": {
-"styles": {
-"normal": SubResource("StyleBoxFlat_button"),
-"hover": SubResource("StyleBoxFlat_button_hover"),
-"pressed": SubResource("StyleBoxFlat_button_pressed"),
-"disabled": SubResource("StyleBoxFlat_button_disabled")
-},
-"constants": {
-"outline_size": 0
-},
-"font_sizes": {
-"font_size": 14
-},
-"colors": {
-"font_color": Color(0.9, 0.92, 0.96, 1),
-"font_hover_color": Color(1.0, 1.0, 1.0, 1),
-"font_pressed_color": Color(0.9, 0.95, 1.0, 1),
-"font_disabled_color": Color(0.4, 0.45, 0.55, 1)
-}
-},
-"Button.primary": {
-"styles": {
-"normal": SubResource("StyleBoxFlat_button_primary"),
-"hover": SubResource("StyleBoxFlat_button_primary_hover"),
-"pressed": SubResource("StyleBoxFlat_button_pressed"),
-"disabled": SubResource("StyleBoxFlat_button_disabled")
-}
-},
-"Button.danger": {
-"styles": {
-"normal": SubResource("StyleBoxFlat_button_danger"),
-"hover": SubResource("StyleBoxFlat_button_danger"),
-"pressed": SubResource("StyleBoxFlat_button_pressed"),
-"disabled": SubResource("StyleBoxFlat_button_disabled")
-}
-},
-"Label": {
-"font_sizes": {
-"font_size": 14
-},
-"colors": {
-"font_color": Color(0.85, 0.88, 0.92, 1)
-}
-},
-"Label.title": {
-"font_sizes": {
-"font_size": 32
-},
-"colors": {
-"font_color": Color(0.95, 0.97, 1.0, 1)
-}
-},
-"Label.subtitle": {
-"font_sizes": {
-"font_size": 18
-},
-"colors": {
-"font_color": Color(0.7, 0.75, 0.85, 1)
-}
-},
-"HSlider": {
-"styles": {
-"groove": SubResource("StyleBoxFlat_slider_groove"),
-"fill": SubResource("StyleBoxFlat_slider_filled"),
-"grabber": SubResource("StyleBoxFlat_slider_grabber"),
-"grabber_highlight": SubResource("StyleBoxFlat_slider_grabber")
-},
-"constants": {
-"slider_min_width": 20,
-"grabber_area": 16
-}
-},
-"VSlider": {
-"styles": {
-"groove": SubResource("StyleBoxFlat_slider_groove"),
-"fill": SubResource("StyleBoxFlat_slider_filled"),
-"grabber": SubResource("StyleBoxFlat_slider_grabber"),
-"grabber_highlight": SubResource("StyleBoxFlat_slider_grabber")
-},
-"constants": {
-"slider_min_height": 20,
-"grabber_area": 16
-}
-},
-"SpinBox": {
-"styles": {
-"line_edit": SubResource("StyleBoxFlat_lineedit"),
-"line_edit_focus": SubResource("StyleBoxFlat_lineedit_focus")
-},
-"constants": {
-"button_margin": 4
-},
-"font_sizes": {
-"font_size": 14
-}
-},
-"LineEdit": {
-"styles": {
-"normal": SubResource("StyleBoxFlat_lineedit"),
-"focus": SubResource("StyleBoxFlat_lineedit_focus"),
-"read_only": SubResource("StyleBoxFlat_lineedit")
-},
-"font_sizes": {
-"font_size": 14
-},
-"colors": {
-"font_color": Color(0.9, 0.92, 0.96, 1),
-"placeholder_color": Color(0.4, 0.45, 0.55, 1),
-"caret_color": Color(0.3, 0.7, 0.4, 1),
-"selection_color": Color(0.2, 0.55, 0.35, 0.5)
-}
-},
-"CheckBox": {
-"styles": {
-"checked": SubResource("StyleBoxFlat_button_primary"),
-"unchecked": SubResource("StyleBoxFlat_button"),
-"radio_checked": SubResource("StyleBoxFlat_button_primary"),
-"radio_unchecked": SubResource("StyleBoxFlat_button")
-},
-"constants": {
-"hseparation": 8
-}
-},
-"TabBar": {
-"styles": {
-"bg": SubResource("StyleBoxFlat_tabbar_bg"),
-"tab_selected": SubResource("StyleBoxFlat_tab_selected"),
-"tab_unselected": SubResource("StyleBoxFlat_tab_unselected"),
-"tab_hovered": SubResource("StyleBoxFlat_button_hover")
-},
-"font_sizes": {
-"font_size": 13
-},
-"constants": {
-"hseparation": 4
-}
-},
-"TabContainer": {
-"constants": {
-"tab_bar_height": 32
-}
-},
-"ScrollContainer": {
-"styles": {
-"bg": SubResource("StyleBoxFlat_panel")
-}
-},
-"VScrollBar": {
-"styles": {
-"groove": SubResource("StyleBoxFlat_slider_groove"),
-"grabber": SubResource("StyleBoxFlat_slider_grabber"),
-"grabber_highlight": SubResource("StyleBoxFlat_slider_grabber")
-}
-},
-"HScrollBar": {
-"styles": {
-"groove": SubResource("StyleBoxFlat_slider_groove"),
-"grabber": SubResource("StyleBoxFlat_slider_grabber"),
-"grabber_highlight": SubResource("StyleBoxFlat_slider_grabber")
-}
-},
-"ItemList": {
-"styles": {
-"normal": SubResource("StyleBoxFlat_button"),
-"selected": SubResource("StyleBoxFlat_button_primary"),
-"cursor": SubResource("StyleBoxFlat_button_hover"),
-"focus": SubResource("StyleBoxFlat_lineedit_focus")
-},
-"colors": {
-"font_color": Color(0.9, 0.92, 0.96, 1),
-"font_selected_color": Color(1.0, 1.0, 1.0, 1),
-"font_cursor_color": Color(0.9, 0.95, 1.0, 1)
-},
-"font_sizes": {
-"font_size": 14
-},
-"constants": {
-"vseparation": 4,
-"icon_margin": 8
-}
-},
-"Tree": {
-"styles": {
-"bg": SubResource("StyleBoxFlat_panel"),
-"selected": SubResource("StyleBoxFlat_button_primary"),
-"cursor": SubResource("StyleBoxFlat_button_hover"),
-"custom_button": SubResource("StyleBoxFlat_button"),
-"custom_button_hover": SubResource("StyleBoxFlat_button_hover"),
-"custom_button_pressed": SubResource("StyleBoxFlat_button_pressed")
-},
-"colors": {
-"font_color": Color(0.9, 0.92, 0.96, 1),
-"font_selected_color": Color(1.0, 1.0, 1.0, 1),
-"font_cursor_color": Color(0.9, 0.95, 1.0, 1)
-},
-"font_sizes": {
-"font_size": 14
-}
-},
-"OptionButton": {
-"styles": {
-"normal": SubResource("StyleBoxFlat_button"),
-"hover": SubResource("StyleBoxFlat_button_hover"),
-"pressed": SubResource("StyleBoxFlat_button_pressed"),
-"disabled": SubResource("StyleBoxFlat_button_disabled"),
-"menu_panel": SubResource("StyleBoxFlat_panel")
-},
-"constants": {
-"icon_max_width": 0,
-"hseparation": 8
-},
-"font_sizes": {
-"font_size": 14
-}
-}
-}
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+VBoxContainer/constants/separation = 8
+HBoxContainer/constants/separation = 8
+Button/styles/normal = SubResource("StyleBoxFlat_button")
+Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
+Button/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+Button/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
+Button/styles/focus = SubResource("StyleBoxFlat_focus")
+Button/constants/outline_size = 0
+Button/font_sizes/font_size = 14
+Button/colors/font_color = Color(0.9, 0.92, 0.96, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(0.9, 0.95, 1, 1)
+Button/colors/font_disabled_color = Color(0.4, 0.45, 0.55, 1)
+primary/base_type = &"Button"
+primary/styles/normal = SubResource("StyleBoxFlat_button_primary")
+primary/styles/hover = SubResource("StyleBoxFlat_button_primary_hover")
+primary/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+primary/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
+primary/styles/focus = SubResource("StyleBoxFlat_focus")
+danger/base_type = &"Button"
+danger/styles/normal = SubResource("StyleBoxFlat_button_danger")
+danger/styles/hover = SubResource("StyleBoxFlat_button_danger")
+danger/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+danger/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
+danger/styles/focus = SubResource("StyleBoxFlat_focus")
+Label/font_sizes/font_size = 14
+Label/colors/font_color = Color(0.85, 0.88, 0.92, 1)
+title/base_type = &"Label"
+title/font_sizes/font_size = 32
+title/colors/font_color = Color(0.95, 0.97, 1, 1)
+subtitle/base_type = &"Label"
+subtitle/font_sizes/font_size = 18
+subtitle/colors/font_color = Color(0.7, 0.75, 0.85, 1)
+HSlider/styles/slider = SubResource("StyleBoxFlat_slider_groove")
+HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_filled")
+HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_filled")
+VSlider/styles/slider = SubResource("StyleBoxFlat_slider_groove")
+VSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_filled")
+VSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_filled")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_lineedit")
+LineEdit/styles/focus = SubResource("StyleBoxFlat_lineedit_focus")
+LineEdit/styles/read_only = SubResource("StyleBoxFlat_lineedit")
+LineEdit/font_sizes/font_size = 14
+LineEdit/colors/font_color = Color(0.9, 0.92, 0.96, 1)
+LineEdit/colors/font_placeholder_color = Color(0.4, 0.45, 0.55, 1)
+LineEdit/colors/caret_color = Color(0.3, 0.7, 0.4, 1)
+LineEdit/colors/selection_color = Color(0.2, 0.55, 0.35, 0.5)
+CheckBox/constants/h_separation = 8
+CheckBox/colors/font_color = Color(0.9, 0.92, 0.96, 1)
+CheckBox/colors/font_hover_color = Color(1, 1, 1, 1)
+CheckBox/colors/checkbox_checked_color = Color(0.35, 0.8, 0.5, 1)
+CheckBox/colors/checkbox_unchecked_color = Color(0.55, 0.6, 0.7, 1)
+TabBar/styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
+TabBar/styles/tab_unselected = SubResource("StyleBoxFlat_tab_unselected")
+TabBar/styles/tab_hovered = SubResource("StyleBoxFlat_tab_hover")
+TabBar/styles/tab_focus = SubResource("StyleBoxFlat_focus")
+TabBar/constants/h_separation = 4
+TabBar/font_sizes/font_size = 13
+TabBar/colors/font_selected_color = Color(1, 1, 1, 1)
+TabBar/colors/font_hovered_color = Color(1, 1, 1, 1)
+TabBar/colors/font_unselected_color = Color(0.7, 0.75, 0.85, 1)
+TabContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+TabContainer/styles/tabbar_background = SubResource("StyleBoxFlat_tabbar_bg")
+TabContainer/styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
+TabContainer/styles/tab_unselected = SubResource("StyleBoxFlat_tab_unselected")
+TabContainer/styles/tab_hovered = SubResource("StyleBoxFlat_tab_hover")
+TabContainer/styles/tab_focus = SubResource("StyleBoxFlat_focus")
+TabContainer/constants/side_margin = 8
+TabContainer/font_sizes/font_size = 13
+TabContainer/colors/font_selected_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_unselected_color = Color(0.7, 0.75, 0.85, 1)
+ScrollContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+VScrollBar/styles/scroll = SubResource("StyleBoxFlat_slider_groove")
+VScrollBar/styles/grabber = SubResource("StyleBoxFlat_slider_grabber")
+VScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_slider_grabber")
+HScrollBar/styles/scroll = SubResource("StyleBoxFlat_slider_groove")
+HScrollBar/styles/grabber = SubResource("StyleBoxFlat_slider_grabber")
+HScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_slider_grabber")
+ItemList/styles/panel = SubResource("StyleBoxFlat_button")
+ItemList/styles/focus = SubResource("StyleBoxFlat_lineedit_focus")
+ItemList/styles/selected = SubResource("StyleBoxFlat_button_primary")
+ItemList/styles/cursor = SubResource("StyleBoxFlat_button_hover")
+ItemList/font_sizes/font_size = 14
+ItemList/colors/font_color = Color(0.9, 0.92, 0.96, 1)
+ItemList/colors/font_selected_color = Color(1, 1, 1, 1)
+ItemList/constants/v_separation = 4
+ItemList/constants/icon_margin = 8
+Tree/styles/panel = SubResource("StyleBoxFlat_panel")
+Tree/styles/selected = SubResource("StyleBoxFlat_button_primary")
+Tree/styles/cursor = SubResource("StyleBoxFlat_button_hover")
+Tree/styles/custom_button = SubResource("StyleBoxFlat_button")
+Tree/styles/custom_button_hover = SubResource("StyleBoxFlat_button_hover")
+Tree/styles/custom_button_pressed = SubResource("StyleBoxFlat_button_pressed")
+Tree/font_sizes/font_size = 14
+Tree/colors/font_color = Color(0.9, 0.92, 0.96, 1)
+Tree/colors/font_selected_color = Color(1, 1, 1, 1)
+OptionButton/styles/normal = SubResource("StyleBoxFlat_button")
+OptionButton/styles/hover = SubResource("StyleBoxFlat_button_hover")
+OptionButton/styles/pressed = SubResource("StyleBoxFlat_button_pressed")
+OptionButton/styles/disabled = SubResource("StyleBoxFlat_button_disabled")
+OptionButton/styles/focus = SubResource("StyleBoxFlat_focus")
+OptionButton/constants/h_separation = 8
+OptionButton/font_sizes/font_size = 14

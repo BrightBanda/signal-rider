@@ -3,98 +3,125 @@
 [ext_resource type="Script" path="res://src/ui/menus/game_over.gd" id="1"]
 [ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
 
-[node name="GameOver" type="Window" layout_mode=3 anchors_preset=15]
+[node name="GameOver" type="Control" layout_mode=3 anchors_preset=15]
+anchor_right = 1.0
+anchor_bottom = 1.0
+process_mode = 3
 script = ExtResource("1")
 theme = ExtResource("2")
-title = "Run Ended"
-size = Vector2(500, 500)
-popup_centered = false
-modal = true
 
-[node name="Background" type="ColorRect" parent="."]
-color = Color(0.0, 0.0, 0.0, 0.7)
-mouse_filter = 2
-layout_mode = 3
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
 anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.82)
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
-layout_mode = 3
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
 anchors_preset = 15
-anchors_left = 0.2
-anchors_right = 0.8
-anchors_top = 0.2
-anchors_bottom = 0.8
-custom_constants = { "separation": 16 }
+anchor_right = 1.0
+anchor_bottom = 1.0
 
-[node name="Title" type="Label" parent="VBoxContainer"]
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(540, 0)
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 theme_type_variation = "title"
-theme_override_font_sizes/font_size = 32
 theme_override_colors/font_color = Color(1.0, 0.3, 0.2, 1)
+theme_override_font_sizes/font_size = 34
 text = "SIGNAL LOST"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="VBoxContainer"]
+[node name="Subtitle" type="Label" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 theme_type_variation = "subtitle"
 text = "Run Ended"
 horizontal_alignment = 1
 
-[node name="HSeparator" type="HSeparator" parent="VBoxContainer"]
+[node name="HSeparator" type="HSeparator" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 
-[node name="StatsContainer" type="VBoxContainer" parent="VBoxContainer"]
-custom_constants = { "separation": 8 }
+[node name="StatsContainer" type="VBoxContainer" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
 
-[node name="StatScore" type="Label" parent="VBoxContainer/StatsContainer"]
-text = "Score: 0"
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
+[node name="StatScore" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
+layout_mode = 2
 theme_override_colors/font_color = Color(1.0, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 20
+text = "Score: 0"
+horizontal_alignment = 1
 
-[node name="StatCombo" type="Label" parent="VBoxContainer/StatsContainer"]
+[node name="StatCombo" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
 text = "Max Combo: 0"
-theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 
-[node name="StatAccuracy" type="Label" parent="VBoxContainer/StatsContainer"]
-text = "Accuracy: 0%"
-theme_override_font_sizes/font_size = 16
+[node name="StatAccuracy" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Accuracy: 0.0%"
 horizontal_alignment = 1
 
-[node name="StatSignal" type="Label" parent="VBoxContainer/StatsContainer"]
-text = "Signal Collected: 0 / 0"
-theme_override_font_sizes/font_size = 16
+[node name="StatSignal" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Fragments: 0 / 0"
 horizontal_alignment = 1
 
-[node name="StatDistance" type="Label" parent="VBoxContainer/StatsContainer"]
-text = "Distance: 0m"
-theme_override_font_sizes/font_size = 16
+[node name="StatDistance" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Distance: 0 m"
 horizontal_alignment = 1
 
-[node name="StatTime" type="Label" parent="VBoxContainer/StatsContainer"]
-text = "Time: 0:00"
-theme_override_font_sizes/font_size = 16
+[node name="StatTime" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Time: 00:00.000"
 horizontal_alignment = 1
 
-[node name="HSeparator2" type="HSeparator" parent="VBoxContainer"]
+[node name="HSeparator2" type="HSeparator" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 
-[node name="GradeContainer" type="HBoxContainer" parent="VBoxContainer"]
-custom_constants = { "separation": 16 }
+[node name="GradeContainer" type="HBoxContainer" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
 
-[node name="GradeLabel" type="Label" parent="VBoxContainer/GradeContainer"]
-text = "GRADE"
-theme_override_font_sizes/font_size = 14
+[node name="GradeLabel" type="Label" parent="Center/Panel/Margin/Content/GradeContainer"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+text = "GRADE"
 
-[node name="GradeValue" type="Label" parent="VBoxContainer/GradeContainer"]
-text = "—"
-theme_override_font_sizes/font_size = 36
+[node name="GradeValue" type="Label" parent="Center/Panel/Margin/Content/GradeContainer"]
+layout_mode = 2
 theme_override_colors/font_color = Color(1.0, 0.8, 0.2, 1)
+theme_override_font_sizes/font_size = 38
+text = "—"
 
-[node name="BtnRetry" type="Button" parent="VBoxContainer"]
+[node name="BtnRetry" type="Button" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 theme_type_variation = "primary"
 text = "Retry"
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 48)
 
-[node name="BtnMainMenu" type="Button" parent="VBoxContainer"]
+[node name="BtnMainMenu" type="Button" parent="Center/Panel/Margin/Content"]
+layout_mode = 2
 theme_type_variation = "danger"
 text = "Main Menu"
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 46)

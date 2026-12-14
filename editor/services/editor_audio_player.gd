@@ -41,7 +41,7 @@ func _process(_delta: float) -> void:
 			_last_reported_position = pos
 			position_changed.emit(pos)
 
-## Load an audio stream (AudioStreamWAV, AudioStreamOGGVorbis, etc.)
+## Load an audio stream (AudioStreamWAV, AudioStreamOggVorbis, etc.)
 func load_audio(p_stream: AudioStream) -> void:
 	stop()
 	_stream = p_stream
@@ -59,6 +59,16 @@ func load_audio(p_stream: AudioStream) -> void:
 ## Load audio from a file path
 func load_audio_from_path(file_path: String) -> Error:
 	var stream = ResourceLoader.load(file_path)
+	
+	# If ResourceLoader fails (e.g. newly copied file not yet imported),
+	# try loading OGG/WAV directly using AudioStream classes
+	if stream == null:
+		var ext = file_path.get_extension().to_lower()
+		if ext == "ogg":
+			stream = _load_ogg_direct(file_path)
+		elif ext == "wav":
+			stream = _load_wav_direct(file_path)
+	
 	if stream == null:
 		var err_msg = "Failed to load audio: %s" % file_path
 		error_occurred.emit(err_msg)
@@ -71,6 +81,31 @@ func load_audio_from_path(file_path: String) -> Error:
 		var err_msg = "Resource is not an AudioStream: %s" % file_path
 		error_occurred.emit(err_msg)
 		return ERR_INVALID_DATA
+
+## Load OGG file directly by reading raw bytes
+func _load_ogg_direct(file_path: String) -> AudioStream:
+	var file = FileAccess.open(file_path, FileAccess.READ)
+	if file == null:
+		return null
+	var data = file.get_as_bytes()
+	file.close()
+	
+	var stream = AudioStreamOggVorbis.new()
+	stream.data = data
+	return stream
+
+## Load WAV file directly by reading raw bytes
+func _load_wav_direct(file_path: String) -> AudioStream:
+	var file = FileAccess.open(file_path, FileAccess.READ)
+	if file == null:
+		return null
+	var data = file.get_as_bytes()
+	file.close()
+	
+	var stream = AudioStreamWAV.new()
+	# AudioStreamWAV expects RIFF WAV format in data
+	stream.data = data
+	return stream
 
 ## Play from current position (or start if stopped)
 func play() -> void:

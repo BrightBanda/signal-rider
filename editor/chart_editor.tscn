@@ -13,15 +13,21 @@
 [ext_resource type="Script" path="res://editor/components/bpm_controls.gd" id="11"]
 [ext_resource type="Script" path="res://editor/components/note_inspector.gd" id="12"]
 
-[node name="ChartEditor" type="Control" layout_mode=3 anchors_preset=15 script=ExtResource("1")]
+[node name="ChartEditor" type="Control" layout_mode=3 anchors_preset=15]
+script = ExtResource("1")
 size = Vector2(1280, 720)
 
 [node name="Services" type="Node" parent="."]
-[node name="EditorAudioPlayer" type="Node" parent="Services" script=ExtResource("2")]
-[node name="ChartSerializer" type="Node" parent="Services" script=ExtResource("3")]
-[node name="BPMDetector" type="Node" parent="Services" script=ExtResource("4")]
-[node name="WaveformAnalyzer" type="Node" parent="Services" script=ExtResource("5")]
-[node name="ChartEditorState" type="Node" parent="Services" script=ExtResource("6")]
+[node name="EditorAudioPlayer" type="Node" parent="Services"]
+script = ExtResource("2")
+[node name="ChartSerializer" type="Node" parent="Services"]
+script = ExtResource("3")
+[node name="BPMDetector" type="Node" parent="Services"]
+script = ExtResource("4")
+[node name="WaveformAnalyzer" type="Node" parent="Services"]
+script = ExtResource("5")
+[node name="ChartEditorState" type="Node" parent="Services"]
+script = ExtResource("6")
 
 [node name="UI" type="VBoxContainer" parent="."]
 

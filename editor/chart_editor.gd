@@ -13,11 +13,11 @@ class_name ChartEditor
 @onready var waveform_analyzer: WaveformAnalyzer = $Services/WaveformAnalyzer
 @onready var editor_state: ChartEditorState = $Services/ChartEditorState
 
-@onready var toolbar: EditorToolbar = $UI/Toolbar
+@onready var toolbar: EditorToolbar = $UI/TopPanel/Toolbar
 @onready var timeline: Timeline = $UI/TimelineArea/Timeline
 @onready var audio_controls: AudioControls = $UI/BottomPanel/AudioControls
 @onready var bpm_controls: BPMControls = $UI/BottomPanel/BPMControls
-@onready var note_inspector: NoteInspector = $UI/RightPanel/NoteInspector
+@onready var note_inspector: NoteInspector = $UI/BottomPanel/RightPanel/NoteInspector
 @onready var song_info: SongInfoPanel = $UI/TopPanel/SongInfoPanel
 
 var _current_chart: ChartData = null
@@ -65,7 +65,6 @@ func _ready() -> void:
 	bpm_controls.tap_tempo.connect(_on_tap_tempo)
 	bpm_controls.tap_reset.connect(_on_tap_reset)
 	bpm_controls.offset_changed.connect(_on_offset_changed)
-	bpm_controls.detect_bpm_requested.connect(_on_detect_bpm)
 	
 	# Connect note inspector
 	note_inspector.note_updated.connect(_on_note_updated)
@@ -79,6 +78,11 @@ func _ready() -> void:
 	
 	# Initialize editor state
 	editor_state.set_chart(null)
+	
+	# Load default track for testing
+	var default_track = "res://src/music/Inst.ogg"
+	if FileAccess.file_exists(default_track):
+		_on_audio_file_selected(default_track)
 	
 	# Set up input handling
 	_set_up_shortcuts()
@@ -304,18 +308,17 @@ func _on_audio_file_selected(file_path: String) -> void:
 	if not file_path.begins_with(project_music_dir):
 		var dest_path = project_music_dir.path_join(audio_file_name)
 		if not FileAccess.file_exists(dest_path):
-			var da = DirAccess.open(project_music_dir)
-			if da == null:
-				da = DirAccess.create_for_path(project_music_dir)
-				if da:
-					da.make_dir_recursive_absolute(project_music_dir)
-			if da:
-				var copy_err = da.copy(file_path, dest_path)
-				if copy_err != OK:
-					push_warning("Could not copy audio to assets/music/: %s" % copy_err)
-				else:
-					file_path = dest_path
-					print("Audio copied to: %s" % file_path)
+			# Ensure directory exists
+			var mkdir_err = DirAccess.make_dir_recursive_absolute(project_music_dir)
+			if mkdir_err != OK:
+				push_warning("Could not create music directory")
+				return
+			var copy_err = DirAccess.copy_absolute(file_path, dest_path)
+			if copy_err != OK:
+				push_warning("Could not copy audio to assets/music/: %s" % copy_err)
+				return
+			file_path = dest_path
+			print("Audio copied to: %s" % file_path)
 		else:
 			file_path = dest_path
 	
@@ -552,9 +555,6 @@ func _on_offset_changed(offset_sec: float) -> void:
 	_current_chart.offset_sec = offset_sec
 	timeline.set_chart(_current_chart)
 	toolbar.set_chart_saved(false)
-
-	func _on_detect_bpm() -> void:
-		push_warning("BPM detection not yet implemented")
 
 # ---------------------------------------------------------------------------
 # Note Inspector Callbacks

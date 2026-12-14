@@ -42,6 +42,13 @@ func _ready() -> void:
 		music = get_tree().get_first_node_in_group("music_conductor") as AudioStreamPlayer
 	
 	rewards = get_node_or_null("../RhythmRewards")
+
+	var hud = get_node_or_null("../HUD")
+	if hud != null:
+		if hud.has_signal("retry_requested"):
+			hud.retry_requested.connect(restart)
+		if hud.has_signal("main_menu_requested"):
+			hud.main_menu_requested.connect(go_to_main_menu)
 	
 	if signal_system != null and signal_system.has_signal("died"):
 		signal_system.died.connect(_on_signal_died)
@@ -50,7 +57,7 @@ func _ready() -> void:
 	
 	_run_start_time = Time.get_ticks_msec() / 1000.0
 
-	print("Signal Rider — Phases 1–6: Bicycle + Rhythm + Signal Orb")
+	print("Signal Rider — Phases 1–7: Bicycle + Rhythm + Signal Orb")
 	print("Controls: A/D = change lane, P = pedal stroke on the beat (hold for long notes), R = restart")
 	print("Track test: 1 = flat, 2 = downhill, 3 = uphill")
 
@@ -113,7 +120,9 @@ func is_game_over() -> bool:
 	return _game_over
 
 func restart() -> void:
+	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 func go_to_main_menu() -> void:
+	get_tree().paused = false
 	get_tree().change_scene_to_file("res://src/ui/menus/main_menu.tscn")

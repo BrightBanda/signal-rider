@@ -10,11 +10,11 @@ extends Node
 var _pass: int = 0
 var _fail: int = 0
 
-func _game_over_window_visible(hud: Node) -> bool:
+func _game_over_overlay_visible(hud: Node) -> bool:
 	if hud == null:
 		return false
 	for child in hud.get_children():
-		if child is Window and child.visible and String(child.name).begins_with("GameOver"):
+		if child is Control and child.visible and String(child.name).begins_with("GameOver"):
 			return true
 	return false
 
@@ -58,7 +58,7 @@ func _ready() -> void:
 	signal_system.reset_signal(100.0)
 	_check("Signal Orb starts at full health and is alive", signal_system.is_alive() and is_equal_approx(signal_system.get_signal(), 100.0))
 	_check("Starting state is Healthy", signal_system.get_state() == "healthy")
-	_check("Game-over overlay is hidden during play", not _game_over_window_visible(hud))
+	_check("Game-over overlay is hidden during play", not _game_over_overlay_visible(hud))
 	_check("Signal fragments are placed on the course", pickups.get_child_count() >= 3,
 		"count=%d" % pickups.get_child_count())
 	_check("Orb floats behind and beside the rider",
@@ -246,7 +246,7 @@ func _ready() -> void:
 	_check("Signal at zero ends the run", not signal_system.is_alive() and signal_system.get_state() == "dead")
 	_check("Death is emitted once", death_count[0] == 1, "count=%d" % death_count[0])
 	await get_tree().process_frame
-	_check("Run-end overlay becomes visible", _game_over_window_visible(hud))
+	_check("Run-end overlay becomes visible", _game_over_overlay_visible(hud))
 	_check("GameManager records game over", manager.is_game_over())
 	_check("Orb shatters into fragments", orb.get_fragment_count() >= 8,
 		"fragments=%d" % orb.get_fragment_count())

@@ -1,4 +1,4 @@
-extends Window
+extends Control
 class_name GameOver
 
 # ---------------------------------------------------------------------------
@@ -10,49 +10,57 @@ class_name GameOver
 signal retry_requested
 signal main_menu_requested
 
-@onready var stat_score: Label = $VBoxContainer/StatsContainer/StatScore
-@onready var stat_combo: Label = $VBoxContainer/StatsContainer/StatCombo
-@onready var stat_accuracy: Label = $VBoxContainer/StatsContainer/StatAccuracy
-@onready var stat_signal: Label = $VBoxContainer/StatsContainer/StatSignal
-@onready var stat_distance: Label = $VBoxContainer/StatsContainer/StatDistance
-@onready var stat_time: Label = $VBoxContainer/StatsContainer/StatTime
-@onready var grade_value: Label = $VBoxContainer/GradeContainer/GradeValue
-@onready var btn_retry: Button = $VBoxContainer/BtnRetry
-@onready var btn_main_menu: Button = $VBoxContainer/BtnMainMenu
+@onready var stat_score: Label = $Center/Panel/Margin/Content/StatsContainer/StatScore
+@onready var stat_combo: Label = $Center/Panel/Margin/Content/StatsContainer/StatCombo
+@onready var stat_accuracy: Label = $Center/Panel/Margin/Content/StatsContainer/StatAccuracy
+@onready var stat_signal: Label = $Center/Panel/Margin/Content/StatsContainer/StatSignal
+@onready var stat_distance: Label = $Center/Panel/Margin/Content/StatsContainer/StatDistance
+@onready var stat_time: Label = $Center/Panel/Margin/Content/StatsContainer/StatTime
+@onready var grade_value: Label = $Center/Panel/Margin/Content/GradeContainer/GradeValue
+@onready var btn_retry: Button = $Center/Panel/Margin/Content/BtnRetry
+@onready var btn_main_menu: Button = $Center/Panel/Margin/Content/BtnMainMenu
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 	btn_retry.pressed.connect(_on_retry_pressed)
 	btn_main_menu.pressed.connect(_on_main_menu_pressed)
-	
-	# Pause the game
+
 	get_tree().paused = true
 	btn_retry.grab_focus()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_R:
+			get_viewport().set_input_as_handled()
+			_on_retry_pressed()
+		elif event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_on_main_menu_pressed()
+
 func set_stats(stats: Dictionary) -> void:
-	var score = stats.get("score", 0)
-	var max_combo = stats.get("max_combo", 0)
-	var accuracy = stats.get("accuracy", 0.0)
-	var signal_collected = stats.get("signal_collected", 0)
-	var signal_total = stats.get("signal_total", 0)
-	var distance = stats.get("distance", 0.0)
-	var time_sec = stats.get("time", 0.0)
-	
+	var score := int(stats.get("score", 0))
+	var max_combo := int(stats.get("max_combo", 0))
+	var accuracy := float(stats.get("accuracy", 0.0))
+	var signal_collected := int(stats.get("signal_collected", 0))
+	var signal_total := int(stats.get("signal_total", 0))
+	var distance := float(stats.get("distance", 0.0))
+	var time_sec := float(stats.get("time", 0.0))
+
 	stat_score.text = "Score: %s" % _format_number(score)
 	stat_combo.text = "Max Combo: %d" % max_combo
 	stat_accuracy.text = "Accuracy: %.1f%%" % (accuracy * 100.0)
-	stat_signal.text = "Signal Collected: %d / %d" % [signal_collected, signal_total]
-	stat_distance.text = "Distance: %.0fm" % distance
+	stat_signal.text = "Fragments: %d / %d" % [signal_collected, signal_total]
+	stat_distance.text = "Distance: %.0f m" % distance
 	stat_time.text = "Time: %s" % _format_time(time_sec)
-	
-	# Calculate and show grade
-	var grade = _calculate_grade(accuracy, signal_collected, signal_total, score)
+
+	var grade := _calculate_grade(accuracy, signal_collected, signal_total)
 	grade_value.text = grade
 	grade_value.add_theme_color_override("font_color", _grade_color(grade))
 
-func _calculate_grade(accuracy: float, collected: int, total: int, score: int) -> String:
-	var signal_ratio = float(collected) / float(total) if total > 0 else 1.0
-	
-	# Grade thresholds
+func _calculate_grade(accuracy: float, collected: int, total: int) -> String:
+	var signal_ratio := float(collected) / float(total) if total > 0 else 1.0
+
 	if accuracy >= 0.98 and signal_ratio >= 0.95:
 		return "S"
 	elif accuracy >= 0.95 and signal_ratio >= 0.90:
@@ -63,33 +71,32 @@ func _calculate_grade(accuracy: float, collected: int, total: int, score: int) -
 		return "C"
 	elif accuracy >= 0.70 and signal_ratio >= 0.50:
 		return "D"
-	else:
-		return "F"
+	return "F"
 
 func _grade_color(grade: String) -> Color:
 	match grade:
-		"S": return Color(1.0, 0.8, 0.2, 1)    # Gold
-		"A": return Color(0.3, 0.8, 1.0, 1)     # Cyan
-		"B": return Color(0.3, 1.0, 0.4, 1)     # Green
-		"C": return Color(1.0, 0.7, 0.2, 1)     # Orange
-		"D": return Color(1.0, 0.4, 0.3, 1)     # Red
-		"F": return Color(0.7, 0.7, 0.7, 1)     # Grey
-		_: return Color(1.0, 1.0, 1.0, 1)
+		"S": return Color(1.0, 0.8, 0.2, 1.0)
+		"A": return Color(0.3, 0.8, 1.0, 1.0)
+		"B": return Color(0.3, 1.0, 0.4, 1.0)
+		"C": return Color(1.0, 0.7, 0.2, 1.0)
+		"D": return Color(1.0, 0.4, 0.3, 1.0)
+		"F": return Color(0.7, 0.7, 0.7, 1.0)
+		_: return Color(1.0, 1.0, 1.0, 1.0)
 
-func _format_number(num: int) -> String:
-	var str = str(num)
-	var result = ""
-	for i in range(str.length()):
-		if i > 0 and (str.length() - i) % 3 == 0:
+func _format_number(number: int) -> String:
+	var text := str(number)
+	var result := ""
+	for i in range(text.length()):
+		if i > 0 and (text.length() - i) % 3 == 0:
 			result += ","
-		result += str[i]
+		result += text[i]
 	return result
 
 func _format_time(sec: float) -> String:
-	var minutes = int(sec / 60)
-	var seconds = int(sec) % 60
-	var millis = int((sec - int(sec)) * 100)
-	return "%02d:%02d.%02d" % [minutes, seconds, millis]
+	var minutes := int(sec / 60.0)
+	var seconds := int(sec) % 60
+	var millis := int(round((sec - floor(sec)) * 1000.0)) % 1000
+	return "%02d:%02d.%03d" % [minutes, seconds, millis]
 
 func _on_retry_pressed() -> void:
 	get_tree().paused = false
@@ -100,10 +107,3 @@ func _on_main_menu_pressed() -> void:
 	get_tree().paused = false
 	main_menu_requested.emit()
 	queue_free()
-
-func _on_gui_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed:
-		if event.keycode == KEY_R:
-			_on_retry_pressed()
-		elif event.keycode == KEY_ESCAPE:
-			_on_main_menu_pressed()
