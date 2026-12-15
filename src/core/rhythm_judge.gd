@@ -70,6 +70,14 @@ var _last_bpm: float = -1.0
 # repeat. The default practice chart keeps the original looping pattern.
 var _linear: bool = false
 
+## True while a gameplay event (Sprint Jump) owns the pedal. Nothing is
+## scheduled, shown or judged. The chart itself is never modified: notes whose
+## time passed during the suspension are simply skipped on resume
+## (`_skip_before_beat`), and later notes keep their authored beats.
+var suspended: bool = false
+var _skip_before_beat: float = -INF
+var skipped_notes: int = 0
+
 func _ready() -> void:
 	add_to_group("rhythm_judge")
 	conductor = get_node_or_null(conductor_path)
@@ -99,15 +107,17 @@ func _process(_delta: float) -> void:
 	if not is_equal_approx(conductor.bpm, _last_bpm):
 		_last_bpm = conductor.bpm
 		reset_notes()
+	if suspended:
+		return
 	schedule_at(conductor.get_beat_position())
 
 func _on_pedal_pressed() -> void:
-	if conductor == null:
+	if conductor == null or suspended:
 		return
 	judge_press_at(conductor.get_beat_position())
 
 func _on_pedal_released() -> void:
-	if conductor == null:
+	if conductor == null or suspended:
 		return
 	judge_release_at(conductor.get_beat_position())
 
@@ -128,6 +138,8 @@ func schedule_at(now_beat: float) -> void:
 			continue
 		for sub in _expand(entry):
 			var occ := _next_occurrence(float(sub.get("beat", 0.0)), min_beat)
+			if occ < _skip_before_beat:
+				continue
 			var lead := occ - now_beat
 			if lead <= approach_beats and lead >= -miss_window_beats:
 				var id := int(round(occ * 1000.0))
@@ -270,6 +282,28 @@ func get_hit_window_ms() -> float:
 ## stays visible and active for this long after its target beat.
 func get_miss_window_ms() -> float:
 	return _window_ms() + maxf(miss_grace_ms, 0.0)
+
+## Stop (or resume) ordinary note judgement. Suspending removes the notes on
+## screen without scoring them. Resuming skips every note that is already due
+## at `now_beat`, so nothing replays and nothing is moved.
+func set_suspended(value: bool, now_beat: float = 0.0) -> void:
+	if value == suspended:
+		return
+	suspended = value
+	if value:
+		_suspend_beat = now_beat
+		reset_notes()
+	else:
+		_skip_before_beat = now_beat + _calibration_beats(_bpm())
+		for entry in _chart:
+			if String(entry.get("type", "rest")) == "rest":
+				continue
+			for sub in _expand(entry):
+				var b := float(sub.get("beat", 0.0))
+				if b < _skip_before_beat and b >= _suspend_beat:
+					skipped_notes += 1
+
+var _suspend_beat: float = 0.0
 
 ## Clear all scheduled notes (also used when the tempo changes).
 func reset_notes() -> void:

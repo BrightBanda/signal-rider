@@ -77,7 +77,9 @@ func _show_level_select() -> void:
 func _on_level_selected(chart_path: String) -> void:
 	# Keep the selection in memory for the gameplay scene. Do not write
 	# project.godot: chart choice is session state, not a project setting.
-	ProjectSettings.set_setting("signal_rider/selected_chart", chart_path)
+	var is_level := chart_path.begins_with(LevelData.LEVELS_DIR)
+	ProjectSettings.set_setting("signal_rider/selected_level", chart_path if is_level else "")
+	ProjectSettings.set_setting("signal_rider/selected_chart", "" if is_level else chart_path)
 	get_tree().change_scene_to_file("res://src/main.tscn")
 
 func _on_level_select_back() -> void:

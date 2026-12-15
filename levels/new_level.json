@@ -1,0 +1,32 @@
+{
+	"chart_path": "res://charts/2nd Life _ SDMS.json",
+	"environment": "natural",
+	"events": [
+		{
+			"distance": 481.0,
+			"id": 2,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 918.0,
+			"id": 1,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 3.0,
+				"direction": "left_to_right"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		}
+	],
+	"id": "new_level",
+	"name": "Untitled Level",
+	"song_path": "res://src/music/2nd Life _ SDMS.ogg",
+	"track_length": 1000.0,
+	"version": 1
+}

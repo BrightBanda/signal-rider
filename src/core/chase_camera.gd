@@ -42,8 +42,23 @@ extends Camera3D
 
 # The ideal local offset from the bike.
 var target_offset: Vector3 = Vector3.ZERO
+var _base_fov: float = 0.0
+var _kick: float = 0.0
+var _kick_target: float = 0.0
+var _kick_hold: float = 0.0
+
+## Widen the field of view for a moment (take-off, sprint). Purely visual.
+func kick_fov(extra_degrees: float, hold_seconds: float = 0.6) -> void:
+	_kick_target = extra_degrees
+	_kick_hold = hold_seconds
+
+## Hold a standing FOV boost until cleared with set_fov_boost(0).
+func set_fov_boost(extra_degrees: float) -> void:
+	_kick_target = extra_degrees
+	_kick_hold = INF if extra_degrees > 0.0 else 0.0
 
 func _ready() -> void:
+	_base_fov = fov
 	target_offset = Vector3(side_offset, height, distance)
 	# Start at the target offset so there's no initial pop.
 	position = target_offset
@@ -54,6 +69,13 @@ func _process(delta: float) -> void:
 	var bike := get_parent() as Node3D
 	if bike == null:
 		return
+
+	if _kick_hold != INF:
+		_kick_hold = maxf(0.0, _kick_hold - delta)
+		if _kick_hold <= 0.0:
+			_kick_target = 0.0
+	_kick = lerpf(_kick, _kick_target, 1.0 - exp(-8.0 * delta))
+	fov = _base_fov + _kick
 
 	# Smoothly follow the ideal offset. Frame-rate independent smoothing.
 	target_offset = Vector3(side_offset, height, distance)

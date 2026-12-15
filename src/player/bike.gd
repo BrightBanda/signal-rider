@@ -5,6 +5,11 @@ extends CharacterBody3D
 ## damage, stun and drain grace; Phase 7's NearMissSystem uses it to cancel a
 ## pending lane-change near miss.
 signal crashed(collider: Node)
+## Fired when the rider starts or stops tucking.
+signal tuck_changed(tucking: bool)
+## Fired when a jump starts and when the bike lands again.
+signal jumped(strength: float)
+signal landed
 signal lane_shift_started(from_lane: int, to_lane: int)
 
 # ---------------------------------------------------------------------------
@@ -108,6 +113,11 @@ signal lane_shift_started(from_lane: int, to_lane: int)
 # Internal state
 var steer_input: float = 0.0   # -1..1 animation signal while changing lanes
 var current_lean: float = 0.0  # degrees, applied to bike_model.rotation.z (roll)
+var _tucking: bool = false
+var _airborne: bool = false
+var _air_vy: float = 0.0
+var _ground_y: float = 0.0
+const JUMP_GRAVITY: float = 22.0
 var current_lane: int = 1      # 0 = left, 1 = centre, 2 = right (for 3 lanes)
 var grade: float = 0.0         # -1 downhill .. +1 uphill (0 = flat)
 var _lane_from_x: float = 0.0
@@ -251,12 +261,46 @@ func _process(delta: float) -> void:
 ## Input is edge-triggered so holding a direction does not skip lanes, but a
 ## new press may immediately retarget an in-progress lane change.
 func _update_lane_input() -> void:
+	_update_tuck()
 	if _stun_remaining > 0.0:
 		return
 	if Input.is_action_just_pressed("steer_left"):
 		request_lane_shift(-1)
 	elif Input.is_action_just_pressed("steer_right"):
 		request_lane_shift(1)
+
+## Tucking: hold S / Down to crouch low. It does nothing by itself; hazards
+## such as wind zones read `is_tucking()` to lessen their effect.
+func _update_tuck() -> void:
+	var want := Input.is_action_pressed("tuck") and _stun_remaining <= 0.0
+	if want == _tucking:
+		return
+	_tucking = want
+	if bike_model:
+		bike_model.scale.y = 0.82 if _tucking else 1.0
+	tuck_changed.emit(_tucking)
+
+func is_tucking() -> bool:
+	return _tucking
+
+## Launches the bike upward at `strength` m/s. Forward speed is untouched, so
+## the same jump covers more ground when the bike is faster.
+func launch(strength: float, ground_y: float = NAN) -> void:
+	if _airborne or strength <= 0.0:
+		return
+	_ground_y = global_position.y if is_nan(ground_y) else ground_y
+	_airborne = true
+	_air_vy = strength
+	velocity.y = strength
+	jumped.emit(strength)
+
+func is_airborne() -> bool:
+	return _airborne
+
+## Shoves the bike one lane sideways (wind). Returns false at the track edge
+## or while stunned.
+func push_lane(direction: int) -> bool:
+	return request_lane_shift(direction)
 
 ## Requests a one-lane move. A request made during a move retargets from the
 ## bike's current x so quick double-taps stay responsive instead of waiting.
@@ -408,6 +452,9 @@ func _apply_movement(delta: float) -> void:
 	var prev_y := velocity.y
 	velocity = -global_transform.basis.z * speed
 	velocity.y = prev_y
+	if _airborne:
+		_air_vy -= JUMP_GRAVITY * delta
+		velocity.y = _air_vy
 
 	# NOTE: distance is no longer integrated from `speed` here. It is measured
 	# from the body's real displacement in _move_and_measure(), so a bike that
@@ -420,6 +467,12 @@ func _move_and_measure() -> void:
 	var before := global_position
 	var forward := -global_transform.basis.z
 	move_and_slide()
+	if _airborne and _air_vy < 0.0 and global_position.y <= _ground_y:
+		global_position.y = _ground_y
+		_airborne = false
+		_air_vy = 0.0
+		velocity.y = 0.0
+		landed.emit()
 	var moved := (global_position - before).dot(forward)
 	if moved > 0.0:
 		_distance_traveled += moved

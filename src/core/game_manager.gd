@@ -19,6 +19,7 @@ const ChartSerializerScript = preload("res://editor/services/chart_serializer.gd
 var signal_system: SignalSystem = null
 var music: AudioStreamPlayer = null
 var rewards: RhythmRewards = null
+var level_runtime: LevelRuntime = null
 
 var _game_over: bool = false
 var _run_start_time: float = 0.0
@@ -60,7 +61,7 @@ func _ready() -> void:
 	_run_start_time = Time.get_ticks_msec() / 1000.0
 
 	print("Signal Rider — Phases 1–7: Bicycle + Rhythm + Signal Orb")
-	print("Controls: A/D = change lane, P = pedal stroke on the beat (hold for long notes), R = restart")
+	print("Controls: A/D = change lane, P = pedal stroke on the beat (hold for long notes), S = tuck, R = restart")
 	print("Track test: 1 = flat, 2 = downhill, 3 = uphill")
 
 	if bike:
@@ -76,6 +77,10 @@ func _ready() -> void:
 ## Load the chart chosen in level select, or the saved chart launched by the
 ## editor's Preview button. A plain gameplay launch keeps the practice loop.
 func _load_session_chart() -> void:
+	var level_path := String(ProjectSettings.get_setting("signal_rider/selected_level", ""))
+	if not level_path.is_empty():
+		_load_session_level(level_path)
+		return
 	var preview_path := String(ProjectSettings.get_setting("signal_rider/preview_chart", ""))
 	var chart_path := preview_path
 	if chart_path.is_empty():
@@ -95,6 +100,30 @@ func _load_session_chart() -> void:
 		return
 
 	_apply_chart(chart, not preview_path.is_empty())
+
+## Play a level from the Level Editor: its chart supplies the song and notes,
+## and a LevelRuntime plays its world and music events on top.
+func _load_session_level(level_path: String) -> void:
+	var level := LevelData.load_from(level_path)
+	if level == null:
+		push_warning("GameManager: could not load level %s" % level_path)
+		return
+	var errors := level.validate()
+	if not errors.is_empty():
+		push_warning("GameManager: level has problems: %s" % "; ".join(errors))
+	if not level.chart_path.is_empty() and FileAccess.file_exists(level.chart_path):
+		var chart: ChartData = ChartSerializerScript.new().load_chart(level.chart_path)
+		if chart != null:
+			_apply_chart(chart, false)
+	else:
+		push_warning("GameManager: level '%s' has no chart; playing without notes or music." % level.level_name)
+	level_runtime = LevelRuntime.new()
+	level_runtime.name = "LevelRuntime"
+	get_parent().add_child(level_runtime)
+	level_runtime.setup(level, bike as Bike, music as MusicConductor, get_node_or_null("../Obstacles") as Node3D)
+	var hud = get_node_or_null("../HUD")
+	if hud != null and hud.has_method("show_message"):
+		hud.show_message("Level: %s" % level.level_name, 2.0)
 
 func _apply_chart(chart: ChartData, is_preview: bool) -> void:
 	var entries: Array = []

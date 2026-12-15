@@ -153,6 +153,9 @@ func _validate_params(ev: LevelEvent, tag: String, errors: Array[String]) -> voi
 	for key in ev.params.keys():
 		if not known.has(key):
 			errors.append("%s: unknown parameter '%s'" % [tag, key])
+	if ev.type == "animal_crossing" and ev.params.has("trigger_lead"):
+		if ev.distance - float(ev.params["trigger_lead"]) < 0.0:
+			errors.append("%s: it starts moving before the beginning of the track" % tag)
 	if ev.type == "sprint_jump" and ev.params.has("sprint_zone_length") and ev.params.has("trigger_offset"):
 		if float(ev.params["sprint_zone_length"]) > float(ev.params["trigger_offset"]):
 			errors.append("%s: the sprint zone cannot be longer than the warning distance" % tag)

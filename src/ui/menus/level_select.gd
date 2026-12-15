@@ -57,6 +57,28 @@ func _scan_charts() -> void:
 	dir.list_dir_end()
 
 	_charts.sort_custom(_sort_by_song_name)
+	_scan_levels()
+
+## Levels made in the Level Editor are listed after the plain charts.
+func _scan_levels() -> void:
+	for path in LevelData.list_levels():
+		var level := LevelData.load_from(path)
+		if level == null:
+			continue
+		var chart_info: Variant = null
+		if not level.chart_path.is_empty():
+			chart_info = _load_chart_info(level.chart_path)
+		_charts.append({
+			"path": path,
+			"is_level": true,
+			"song": "Level: %s" % level.level_name,
+			"song_path": level.song_path,
+			"bpm": float(chart_info["bpm"]) if chart_info != null else 0.0,
+			"duration": float(chart_info["duration"]) if chart_info != null else 0.0,
+			"note_count": int(chart_info["note_count"]) if chart_info != null else 0,
+			"version": level.version,
+			"author": "%d events" % level.events.size(),
+		})
 
 func _load_chart_info(path: String) -> Variant:
 	var file := FileAccess.open(path, FileAccess.READ)

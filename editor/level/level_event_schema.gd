@@ -46,12 +46,13 @@ const TYPES: Dictionary = {
 	"animal_crossing": {
 		"label": "Animal Crossing",
 		"color": Color(0.85, 0.7, 0.35),
-		"trigger": TRIGGER_WORLD,   # distance = where the crossing is triggered
+		"trigger": TRIGGER_WORLD,   # distance = the line the animal crosses
 		"lane": false,
 		"length": false,
 		"params": [
 			{"key": "animal", "label": "Animal", "kind": "enum", "options": ["goat", "chicken"], "default": "goat"},
 			{"key": "direction", "label": "Crosses", "kind": "enum", "options": ["left_to_right", "right_to_left"], "default": "left_to_right"},
+			{"key": "trigger_lead", "label": "Starts moving before line (m)", "kind": "float", "min": 5.0, "max": 150.0, "step": 1.0, "default": 40.0},
 			{"key": "crossing_speed", "label": "Crossing speed (m/s)", "kind": "float", "min": 0.5, "max": 12.0, "step": 0.1, "default": 3.0},
 		],
 	},

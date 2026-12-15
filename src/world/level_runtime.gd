@@ -1,0 +1,257 @@
+extends Node
+class_name LevelRuntime
+
+# ---------------------------------------------------------------------------
+# Signal Rider — Level runtime (Gameplay Events, Phase 2)
+# ---------------------------------------------------------------------------
+# Plays a LevelData file in the game. It is the event *framework*; the
+# behaviour of each event type is supplied by handlers (obstacles here, the
+# rest in later phases).
+#
+# Two clocks, never mixed (see the Phase 1 audit):
+#   * WORLD_DISTANCE events compare against Bike.get_track_position().
+#   * MUSIC_BEAT events compare against MusicConductor.get_beat_position().
+# Nothing here ever touches the music, and the bike's speed never moves a
+# beat-triggered event.
+#
+# Every event goes PENDING -> ACTIVE (start reached) -> DONE (end passed) and
+# fires each transition once. A zone (wind) has a start and end; a point event
+# (obstacle, ramp) starts and ends at the same place. A fast bike cannot skip
+# an event because the check is "position >= start", not "position == start".
+# ---------------------------------------------------------------------------
+
+signal event_started(ev: LevelEvent)
+signal event_ended(ev: LevelEvent)
+signal track_end_reached
+
+enum State { PENDING, ACTIVE, DONE }
+
+const SPAWN_LOOKAHEAD: float = 400.0   # metres ahead at which physical objects exist
+const OBSTACLE_SIZES := {
+	"rock": Vector3(1.6, 1.0, 1.6),
+	"pothole": Vector3(2.4, 0.2, 2.4),
+	"cart": Vector3(2.4, 1.4, 3.2),
+}
+const OBSTACLE_COLORS := {
+	"rock": Color(0.45, 0.4, 0.36),
+	"pothole": Color(0.12, 0.09, 0.07),
+	"cart": Color(0.6, 0.35, 0.15),
+}
+
+@export var debug_print: bool = true
+
+var level: LevelData = null
+var bike: Bike = null
+var conductor: MusicConductor = null
+var obstacles_root: Node3D = null
+var wind: WindSystem = null
+var animals: AnimalSystem = null
+var sprint: SprintJumpSystem = null
+var environment: EnvironmentSystem = null
+
+var _world_events: Array[LevelEvent] = []   # sorted by distance
+var _music_events: Array[LevelEvent] = []   # sorted by beat
+var _state: Dictionary = {}                 # event id -> State
+var _spawned: Dictionary = {}               # event id -> Node3D
+var _end_reached: bool = false
+var _handlers: Dictionary = {}              # type -> Callable(ev, phase)
+var log: Array[String] = []                 # fired events, for tests
+
+func _ready() -> void:
+	add_to_group("level_runtime")
+	register_handler("obstacle", _handle_obstacle)
+
+## Handlers receive (ev, "start" | "end"). Later phases register theirs here.
+func register_handler(type_name: String, handler: Callable) -> void:
+	_handlers[type_name] = handler
+
+func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obstacles: Node3D) -> void:
+	level = p_level
+	bike = p_bike
+	conductor = p_conductor
+	obstacles_root = p_obstacles
+	_world_events.clear()
+	_music_events.clear()
+	_state.clear()
+	_spawned.clear()
+	_end_reached = false
+	for ev in level.events:
+		_state[ev.id] = State.PENDING
+		if ev.is_music_event():
+			_music_events.append(ev)
+		else:
+			_world_events.append(ev)
+	_world_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return start_distance(a) < start_distance(b))
+	_music_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return a.beat < b.beat)
+	_prepare_world()
+	wind = WindSystem.new()
+	wind.name = "WindSystem"
+	add_child(wind)
+	wind.setup(bike, get_tree().current_scene.get_node_or_null("HUD"), obstacles_root)
+	register_handler("wind_zone", wind.handle)
+	var scene := get_tree().current_scene
+	animals = AnimalSystem.new()
+	animals.name = "AnimalSystem"
+	add_child(animals)
+	animals.setup(bike)
+	register_handler("animal_crossing", animals.handle)
+	sprint = SprintJumpSystem.new()
+	sprint.name = "SprintJumpSystem"
+	add_child(sprint)
+	sprint.setup(bike, conductor, scene.get_node_or_null("RhythmJudge") as RhythmJudge, scene.get_node_or_null("HUD"), obstacles_root)
+	register_handler("sprint_jump", sprint.handle)
+	for ev in _world_events:
+		if ev.type == "sprint_jump":
+			sprint.add_ramp(ev)
+	environment = EnvironmentSystem.new()
+	environment.name = "EnvironmentSystem"
+	add_child(environment)
+	environment.setup(level, conductor, scene)
+	register_handler("environment_shift", environment.handle)
+	if debug_print:
+		print("LevelRuntime: '%s' - %d world events, %d music events, %.0f m track" % [
+			level.level_name, _world_events.size(), _music_events.size(), level.track_length])
+
+# ---------------------------------------------------------------------------
+# Per-frame evaluation
+# ---------------------------------------------------------------------------
+
+func _physics_process(_delta: float) -> void:
+	if level == null or bike == null:
+		return
+	update(bike.get_track_position(), _current_beat())
+
+func _current_beat() -> float:
+	if conductor == null or not conductor.playing:
+		return -1.0
+	return conductor.get_beat_position()
+
+## Evaluate every event against the two clocks. Public so tests can drive it.
+func update(track_pos: float, beat_pos: float) -> void:
+	for ev in _world_events:
+		if _state[ev.id] == State.DONE:
+			continue
+		_spawn_if_near(ev, track_pos)
+		if _state[ev.id] == State.PENDING and track_pos >= start_distance(ev):
+			_start(ev)
+		if _state[ev.id] == State.ACTIVE and track_pos >= _end_distance(ev):
+			_end(ev)
+		# Events are sorted by start, so once one is still pending and far
+		# ahead, later point events cannot be due yet - but zones may overlap,
+		# so keep scanning only while the lookahead window could matter.
+		if _state[ev.id] == State.PENDING and start_distance(ev) > track_pos + SPAWN_LOOKAHEAD:
+			break
+	if beat_pos >= 0.0:
+		for ev in _music_events:
+			if _state[ev.id] == State.DONE:
+				continue
+			if _state[ev.id] == State.PENDING and beat_pos >= ev.beat:
+				_start(ev)
+				_end(ev)   # music events are instantaneous triggers
+	if not _end_reached and track_pos >= level.track_length:
+		_end_reached = true
+		if debug_print:
+			print("LevelRuntime: reached end of track (%.0f m)" % level.track_length)
+		track_end_reached.emit()
+
+## Where an event becomes active. Most start at their own position; Sprint
+## Jump starts at its warning point and animals start moving ahead of their
+## crossing line.
+func start_distance(ev: LevelEvent) -> float:
+	match ev.type:
+		"sprint_jump":
+			return maxf(0.0, ev.distance - float(ev.params.get("trigger_offset", 0.0)))
+		"animal_crossing":
+			return maxf(0.0, ev.distance - float(ev.params.get("trigger_lead", 0.0)))
+	return ev.distance
+
+func _end_distance(ev: LevelEvent) -> float:
+	return ev.distance + (ev.length if LevelEventSchema.has_length(ev.type) else 0.0)
+
+func _start(ev: LevelEvent) -> void:
+	_state[ev.id] = State.ACTIVE
+	_log_event(ev, "start")
+	if _handlers.has(ev.type):
+		(_handlers[ev.type] as Callable).call(ev, "start")
+	event_started.emit(ev)
+
+func _end(ev: LevelEvent) -> void:
+	if _state[ev.id] == State.DONE:
+		return
+	_state[ev.id] = State.DONE
+	_log_event(ev, "end")
+	if _handlers.has(ev.type):
+		(_handlers[ev.type] as Callable).call(ev, "end")
+	event_ended.emit(ev)
+
+func _log_event(ev: LevelEvent, phase: String) -> void:
+	var where := "beat %.2f" % ev.beat if ev.is_music_event() else "%.1f m" % (_end_distance(ev) if phase == "end" else start_distance(ev))
+	var line := "%s #%d %s @ %s%s" % [ev.type, ev.id, phase, where, "" if _handlers.has(ev.type) else "  (no handler yet)"]
+	log.append(line)
+	if debug_print:
+		print("LevelRuntime: " + line)
+
+func get_state(ev: LevelEvent) -> int:
+	return int(_state.get(ev.id, State.PENDING))
+
+# ---------------------------------------------------------------------------
+# World: ground extent and spawning
+# ---------------------------------------------------------------------------
+
+## Stretch the starting ground to cover the whole level and remove the
+## hand-placed test obstacles so only the level's own obstacles exist.
+func _prepare_world() -> void:
+	if obstacles_root != null:
+		for child in obstacles_root.get_children():
+			child.queue_free()
+	var scene := get_tree().current_scene if get_tree() != null else null
+	if scene == null:
+		return
+	var span := level.track_length + 240.0          # 40 m behind the start, 200 m past the end
+	var centre_z := -(level.track_length + 200.0 - 40.0) * 0.5
+	var mesh := scene.get_node_or_null("Track/TrackMesh") as MeshInstance3D
+	if mesh != null:
+		mesh.scale.z = span / 100.0
+		mesh.position.z = centre_z
+	var col := scene.get_node_or_null("Track/TrackCollision") as CollisionShape3D
+	if col != null and col.shape is BoxShape3D:
+		(col.shape as BoxShape3D).size.z = span
+		col.position.z = centre_z
+	for lane_line in ["LeftLaneLine", "RightLaneLine"]:
+		var m := scene.get_node_or_null("Track/LaneGuides/" + lane_line) as MeshInstance3D
+		if m != null:
+			m.scale.z = span / 680.0
+			m.position.z = centre_z
+
+func _spawn_if_near(ev: LevelEvent, track_pos: float) -> void:
+	if ev.type != "obstacle" or _spawned.has(ev.id):
+		return
+	if ev.distance - track_pos <= SPAWN_LOOKAHEAD:
+		_spawn_obstacle(ev)
+
+func _lane_x(lane: int) -> float:
+	return bike.get_lane_center_x(lane) if bike != null else (lane - 1) * 3.4
+
+func _spawn_obstacle(ev: LevelEvent) -> void:
+	if obstacles_root == null:
+		return
+	var kind := String(ev.params.get("kind", "rock"))
+	var size: Vector3 = OBSTACLE_SIZES.get(kind, OBSTACLE_SIZES["rock"])
+	var box := CSGBox3D.new()
+	box.name = "Level_%s_%d" % [kind, ev.id]
+	box.size = size
+	box.use_collision = true
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = OBSTACLE_COLORS.get(kind, Color.GRAY)
+	mat.roughness = 0.85
+	box.material = mat
+	# Sits on the ground (ground top is y = 0.5 in main.tscn).
+	obstacles_root.add_child(box)
+	box.global_position = Vector3(_lane_x(ev.lane), 0.5 + size.y * 0.5, -ev.distance)
+	_spawned[ev.id] = box
+
+# Obstacles are physical and always present; the start/end hooks just mark
+# when the bike passes them (useful for debug and scoring later).
+func _handle_obstacle(ev: LevelEvent, phase: String) -> void:
+	if phase == "start" and not _spawned.has(ev.id):
+		_spawn_obstacle(ev)

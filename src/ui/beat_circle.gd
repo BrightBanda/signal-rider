@@ -71,6 +71,22 @@ var _ripples: Array = []
 var _flash_color: Color = WHITE
 var _flash_time: float = 0.0
 
+## Sprint Jump mode: the circle stops showing chart notes and becomes a flashing
+## effort gauge. Driven by SprintJumpSystem; the circle still never reads input.
+var sprint_active: bool = false
+var sprint_effort: float = 0.0     # 0..1 of max effort
+var sprint_required: float = 0.5   # 0..1 marker for the success threshold
+var sprint_time: float = 0.0
+
+func set_sprint_mode(active: bool) -> void:
+	sprint_active = active
+	sprint_time = 0.0
+	queue_redraw()
+
+func set_sprint_effort(effort_fraction: float, required_fraction: float) -> void:
+	sprint_effort = clampf(effort_fraction, 0.0, 1.0)
+	sprint_required = clampf(required_fraction, 0.0, 1.0)
+
 func _ready() -> void:
 	add_to_group("beat_circle")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,6 +107,8 @@ func _ready() -> void:
 	set_process(true)
 
 func _process(delta: float) -> void:
+	if sprint_active:
+		sprint_time += delta
 	if _flash_time > 0.0:
 		_flash_time = maxf(0.0, _flash_time - delta)
 
@@ -203,6 +221,10 @@ func _draw() -> void:
 	# hazards. No extra rings or pulses compete with the target.
 	draw_circle(target, radius + 9.0, Color(0.0, 0.0, 0.0, 0.42))
 
+	if sprint_active:
+		_draw_sprint(target, radius)
+		return
+
 	var ring := Color(1.0, 1.0, 1.0, 0.92)
 	if _flash_time > 0.0:
 		var f := _flash_time / maxf(flash_duration, 0.001)
@@ -245,6 +267,23 @@ func _draw() -> void:
 		var gc := MISS_GREY
 		gc.a = ga
 		draw_circle(gpos, gr, gc)
+
+func _draw_sprint(target: Vector2, radius: float) -> void:
+	var flash := 0.5 + 0.5 * sin(sprint_time * TAU * 4.0)   # 4 flashes a second
+	var hot := Color(1.0, 0.3, 0.7).lerp(Color(1.0, 0.95, 0.4), flash)
+	draw_circle(target, radius * (1.0 + 0.25 * flash), Color(hot.r, hot.g, hot.b, 0.22))
+	draw_arc(target, radius, 0.0, TAU, 64, hot, 3.5, true)
+	# Effort gauge around the ring, starting at the top.
+	var start := -PI * 0.5
+	var outer := radius + 10.0
+	draw_arc(target, outer, 0.0, TAU, 64, Color(1, 1, 1, 0.18), 6.0, true)
+	if sprint_effort > 0.0:
+		var done := sprint_effort >= sprint_required
+		draw_arc(target, outer, start, start + TAU * sprint_effort, 64,
+			Color(0.3, 1.0, 0.5) if done else Color(1.0, 0.75, 0.2), 6.0, true)
+	var tick := start + TAU * sprint_required
+	draw_line(target + Vector2(cos(tick), sin(tick)) * (outer - 8.0),
+		target + Vector2(cos(tick), sin(tick)) * (outer + 8.0), Color.WHITE, 3.0)
 
 func _draw_note(note: Dictionary, now_beat: float) -> void:
 	var pos := get_note_position(note, now_beat)
