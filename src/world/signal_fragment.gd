@@ -15,7 +15,7 @@ extends Area3D
 @export var bob_speed: float = 2.2
 @export var spin_speed: float = 1.4
 
-var signal_system: Node = null
+var signal_system: SignalSystem = null
 var _base_y: float = 0.0
 var _time: float = 0.0
 

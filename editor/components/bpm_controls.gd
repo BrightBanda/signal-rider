@@ -12,12 +12,16 @@ signal tap_tempo
 signal tap_reset
 signal offset_changed(offset: float)
 signal detect_bpm_requested
+signal time_signature_changed(beats: int, unit: int)
 
 @onready var bpm_spin: SpinBox = $BPMSpin
 @onready var btn_tap: Button = $TapTempo
 @onready var lbl_tap_status: Label = $TapStatus
+@onready var time_sig_option: OptionButton = $TimeSigOption
 @onready var offset_spin: SpinBox = $OffsetSpin
 @onready var btn_detect: Button = $DetectBPM
+
+const TIME_SIGNATURES: Array = [[4, 4], [3, 4], [6, 8], [2, 4], [5, 4], [7, 8]]
 
 var _tap_count: int = 0
 var _tap_bpm: float = 0.0
@@ -43,6 +47,12 @@ func _ready() -> void:
 	
 	btn_detect.pressed.connect(detect_bpm_requested.emit)
 
+	time_sig_option.clear()
+	for sig in TIME_SIGNATURES:
+		time_sig_option.add_item("%d / %d" % [sig[0], sig[1]])
+	time_sig_option.select(0)
+	time_sig_option.item_selected.connect(func(i: int): time_signature_changed.emit(TIME_SIGNATURES[i][0], TIME_SIGNATURES[i][1]))
+
 func set_bpm(bpm: float) -> void:
 	bpm_spin.value = clamp(bpm, bpm_spin.min_value, bpm_spin.max_value)
 
@@ -61,10 +71,10 @@ func set_tap_info(count: int, bpm: float) -> void:
 	_tap_bpm = bpm
 	
 	if count < 2:
-		lbl_tap_status.text = "Tap %d (need 2+)" % count
+		lbl_tap_status.text = "%d" % count
 		lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7, 1))
 	elif count >= 2:
-		lbl_tap_status.text = "Tap %d → ≈%.0f BPM" % [count, bpm]
+		lbl_tap_status.text = "%d → %.0f" % [count, bpm]
 		lbl_tap_status.add_theme_color_override("font_color", Color(0.4, 1, 0.4, 1))
 
 func reset_tap_display() -> void:
@@ -72,3 +82,10 @@ func reset_tap_display() -> void:
 	_tap_bpm = 0.0
 	lbl_tap_status.text = ""
 	lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7, 1))
+
+func set_time_signature(beats: int, unit: int) -> void:
+	for i in TIME_SIGNATURES.size():
+		if TIME_SIGNATURES[i][0] == beats and TIME_SIGNATURES[i][1] == unit:
+			time_sig_option.select(i)
+			return
+	time_sig_option.select(0)

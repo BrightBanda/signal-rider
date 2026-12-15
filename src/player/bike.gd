@@ -103,7 +103,7 @@ signal lane_shift_started(from_lane: int, to_lane: int)
 @export_group("References")
 
 @onready var bike_model: Node3D = get_node("BikeModel")
-@onready var pedal_input = get_node_or_null("PedalInput")
+@onready var pedal_input: PedalInput = get_node_or_null("PedalInput")
 
 # Internal state
 var steer_input: float = 0.0   # -1..1 animation signal while changing lanes

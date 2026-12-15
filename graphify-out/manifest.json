@@ -1,0 +1,80 @@
+{
+  ".mcp.json": {
+    "mtime": 1797004469.8798919,
+    "seen": 1797337755.877675,
+    "ast_hash": "fc5ab68aa82d175bd43d524c8491a3bf",
+    "semantic_hash": ""
+  },
+  "charts/example_chart.json": {
+    "mtime": 1797319820.3544679,
+    "seen": 1797337755.8776853,
+    "ast_hash": "3a87d63b2c5b94090e9a6baed916e118",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797232620.0858335,
+    "seen": 1797337755.8776908,
+    "ast_hash": "6bcab0b4f7c50bb9ae685c7868a4c8eb",
+    "semantic_hash": ""
+  },
+  "test_mcp.js": {
+    "mtime": 1797232502.9945982,
+    "seen": 1797337755.8776937,
+    "ast_hash": "7294583baebefd43d80c9036b538293a",
+    "semantic_hash": ""
+  },
+  ".kilo/command/graphify.md": {
+    "mtime": 1797327311.4854174,
+    "seen": 1797337755.8776963,
+    "ast_hash": "69cf1199081cfc5c1f9a9ebc5208efee",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1797327731.2007465,
+    "seen": 1797337755.8776987,
+    "ast_hash": "985c2e1d3d6b1b9d10b6521b4361a295",
+    "semantic_hash": ""
+  },
+  "docs/IMPLEMENTATION_NOTES.md": {
+    "mtime": 1797218570.8408551,
+    "seen": 1797337755.8777013,
+    "ast_hash": "1e0dc729f20c75d7cd5fee8a8056f16b",
+    "semantic_hash": ""
+  },
+  "docs/Signal_Rider_Core_Mechanics_Implementation_Plan.txt": {
+    "mtime": 1797162931.3666267,
+    "seen": 1797337755.8777037,
+    "ast_hash": "37eb6153fc074452d6bd16f01efc5f2f",
+    "semantic_hash": ""
+  },
+  "editor/README.md": {
+    "mtime": 1797225016.8611536,
+    "seen": 1797337755.8777058,
+    "ast_hash": "6869c878f90b444796bfec801ea84c84",
+    "semantic_hash": ""
+  },
+  "icon.svg": {
+    "mtime": 1797001743.4214213,
+    "seen": 1797337755.8777077,
+    "ast_hash": "a16f2eed1b4496c4abf03d329708ba09",
+    "semantic_hash": ""
+  },
+  "assets/music/Inst.ogg": {
+    "mtime": 1797220776.1392484,
+    "seen": 1797337755.8777103,
+    "ast_hash": "0f8390ea4222d4400d52538a7276bb53",
+    "semantic_hash": ""
+  },
+  "src/music/Inst.ogg": {
+    "mtime": 1786564426.0,
+    "seen": 1797337755.877713,
+    "ast_hash": "0f8390ea4222d4400d52538a7276bb53",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1797232620.0908337,
+    "seen": 1797337755.877715,
+    "ast_hash": "7a7f54dfe51bc71a0aac65128023f323",
+    "semantic_hash": ""
+  }
+}

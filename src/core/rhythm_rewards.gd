@@ -1,3 +1,4 @@
+class_name RhythmRewards
 extends Node
 
 # ---------------------------------------------------------------------------
@@ -132,8 +133,8 @@ signal perfect_hit()
 ## Print each applied reward. Handy while tuning Phase 5.
 @export var debug_print: bool = false
 
-var judge: Node = null
-var bike: Node = null
+var judge: RhythmJudge = null
+var bike: Bike = null
 
 var _last_reward: Dictionary = {}
 

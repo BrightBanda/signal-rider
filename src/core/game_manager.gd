@@ -16,9 +16,9 @@ const ChartSerializerScript = preload("res://editor/services/chart_serializer.gd
 
 @onready var bike: CharacterBody3D = _find_bike()
 
-var signal_system: Node = null
+var signal_system: SignalSystem = null
 var music: AudioStreamPlayer = null
-var rewards: Node = null
+var rewards: RhythmRewards = null
 
 var _game_over: bool = false
 var _run_start_time: float = 0.0

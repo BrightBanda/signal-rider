@@ -1,0 +1,2852 @@
+{
+ "main_scene": "res://src/ui/menus/main_menu.tscn",
+ "autoloads": [
+  [
+   "MCPGameBridge",
+   "res://addons/godot_mcp/game_bridge/mcp_game_bridge.gd"
+  ]
+ ],
+ "scripts": {
+  "src/core/beat_chart.gd": {
+   "class": "BeatChart",
+   "extends": "RefCounted",
+   "lines": 41,
+   "signals": [],
+   "funcs": [
+    "build_default"
+   ]
+  },
+  "src/core/chase_camera.gd": {
+   "class": "ChaseCamera",
+   "extends": "Camera3D",
+   "lines": 71,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process"
+   ]
+  },
+  "src/core/game_manager.gd": {
+   "class": "GameManager",
+   "extends": "Node",
+   "lines": 222,
+   "signals": [
+    [
+     "game_over",
+     "(stats: Dictionary)"
+    ],
+    [
+     "restart_requested",
+     ""
+    ],
+    [
+     "main_menu_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_find_bike",
+    "_ready",
+    "_load_session_chart",
+    "_apply_chart",
+    "_resolve_audio_path",
+    "_clear_preview_settings",
+    "_process",
+    "_on_signal_died",
+    "is_game_over",
+    "restart",
+    "go_to_main_menu"
+   ]
+  },
+  "src/core/music_conductor.gd": {
+   "class": "MusicConductor",
+   "extends": "AudioStreamPlayer",
+   "lines": 316,
+   "signals": [
+    [
+     "beat",
+     "(beat_index: int)"
+    ],
+    [
+     "bar",
+     "(bar_index: int)"
+    ],
+    [
+     "tap_evaluated",
+     "(result: Dictionary)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_exit_tree",
+    "_process",
+    "get_song_position",
+    "get_absolute_song_position",
+    "get_loop_length",
+    "get_beat_position",
+    "get_beat_time",
+    "get_next_beat_index",
+    "time_until_next_beat",
+    "get_nearest_beat",
+    "evaluate_position",
+    "register_tap",
+    "_update_beats",
+    "set_bpm",
+    "set_calibration_offset_ms",
+    "set_input_buffer_ms",
+    "cut_for",
+    "_rebuild_stream",
+    "_reset_clock",
+    "_build_click_track"
+   ]
+  },
+  "src/core/rhythm_judge.gd": {
+   "class": "RhythmJudge",
+   "extends": "Node",
+   "lines": 355,
+   "signals": [
+    [
+     "note_spawned",
+     "(note: Dictionary)"
+    ],
+    [
+     "note_resolved",
+     "(note: Dictionary, result: String)"
+    ],
+    [
+     "note_hold_started",
+     "(note: Dictionary)"
+    ],
+    [
+     "tap_ignored",
+     "(now_beat: float)"
+    ],
+    [
+     "chart_reset",
+     "()"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_on_pedal_pressed",
+    "_on_pedal_released",
+    "schedule_at",
+    "judge_press_at",
+    "judge_release_at",
+    "get_active_notes",
+    "get_chart_entries",
+    "get_pattern_beats",
+    "load_linear_chart",
+    "get_hit_window_ms",
+    "get_miss_window_ms",
+    "reset_notes",
+    "_expand",
+    "_next_occurrence",
+    "_resolve",
+    "_remove_active",
+    "_prune_spawned",
+    "_classify",
+    "_debug",
+    "_bpm",
+    "_window_ms",
+    "_miss_window_ms",
+    "_calibration_beats"
+   ]
+  },
+  "src/core/rhythm_rewards.gd": {
+   "class": "RhythmRewards",
+   "extends": "Node",
+   "lines": 350,
+   "signals": [
+    [
+     "speed_reward_applied",
+     "(percent: float, result: String, note_type: String)"
+    ],
+    [
+     "orb_reward_requested",
+     "(percent: float, result: String, note_type: String)"
+    ],
+    [
+     "score_changed",
+     "(score: int)"
+    ],
+    [
+     "combo_changed",
+     "(combo: int)"
+    ],
+    [
+     "perfect_hit",
+     "()"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "get_reward_table",
+    "get_last_reward",
+    "_on_note_resolved",
+    "_on_tap_ignored",
+    "_reward_for",
+    "get_score",
+    "get_max_combo",
+    "get_accuracy"
+   ]
+  },
+  "src/core/settings_store.gd": {
+   "class": "SettingsStore",
+   "extends": "RefCounted",
+   "lines": 136,
+   "signals": [],
+   "funcs": [
+    "_ensure_loaded",
+    "get_value",
+    "set_value",
+    "has_saved_settings",
+    "reset",
+    "apply_all",
+    "apply_audio",
+    "apply_video",
+    "apply_gameplay",
+    "_find"
+   ]
+  },
+  "src/core/signal_system.gd": {
+   "class": "SignalSystem",
+   "extends": "Node",
+   "lines": 258,
+   "signals": [
+    [
+     "signal_changed",
+     "(value: float, state: String)"
+    ],
+    [
+     "state_changed",
+     "(state: String)"
+    ],
+    [
+     "crashed",
+     ""
+    ],
+    [
+     "near_miss",
+     ""
+    ],
+    [
+     "picked_up",
+     ""
+    ],
+    [
+     "died",
+     ""
+    ],
+    [
+     "fragment_collected",
+     ""
+    ],
+    [
+     "fragment_spawned",
+     ""
+    ],
+    [
+     "signal_collected",
+     ""
+    ],
+    [
+     "signal_spawned",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_process",
+    "collect_fragment",
+    "register_near_miss",
+    "register_fragment_spawned",
+    "apply_crash",
+    "add_signal",
+    "_on_orb_reward_requested",
+    "_on_bike_crashed",
+    "get_signal",
+    "get_signal_percent",
+    "get_state",
+    "is_alive",
+    "get_grace_remaining",
+    "get_drain_per_second",
+    "set_drain_enabled",
+    "reset_signal",
+    "_bike_speed",
+    "_bike_cruise",
+    "_set_signal",
+    "_update_state",
+    "_die",
+    "get_collected_count",
+    "get_total_count",
+    "reset_fragment_counters"
+   ]
+  },
+  "src/player/bike.gd": {
+   "class": "Bike",
+   "extends": "CharacterBody3D",
+   "lines": 465,
+   "signals": [
+    [
+     "crashed",
+     "(collider: Node)"
+    ],
+    [
+     "lane_shift_started",
+     "(from_lane: int, to_lane: int)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_ensure_action",
+    "_bind_key",
+    "_bind_axis",
+    "_bind_button",
+    "_input",
+    "_physics_process",
+    "_check_crash",
+    "_process",
+    "_update_lane_input",
+    "request_lane_shift",
+    "set_lane",
+    "set_lane_origin_x",
+    "get_lane_center_x",
+    "is_lane_switching",
+    "_update_lane_motion",
+    "_apply_lean",
+    "_update_speed",
+    "_coast_decel",
+    "set_grade",
+    "get_grade",
+    "_on_pedal_pressed",
+    "_apply_movement",
+    "get_speed",
+    "get_distance",
+    "set_speed",
+    "add_speed",
+    "apply_speed_impulse",
+    "apply_speed_percent",
+    "is_moving",
+    "stun",
+    "is_stunned",
+    "get_stun_remaining"
+   ]
+  },
+  "src/player/pedal_input.gd": {
+   "class": "PedalInput",
+   "extends": "Node",
+   "lines": 112,
+   "signals": [
+    [
+     "pedal_pressed",
+     ""
+    ],
+    [
+     "pedal_released",
+     ""
+    ],
+    [
+     "pedal_hold_changed",
+     "(held: bool)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_input",
+    "_physics_process",
+    "_on_press",
+    "_on_release",
+    "is_held",
+    "get_last_press_time_msec",
+    "get_last_release_time_msec",
+    "get_last_hold_duration",
+    "was_last_tap"
+   ]
+  },
+  "src/tracks/grade_test_track.gd": {
+   "class": null,
+   "extends": "Node3D",
+   "lines": 113,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_build_visual",
+    "surface_y",
+    "set_active",
+    "is_active",
+    "get_track_info",
+    "_physics_process"
+   ]
+  },
+  "src/tracks/track_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 118,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_select_flat",
+    "_process",
+    "_unhandled_input",
+    "select_track",
+    "_deactivate_all",
+    "_reset_bike",
+    "_update_label",
+    "get_current_track_name"
+   ]
+  },
+  "src/ui/beat_circle.gd": {
+   "class": "BeatCircle",
+   "extends": "Control",
+   "lines": 372,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_on_note_spawned",
+    "_on_note_resolved",
+    "_spawn_perfect_ripples",
+    "_spawn_miss_ghost",
+    "_on_note_hold_started",
+    "_on_chart_reset",
+    "_draw",
+    "_draw_note",
+    "get_target_center",
+    "get_target_radius",
+    "get_hit_radius",
+    "get_miss_radius",
+    "get_ripple_count",
+    "_side_for_index",
+    "get_edge_point",
+    "get_note_position",
+    "get_tail_position",
+    "_timing_radius",
+    "get_hit_window_ms",
+    "get_miss_window_ms",
+    "_draw_dashed_ring",
+    "_screen_size",
+    "_set_flash",
+    "_result_color"
+   ]
+  },
+  "src/ui/hud/hud.gd": {
+   "class": "HUD",
+   "extends": "CanvasLayer",
+   "lines": 177,
+   "signals": [
+    [
+     "pause_requested",
+     ""
+    ],
+    [
+     "retry_requested",
+     ""
+    ],
+    [
+     "main_menu_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_unhandled_input",
+    "_toggle_pause",
+    "_on_pause_resume",
+    "_on_pause_restart",
+    "_on_pause_main_menu",
+    "_on_game_over",
+    "_on_game_over_retry",
+    "_on_game_over_main_menu",
+    "_on_score_changed",
+    "_on_combo_changed",
+    "_on_perfect_hit",
+    "_on_signal_collected",
+    "_on_signal_spawned",
+    "_update_signal_display",
+    "_update_speed",
+    "show_message",
+    "_format_number",
+    "get_max_combo",
+    "get_score"
+   ]
+  },
+  "src/ui/menus/game_over.gd": {
+   "class": "GameOver",
+   "extends": "Control",
+   "lines": 110,
+   "signals": [
+    [
+     "retry_requested",
+     ""
+    ],
+    [
+     "main_menu_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_unhandled_input",
+    "set_stats",
+    "_calculate_grade",
+    "_grade_color",
+    "_format_number",
+    "_format_time",
+    "_on_retry_pressed",
+    "_on_main_menu_pressed"
+   ]
+  },
+  "src/ui/menus/level_select.gd": {
+   "class": "LevelSelect",
+   "extends": "Control",
+   "lines": 165,
+   "signals": [
+    [
+     "level_selected",
+     "(chart_path: String)"
+    ],
+    [
+     "back_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_unhandled_input",
+    "_scan_charts",
+    "_load_chart_info",
+    "_sort_by_song_name",
+    "_populate_list",
+    "_on_item_selected",
+    "_on_item_activated",
+    "_on_play_pressed",
+    "_on_back_pressed",
+    "_format_time"
+   ]
+  },
+  "src/ui/menus/main_menu.gd": {
+   "class": "MainMenu",
+   "extends": "Control",
+   "lines": 81,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_on_play_pressed",
+    "_on_editor_pressed",
+    "_on_settings_pressed",
+    "_on_quit_pressed",
+    "_show_settings",
+    "_on_settings_closed",
+    "_show_level_select",
+    "_on_level_selected",
+    "_on_level_select_back"
+   ]
+  },
+  "src/ui/menus/pause_menu.gd": {
+   "class": "PauseMenu",
+   "extends": "Control",
+   "lines": 76,
+   "signals": [
+    [
+     "resume_requested",
+     ""
+    ],
+    [
+     "restart_requested",
+     ""
+    ],
+    [
+     "main_menu_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_unhandled_input",
+    "_on_resume_pressed",
+    "_on_restart_pressed",
+    "_on_settings_pressed",
+    "_on_settings_closed",
+    "_on_main_menu_pressed",
+    "_close"
+   ]
+  },
+  "src/ui/menus/settings_menu.gd": {
+   "class": "SettingsMenu",
+   "extends": "Control",
+   "lines": 160,
+   "signals": [
+    [
+     "settings_closed",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_unhandled_input",
+    "_setup_tab_titles",
+    "_setup_sliders",
+    "_setup_video_options",
+    "_load_settings",
+    "_update_audio_labels",
+    "_on_master_changed",
+    "_on_music_changed",
+    "_on_sfx_changed",
+    "_on_vsync_changed",
+    "_on_fullscreen_changed",
+    "_on_resolution_changed",
+    "_on_calibration_changed",
+    "_on_timing_window_changed",
+    "_on_approach_changed",
+    "_on_close_pressed"
+   ]
+  },
+  "src/world/near_miss_system.gd": {
+   "class": "NearMissSystem",
+   "extends": "Node",
+   "lines": 263,
+   "signals": [
+    [
+     "near_miss",
+     "(obstacle: Node)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_physics_process",
+    "_on_lane_shift_started",
+    "_on_bike_crashed",
+    "_candidate_still_valid",
+    "_resolve_obstacles_root",
+    "_find_dodge_candidate",
+    "_lane_clear_at",
+    "_overlaps_corridor",
+    "_collect_hazards",
+    "_append_hazards",
+    "_is_collidable_hazard",
+    "_hazard_size",
+    "_award_candidate",
+    "_clear_candidate",
+    "has_candidate",
+    "get_candidate"
+   ]
+  },
+  "src/world/signal_fragment.gd": {
+   "class": "SignalFragment",
+   "extends": "Area3D",
+   "lines": 112,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_find_signal_system",
+    "_on_body_entered",
+    "_build_visuals"
+   ]
+  },
+  "src/world/signal_orb_view.gd": {
+   "class": "SignalOrbView",
+   "extends": "Node3D",
+   "lines": 353,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_desired_position",
+    "_update_tether",
+    "_apply_visuals",
+    "_state_color",
+    "_build_visuals",
+    "_make_material",
+    "_on_signal_died",
+    "_spawn_fragments",
+    "_update_fragments",
+    "get_fragment_count",
+    "get_visual_state_color",
+    "get_trail_count"
+   ]
+  },
+  "editor/chart_editor.gd": {
+   "class": "ChartEditor",
+   "extends": "Control",
+   "lines": 1042,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_sync_snap_controls",
+    "_on_snap_toggled",
+    "_on_snap_division_selected",
+    "_set_up_shortcuts",
+    "_unhandled_input",
+    "_on_add_note_shortcut",
+    "_create_note_at_beat",
+    "_current_beat_now",
+    "_begin_place_note",
+    "_p_held_sec",
+    "_process",
+    "_end_place_note",
+    "_time_to_beat",
+    "_beat_to_time",
+    "_on_menu_requested",
+    "_go_to_main_menu",
+    "_on_new_chart",
+    "_new_chart_flow",
+    "_create_new_chart",
+    "_with_discard_confirmation",
+    "_make_file_dialog",
+    "_on_open_chart",
+    "_open_chart_dialog",
+    "_on_chart_file_selected",
+    "_on_save_chart",
+    "_on_save_as_chart",
+    "_on_save_as_file_selected",
+    "_normalise_chart_path",
+    "_save_chart_to_path",
+    "_validate_chart",
+    "_show_error",
+    "_on_load_audio",
+    "_on_audio_file_selected",
+    "_load_waveform_data",
+    "_generate_waveform_from_audio",
+    "_on_undo",
+    "_on_redo",
+    "_refresh_views_after_history_change",
+    "_on_preview",
+    "_launch_preview",
+    "_on_playback_started",
+    "_on_playback_paused",
+    "_on_playback_stopped",
+    "_on_position_changed",
+    "_on_duration_changed",
+    "_on_audio_loaded",
+    "_on_audio_error",
+    "_on_note_created",
+    "_on_note_moved",
+    "_on_note_deleted",
+    "_on_note_selected",
+    "_on_range_selected",
+    "_on_selection_changed",
+    "_on_seek_requested",
+    "_on_delete_selected",
+    "_on_duplicate_selected",
+    "_on_note_resized",
+    "_on_play",
+    "_on_pause",
+    "_on_play_pause",
+    "_on_stop",
+    "_on_seek",
+    "_on_speed_changed",
+    "_on_zoom_in",
+    "_on_zoom_out",
+    "_on_zoom_slider",
+    "_on_zoom_fit",
+    "_on_scroll_changed",
+    "_sync_scroll_and_zoom",
+    "_on_bpm_changed",
+    "_on_tap_tempo",
+    "_on_tap_reset",
+    "_on_offset_changed",
+    "_on_time_signature_changed",
+    "_on_detect_bpm_requested",
+    "_on_note_updated",
+    "_on_dirty_changed",
+    "_on_undo_stack_changed",
+    "_on_snap_settings_changed",
+    "_on_viewport_changed",
+    "_on_timeline_viewport_changed",
+    "_sync_music_controls",
+    "_refresh_chart_views"
+   ]
+  },
+  "editor/components/audio_controls.gd": {
+   "class": "AudioControls",
+   "extends": "HBoxContainer",
+   "lines": 87,
+   "signals": [
+    [
+     "play_requested",
+     ""
+    ],
+    [
+     "pause_requested",
+     ""
+    ],
+    [
+     "play_pause_requested",
+     ""
+    ],
+    [
+     "stop_requested",
+     ""
+    ],
+    [
+     "seek_requested",
+     "(position: float)"
+    ],
+    [
+     "speed_changed",
+     "(speed: float)"
+    ],
+    [
+     "zoom_in_requested",
+     ""
+    ],
+    [
+     "zoom_out_requested",
+     ""
+    ],
+    [
+     "zoom_slider_changed",
+     "(value: float)"
+    ],
+    [
+     "zoom_fit_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "set_playing",
+    "set_playback_position",
+    "set_duration",
+    "set_zoom_value",
+    "_refresh_time",
+    "_format_time"
+   ]
+  },
+  "editor/components/bpm_controls.gd": {
+   "class": "BPMControls",
+   "extends": "HBoxContainer",
+   "lines": 92,
+   "signals": [
+    [
+     "bpm_changed",
+     "(bpm: float)"
+    ],
+    [
+     "tap_tempo",
+     ""
+    ],
+    [
+     "tap_reset",
+     ""
+    ],
+    [
+     "offset_changed",
+     "(offset: float)"
+    ],
+    [
+     "detect_bpm_requested",
+     ""
+    ],
+    [
+     "time_signature_changed",
+     "(beats: int, unit: int)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "set_bpm",
+    "set_audio_offset",
+    "get_bpm",
+    "get_audio_offset",
+    "set_tap_info",
+    "reset_tap_display",
+    "set_time_signature"
+   ]
+  },
+  "editor/components/editor_toolbar.gd": {
+   "class": "EditorToolbar",
+   "extends": "HBoxContainer",
+   "lines": 70,
+   "signals": [
+    [
+     "menu_requested",
+     ""
+    ],
+    [
+     "new_chart_requested",
+     ""
+    ],
+    [
+     "open_chart_requested",
+     ""
+    ],
+    [
+     "save_chart_requested",
+     ""
+    ],
+    [
+     "save_as_chart_requested",
+     ""
+    ],
+    [
+     "load_audio_requested",
+     ""
+    ],
+    [
+     "undo_requested",
+     ""
+    ],
+    [
+     "redo_requested",
+     ""
+    ],
+    [
+     "preview_requested",
+     ""
+    ],
+    [
+     "stop_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "set_chart_saved",
+    "set_undo_redo_enabled",
+    "set_song_name",
+    "_update_status"
+   ]
+  },
+  "editor/components/note_inspector.gd": {
+   "class": "NoteInspector",
+   "extends": "VBoxContainer",
+   "lines": 187,
+   "signals": [
+    [
+     "note_updated",
+     "(note: ChartNote, property: String, old_value: Variant, new_value: Variant)"
+    ],
+    [
+     "duplicate_requested",
+     ""
+    ],
+    [
+     "delete_requested",
+     ""
+    ],
+    [
+     "snap_toggled",
+     "(enabled: bool)"
+    ],
+    [
+     "grid_division_selected",
+     "(division: int)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "set_chart",
+    "sync_snap",
+    "set_note",
+    "set_multi_selection",
+    "_beat_to_time",
+    "_format_time",
+    "_on_type_selected",
+    "_on_beat_changed",
+    "_on_duration_changed",
+    "_on_spacing_changed"
+   ]
+  },
+  "editor/components/song_info_panel.gd": {
+   "class": "SongInfoPanel",
+   "extends": "VBoxContainer",
+   "lines": 28,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "clear",
+    "set_chart"
+   ]
+  },
+  "editor/components/timeline.gd": {
+   "class": "Timeline",
+   "extends": "Control",
+   "lines": 796,
+   "signals": [
+    [
+     "note_created",
+     "(beat: float, note_type: String)"
+    ],
+    [
+     "note_moved",
+     "(note: ChartNote, old_beat: float, new_beat: float)"
+    ],
+    [
+     "note_deleted",
+     "(note: ChartNote)"
+    ],
+    [
+     "note_selected",
+     "(note: ChartNote)"
+    ],
+    [
+     "range_selected",
+     "(start_beat: float, end_beat: float, additive: bool)"
+    ],
+    [
+     "note_resized",
+     "(note: ChartNote, old_duration: float, new_duration: float)"
+    ],
+    [
+     "selection_changed",
+     ""
+    ],
+    [
+     "seek_requested",
+     "(position_sec: float)"
+    ],
+    [
+     "viewport_changed",
+     "(start_beat: float, beats_visible: float)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_auto_scroll_to_playhead",
+    "_gui_input",
+    "_unhandled_input",
+    "set_chart",
+    "reset_view",
+    "get_total_beats",
+    "fit_to_song",
+    "get_beats_visible",
+    "set_waveform_data",
+    "set_playhead_position",
+    "set_playing",
+    "set_duration",
+    "set_viewport",
+    "set_snap_settings",
+    "set_tool_mode",
+    "zoom_in",
+    "zoom_out",
+    "_apply_zoom",
+    "set_selection",
+    "add_note",
+    "remove_note",
+    "update_note",
+    "get_playhead_position",
+    "get_playhead_beat",
+    "_content_width",
+    "_lane_top",
+    "_lane_center_y",
+    "_beat_to_x",
+    "_x_to_beat",
+    "_time_to_beat",
+    "_beat_to_time",
+    "_snap_beat_value",
+    "_grid_size",
+    "_marker_rect",
+    "_long_end_x",
+    "_get_note_rect",
+    "_get_note_hit_rects",
+    "_get_note_at_position",
+    "_is_resize_handle",
+    "_handle_mouse_button",
+    "_on_left_press",
+    "_on_left_release",
+    "_resize_duration_for",
+    "_handle_mouse_motion",
+    "_handle_key",
+    "_cancel_interaction",
+    "_handle_pan_gesture",
+    "_handle_zoom_gesture",
+    "_draw",
+    "_draw_background",
+    "_draw_waveform",
+    "_sanitized_beats_per_bar",
+    "_draw_beat_grid",
+    "_format_clock",
+    "_draw_ruler",
+    "_draw_gutter",
+    "_draw_bike_icon",
+    "_draw_notes",
+    "_draw_marker",
+    "_draw_short_note",
+    "_draw_long_note",
+    "_draw_double_note",
+    "_draw_playhead",
+    "_draw_selection_box",
+    "_draw_hover_info"
+   ]
+  },
+  "editor/models/chart_data.gd": {
+   "class": "ChartData",
+   "extends": "Resource",
+   "lines": 218,
+   "signals": [],
+   "funcs": [
+    "_init",
+    "add_note",
+    "ensure_unique_note_id",
+    "remove_note",
+    "remove_note_by_id",
+    "find_note_by_id",
+    "find_notes_at_beat",
+    "sort_notes",
+    "_compare_notes",
+    "get_selected_notes",
+    "clear_selection",
+    "select_range",
+    "to_dict",
+    "from_dict",
+    "validate",
+    "update_song_length_beats",
+    "duplicate_chart"
+   ]
+  },
+  "editor/models/chart_note.gd": {
+   "class": "ChartNote",
+   "extends": "RefCounted",
+   "lines": 95,
+   "signals": [],
+   "funcs": [
+    "_init",
+    "_generate_id",
+    "duplicate",
+    "to_dict",
+    "from_dict",
+    "_generate_id_static",
+    "get_end_beat",
+    "get_second_beat",
+    "contains_beat"
+   ]
+  },
+  "editor/models/waveform_data.gd": {
+   "class": "WaveformData",
+   "extends": "Resource",
+   "lines": 50,
+   "signals": [],
+   "funcs": [
+    "_init",
+    "get_peak_at_time",
+    "get_peaks_in_range"
+   ]
+  },
+  "editor/services/bpm_detector.gd": {
+   "class": "BPMDetector",
+   "extends": "Node",
+   "lines": 214,
+   "signals": [
+    [
+     "bpm_detected",
+     "(bpm: float, confidence: float)"
+    ],
+    [
+     "tap_received",
+     "(current_bpm: float)"
+    ],
+    [
+     "tap_sequence_reset",
+     ""
+    ]
+   ],
+   "funcs": [
+    "tap",
+    "get_tap_bpm",
+    "reset_tap",
+    "_calculate_tap_bpm",
+    "get_tap_count",
+    "detect_bpm_from_waveform",
+    "_calculate_onset_threshold",
+    "normalize_bpm",
+    "get_common_bpms",
+    "suggest_common_bpm"
+   ]
+  },
+  "editor/services/chart_editor_state.gd": {
+   "class": "ChartEditorState",
+   "extends": "Node",
+   "lines": 379,
+   "signals": [
+    [
+     "undo_stack_changed",
+     "(can_undo: bool, can_redo: bool)"
+    ],
+    [
+     "selection_changed",
+     ""
+    ],
+    [
+     "snap_settings_changed",
+     ""
+    ],
+    [
+     "viewport_changed",
+     ""
+    ],
+    [
+     "dirty_changed",
+     "(dirty: bool)"
+    ]
+   ],
+   "funcs": [
+    "_init",
+    "set_chart",
+    "get_chart",
+    "is_dirty",
+    "set_dirty",
+    "mark_clean",
+    "set_snap_division",
+    "set_snap_enabled",
+    "snap_beat",
+    "get_grid_size",
+    "get_grid_lines",
+    "is_bar_boundary",
+    "set_viewport",
+    "scroll_viewport",
+    "zoom_viewport",
+    "is_beat_visible",
+    "get_selection",
+    "select_note",
+    "toggle_note_selection",
+    "clear_selection",
+    "select_all",
+    "select_range",
+    "record_command",
+    "undo",
+    "redo",
+    "can_undo",
+    "can_redo",
+    "_clear_history",
+    "create_add_note_command",
+    "create_remove_note_command",
+    "create_move_note_command",
+    "create_change_note_command",
+    "_on_execute_add_note",
+    "_on_undo_add_note",
+    "_on_execute_remove_note",
+    "_on_undo_remove_note",
+    "_on_execute_move_note",
+    "_on_undo_move_note",
+    "_apply_note_dict",
+    "_on_execute_change_note",
+    "_on_undo_change_note"
+   ]
+  },
+  "editor/services/chart_serializer.gd": {
+   "class": "ChartSerializer",
+   "extends": "Node",
+   "lines": 140,
+   "signals": [],
+   "funcs": [
+    "save_chart",
+    "load_chart",
+    "_migrate_chart",
+    "save_temp_chart",
+    "get_charts_dir",
+    "list_charts",
+    "delete_chart"
+   ]
+  },
+  "editor/services/editor_audio_player.gd": {
+   "class": "EditorAudioPlayer",
+   "extends": "Node",
+   "lines": 285,
+   "signals": [
+    [
+     "playback_started",
+     ""
+    ],
+    [
+     "playback_paused",
+     ""
+    ],
+    [
+     "playback_stopped",
+     ""
+    ],
+    [
+     "position_changed",
+     "(position_sec: float)"
+    ],
+    [
+     "duration_changed",
+     "(duration_sec: float)"
+    ],
+    [
+     "audio_loaded",
+     "(stream: AudioStream)"
+    ],
+    [
+     "error_occurred",
+     "(message: String)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_process",
+    "load_audio",
+    "load_audio_from_path",
+    "_load_ogg_direct",
+    "_load_wav_direct",
+    "play",
+    "pause",
+    "resume",
+    "stop",
+    "seek",
+    "_seek_internal",
+    "set_playback_speed",
+    "get_playback_position",
+    "get_duration",
+    "is_playing",
+    "is_paused",
+    "get_playback_speed",
+    "set_loop_enabled",
+    "toggle_play_pause",
+    "get_playback_ratio",
+    "seek_ratio",
+    "_on_finished"
+   ]
+  },
+  "editor/services/waveform_analyzer.gd": {
+   "class": "WaveformAnalyzer",
+   "extends": "Node",
+   "lines": 201,
+   "signals": [],
+   "funcs": [
+    "analyze_wav_stream",
+    "_decode_wav_data",
+    "_calculate_peaks",
+    "analyze_with_ffmpeg",
+    "save_waveform_data",
+    "load_waveform_data"
+   ]
+  },
+  "tools/editor_test.gd": {
+   "class": null,
+   "extends": "SceneTree",
+   "lines": 84,
+   "signals": [],
+   "funcs": [
+    "_init"
+   ]
+  },
+  "tools/phase1_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 239,
+   "signals": [],
+   "funcs": [
+    "_ready"
+   ]
+  },
+  "tools/phase2_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 189,
+   "signals": [],
+   "funcs": [
+    "_on_pressed",
+    "_on_released",
+    "_sim",
+    "_ready"
+   ]
+  },
+  "tools/phase3_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 142,
+   "signals": [],
+   "funcs": [
+    "_on_beat",
+    "_on_bar",
+    "_check",
+    "_ready"
+   ]
+  },
+  "tools/phase4_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 285,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_check",
+    "_on_resolved",
+    "_reset",
+    "_find_active",
+    "_last_result"
+   ]
+  },
+  "tools/phase5_live_check.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 93,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_tap_at",
+    "_hold_until",
+    "_wait_until_beat",
+    "_on_speed_reward"
+   ]
+  },
+  "tools/phase5_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 260,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_check",
+    "_stroke_series",
+    "_table_matches",
+    "_check_reward",
+    "_make_note",
+    "_on_speed_reward",
+    "_on_orb_reward",
+    "_is_connected"
+   ]
+  },
+  "tools/phase6_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 259,
+   "signals": [],
+   "funcs": [
+    "_game_over_overlay_visible",
+    "_check",
+    "_ready"
+   ]
+  },
+  "tools/phase6_visual_check.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 52,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_shot"
+   ]
+  },
+  "tools/phase7_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 142,
+   "signals": [],
+   "funcs": [
+    "_check",
+    "_ready"
+   ]
+  },
+  "tools/timing_live_check.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 77,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_tap_at",
+    "_on_resolved",
+    "_last_result"
+   ]
+  },
+  "tools/track_test.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 259,
+   "signals": [],
+   "funcs": [
+    "_check",
+    "_ready",
+    "_stroke_run",
+    "_lane_mesh_matches",
+    "_lane_mesh_note"
+   ]
+  },
+  "tools/track_visual_check.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 71,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_tap_pedal",
+    "_shot",
+    "_course_shot"
+   ]
+  },
+  "tools/waveform_import.gd": {
+   "class": null,
+   "extends": "EditorScript",
+   "lines": 161,
+   "signals": [],
+   "funcs": [
+    "_run",
+    "_analyze_wav",
+    "_decode_wav_data",
+    "_calculate_peaks"
+   ]
+  }
+ },
+ "connects": [
+  [
+   "src/core/game_manager.gd",
+   "hud",
+   null,
+   "retry_requested",
+   "restart"
+  ],
+  [
+   "src/core/game_manager.gd",
+   "hud",
+   null,
+   "main_menu_requested",
+   "go_to_main_menu"
+  ],
+  [
+   "src/core/game_manager.gd",
+   "signal_system",
+   "SignalSystem",
+   "died",
+   "_on_signal_died"
+  ],
+  [
+   "src/core/rhythm_judge.gd",
+   "pedal_input",
+   "PedalInput",
+   "pedal_pressed",
+   "_on_pedal_pressed"
+  ],
+  [
+   "src/core/rhythm_judge.gd",
+   "pedal_input",
+   "PedalInput",
+   "pedal_released",
+   "_on_pedal_released"
+  ],
+  [
+   "src/core/rhythm_rewards.gd",
+   "judge",
+   "RhythmJudge",
+   "note_resolved",
+   "_on_note_resolved"
+  ],
+  [
+   "src/core/rhythm_rewards.gd",
+   "judge",
+   "RhythmJudge",
+   "tap_ignored",
+   "_on_tap_ignored"
+  ],
+  [
+   "src/core/signal_system.gd",
+   "rhythm_rewards",
+   "RhythmRewards",
+   "orb_reward_requested",
+   "_on_orb_reward_requested"
+  ],
+  [
+   "src/core/signal_system.gd",
+   "bike",
+   "Bike",
+   "crashed",
+   "_on_bike_crashed"
+  ],
+  [
+   "src/player/bike.gd",
+   "pedal_input",
+   "PedalInput",
+   "pedal_pressed",
+   "_on_pedal_pressed"
+  ],
+  [
+   "src/ui/beat_circle.gd",
+   "judge",
+   "RhythmJudge",
+   "note_spawned",
+   "_on_note_spawned"
+  ],
+  [
+   "src/ui/beat_circle.gd",
+   "judge",
+   "RhythmJudge",
+   "note_resolved",
+   "_on_note_resolved"
+  ],
+  [
+   "src/ui/beat_circle.gd",
+   "judge",
+   "RhythmJudge",
+   "note_hold_started",
+   "_on_note_hold_started"
+  ],
+  [
+   "src/ui/beat_circle.gd",
+   "judge",
+   "RhythmJudge",
+   "chart_reset",
+   "_on_chart_reset"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "rewards",
+   null,
+   "score_changed",
+   "_on_score_changed"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "rewards",
+   null,
+   "combo_changed",
+   "_on_combo_changed"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "rewards",
+   null,
+   "perfect_hit",
+   "_on_perfect_hit"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "signal_system",
+   null,
+   "signal_collected",
+   "_on_signal_collected"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "signal_system",
+   null,
+   "signal_spawned",
+   "_on_signal_spawned"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "game_manager",
+   null,
+   "game_over",
+   "_on_game_over"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_pause_menu",
+   "Control",
+   "resume_requested",
+   "_on_pause_resume"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_pause_menu",
+   "Control",
+   "restart_requested",
+   "_on_pause_restart"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_pause_menu",
+   "Control",
+   "main_menu_requested",
+   "_on_pause_main_menu"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_game_over_menu",
+   "Control",
+   "retry_requested",
+   "_on_game_over_retry"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_game_over_menu",
+   "Control",
+   "main_menu_requested",
+   "_on_game_over_main_menu"
+  ],
+  [
+   "src/ui/menus/game_over.gd",
+   "btn_retry",
+   "Button",
+   "pressed",
+   "_on_retry_pressed"
+  ],
+  [
+   "src/ui/menus/game_over.gd",
+   "btn_main_menu",
+   "Button",
+   "pressed",
+   "_on_main_menu_pressed"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
+   "btn_back",
+   "Button",
+   "pressed",
+   "_on_back_pressed"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
+   "btn_play",
+   "Button",
+   "pressed",
+   "_on_play_pressed"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
+   "chart_list",
+   "ItemList",
+   "item_selected",
+   "_on_item_selected"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
+   "chart_list",
+   "ItemList",
+   "item_activated",
+   "_on_item_activated"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "btn_play",
+   "Button",
+   "pressed",
+   "_on_play_pressed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "btn_editor",
+   "Button",
+   "pressed",
+   "_on_editor_pressed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "btn_settings",
+   "Button",
+   "pressed",
+   "_on_settings_pressed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "btn_quit",
+   "Button",
+   "pressed",
+   "_on_quit_pressed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "_settings_instance",
+   "Control",
+   "settings_closed",
+   "_on_settings_closed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "_level_select_instance",
+   "Control",
+   "level_selected",
+   "_on_level_selected"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "_level_select_instance",
+   "Control",
+   "back_requested",
+   "_on_level_select_back"
+  ],
+  [
+   "src/ui/menus/pause_menu.gd",
+   "btn_resume",
+   "Button",
+   "pressed",
+   "_on_resume_pressed"
+  ],
+  [
+   "src/ui/menus/pause_menu.gd",
+   "btn_restart",
+   "Button",
+   "pressed",
+   "_on_restart_pressed"
+  ],
+  [
+   "src/ui/menus/pause_menu.gd",
+   "btn_settings",
+   "Button",
+   "pressed",
+   "_on_settings_pressed"
+  ],
+  [
+   "src/ui/menus/pause_menu.gd",
+   "btn_main_menu",
+   "Button",
+   "pressed",
+   "_on_main_menu_pressed"
+  ],
+  [
+   "src/ui/menus/pause_menu.gd",
+   "_settings_instance",
+   "Control",
+   "settings_closed",
+   "_on_settings_closed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "btn_close",
+   "Button",
+   "pressed",
+   "_on_close_pressed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "master_slider",
+   "HSlider",
+   "value_changed",
+   "_on_master_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "music_slider",
+   "HSlider",
+   "value_changed",
+   "_on_music_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "sfx_slider",
+   "HSlider",
+   "value_changed",
+   "_on_sfx_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "vsync_check",
+   "CheckBox",
+   "toggled",
+   "_on_vsync_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "fullscreen_check",
+   "CheckBox",
+   "toggled",
+   "_on_fullscreen_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "resolution_option",
+   "OptionButton",
+   "item_selected",
+   "_on_resolution_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "calibration_spin",
+   "SpinBox",
+   "value_changed",
+   "_on_calibration_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "timing_window_spin",
+   "SpinBox",
+   "value_changed",
+   "_on_timing_window_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "approach_spin",
+   "SpinBox",
+   "value_changed",
+   "_on_approach_changed"
+  ],
+  [
+   "src/world/near_miss_system.gd",
+   "bike",
+   "Node",
+   "lane_shift_started",
+   "_on_lane_shift_started"
+  ],
+  [
+   "src/world/near_miss_system.gd",
+   "bike",
+   "Node",
+   "crashed",
+   "_on_bike_crashed"
+  ],
+  [
+   "src/world/signal_orb_view.gd",
+   "signal_system",
+   "Node",
+   "died",
+   "_on_signal_died"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "playback_started",
+   "_on_playback_started"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "playback_paused",
+   "_on_playback_paused"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "playback_stopped",
+   "_on_playback_stopped"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "position_changed",
+   "_on_position_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "duration_changed",
+   "_on_duration_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "audio_loaded",
+   "_on_audio_loaded"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_player",
+   "EditorAudioPlayer",
+   "error_occurred",
+   "_on_audio_error"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "menu_requested",
+   "_on_menu_requested"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "new_chart_requested",
+   "_on_new_chart"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "open_chart_requested",
+   "_on_open_chart"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "save_chart_requested",
+   "_on_save_chart"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "save_as_chart_requested",
+   "_on_save_as_chart"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "load_audio_requested",
+   "_on_load_audio"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "undo_requested",
+   "_on_undo"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "redo_requested",
+   "_on_redo"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "preview_requested",
+   "_on_preview"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
+   "stop_requested",
+   "_on_stop"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "note_created",
+   "_on_note_created"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "note_moved",
+   "_on_note_moved"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "note_deleted",
+   "_on_note_deleted"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "note_selected",
+   "_on_note_selected"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "range_selected",
+   "_on_range_selected"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "note_resized",
+   "_on_note_resized"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "seek_requested",
+   "_on_seek_requested"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "viewport_changed",
+   "_on_timeline_viewport_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "play_requested",
+   "_on_play"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "pause_requested",
+   "_on_pause"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "stop_requested",
+   "_on_stop"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "seek_requested",
+   "_on_seek"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "speed_changed",
+   "_on_speed_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "zoom_in_requested",
+   "_on_zoom_in"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "zoom_out_requested",
+   "_on_zoom_out"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "zoom_slider_changed",
+   "_on_zoom_slider"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "audio_controls",
+   "AudioControls",
+   "zoom_fit_requested",
+   "_on_zoom_fit"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "timeline_scroll",
+   "HScrollBar",
+   "value_changed",
+   "_on_scroll_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "bpm_controls",
+   "BPMControls",
+   "bpm_changed",
+   "_on_bpm_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "bpm_controls",
+   "BPMControls",
+   "tap_tempo",
+   "_on_tap_tempo"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "bpm_controls",
+   "BPMControls",
+   "tap_reset",
+   "_on_tap_reset"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "bpm_controls",
+   "BPMControls",
+   "offset_changed",
+   "_on_offset_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "bpm_controls",
+   "BPMControls",
+   "detect_bpm_requested",
+   "_on_detect_bpm_requested"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "bpm_controls",
+   "BPMControls",
+   "time_signature_changed",
+   "_on_time_signature_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "note_inspector",
+   "NoteInspector",
+   "note_updated",
+   "_on_note_updated"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "note_inspector",
+   "NoteInspector",
+   "duplicate_requested",
+   "_on_duplicate_selected"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "note_inspector",
+   "NoteInspector",
+   "delete_requested",
+   "_on_delete_selected"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "note_inspector",
+   "NoteInspector",
+   "snap_toggled",
+   "_on_snap_toggled"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "note_inspector",
+   "NoteInspector",
+   "grid_division_selected",
+   "_on_snap_division_selected"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "editor_state",
+   "ChartEditorState",
+   "selection_changed",
+   "_on_selection_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "editor_state",
+   "ChartEditorState",
+   "undo_stack_changed",
+   "_on_undo_stack_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "editor_state",
+   "ChartEditorState",
+   "snap_settings_changed",
+   "_on_snap_settings_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "editor_state",
+   "ChartEditorState",
+   "viewport_changed",
+   "_on_viewport_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "editor_state",
+   "ChartEditorState",
+   "dirty_changed",
+   "_on_dirty_changed"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "confirmed",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "canceled",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "file_selected",
+   "handler"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "file_selected",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "canceled",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "confirmed",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "canceled",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_prev",
+   "Button",
+   "pressed",
+   "func"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_next",
+   "Button",
+   "pressed",
+   "func"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_play",
+   "Button",
+   "pressed",
+   "play_requested.emit"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_pause",
+   "Button",
+   "pressed",
+   "pause_requested.emit"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_stop",
+   "Button",
+   "pressed",
+   "stop_requested.emit"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_zoom_in",
+   "Button",
+   "pressed",
+   "zoom_in_requested.emit"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_zoom_out",
+   "Button",
+   "pressed",
+   "zoom_out_requested.emit"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "btn_fit",
+   "Button",
+   "pressed",
+   "zoom_fit_requested.emit"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "speed_option",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/components/audio_controls.gd",
+   "zoom_slider",
+   "HSlider",
+   "value_changed",
+   "func"
+  ],
+  [
+   "editor/components/bpm_controls.gd",
+   "bpm_spin",
+   "SpinBox",
+   "value_changed",
+   "bpm_changed.emit"
+  ],
+  [
+   "editor/components/bpm_controls.gd",
+   "btn_tap",
+   "Button",
+   "pressed",
+   "tap_tempo.emit"
+  ],
+  [
+   "editor/components/bpm_controls.gd",
+   "offset_spin",
+   "SpinBox",
+   "value_changed",
+   "offset_changed.emit"
+  ],
+  [
+   "editor/components/bpm_controls.gd",
+   "btn_detect",
+   "Button",
+   "pressed",
+   "detect_bpm_requested.emit"
+  ],
+  [
+   "editor/components/bpm_controls.gd",
+   "time_sig_option",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_menu",
+   "Button",
+   "pressed",
+   "menu_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_new",
+   "Button",
+   "pressed",
+   "new_chart_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_open",
+   "Button",
+   "pressed",
+   "open_chart_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_save",
+   "Button",
+   "pressed",
+   "save_chart_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_save_as",
+   "Button",
+   "pressed",
+   "save_as_chart_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_load_audio",
+   "Button",
+   "pressed",
+   "load_audio_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_undo",
+   "Button",
+   "pressed",
+   "undo_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_redo",
+   "Button",
+   "pressed",
+   "redo_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_preview",
+   "Button",
+   "pressed",
+   "preview_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
+   "btn_stop",
+   "Button",
+   "pressed",
+   "stop_requested.emit"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "type_option",
+   "OptionButton",
+   "item_selected",
+   "_on_type_selected"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "spin_beat",
+   "SpinBox",
+   "value_changed",
+   "_on_beat_changed"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "spin_duration",
+   "SpinBox",
+   "value_changed",
+   "_on_duration_changed"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "spin_spacing",
+   "SpinBox",
+   "value_changed",
+   "_on_spacing_changed"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "btn_duplicate",
+   "Button",
+   "pressed",
+   "duplicate_requested.emit"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "btn_delete",
+   "Button",
+   "pressed",
+   "delete_requested.emit"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "snap_check",
+   "CheckButton",
+   "toggled",
+   "snap_toggled.emit"
+  ],
+  [
+   "editor/components/note_inspector.gd",
+   "snap_option",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/services/editor_audio_player.gd",
+   "_player",
+   "AudioStreamPlayer",
+   "finished",
+   "_on_finished"
+  ],
+  [
+   "tools/phase2_test.gd",
+   "pedal",
+   null,
+   "pedal_pressed",
+   "_on_pressed"
+  ],
+  [
+   "tools/phase2_test.gd",
+   "pedal",
+   null,
+   "pedal_released",
+   "_on_released"
+  ],
+  [
+   "tools/phase3_test.gd",
+   "conductor",
+   null,
+   "beat",
+   "_on_beat"
+  ],
+  [
+   "tools/phase3_test.gd",
+   "conductor",
+   null,
+   "bar",
+   "_on_bar"
+  ],
+  [
+   "tools/phase4_test.gd",
+   "judge",
+   null,
+   "note_resolved",
+   "_on_resolved"
+  ],
+  [
+   "tools/phase5_live_check.gd",
+   "rewards",
+   null,
+   "speed_reward_applied",
+   "_on_speed_reward"
+  ],
+  [
+   "tools/phase5_test.gd",
+   "rewards",
+   null,
+   "speed_reward_applied",
+   "_on_speed_reward"
+  ],
+  [
+   "tools/phase5_test.gd",
+   "rewards",
+   null,
+   "orb_reward_requested",
+   "_on_orb_reward"
+  ],
+  [
+   "tools/phase6_test.gd",
+   "signal_system",
+   null,
+   "died",
+   "func"
+  ],
+  [
+   "tools/phase7_test.gd",
+   "near",
+   null,
+   "near_miss",
+   "func"
+  ],
+  [
+   "tools/timing_live_check.gd",
+   "judge",
+   null,
+   "note_resolved",
+   "_on_resolved"
+  ]
+ ],
+ "uses": {
+  "src/core/game_manager.gd": [
+   "Bike",
+   "ChartData",
+   "HUD",
+   "MusicConductor",
+   "RhythmJudge",
+   "RhythmRewards",
+   "SignalSystem"
+  ],
+  "src/core/rhythm_judge.gd": [
+   "Bike",
+   "MusicConductor",
+   "PedalInput"
+  ],
+  "src/core/rhythm_rewards.gd": [
+   "Bike",
+   "RhythmJudge"
+  ],
+  "src/core/signal_system.gd": [
+   "Bike",
+   "RhythmRewards"
+  ],
+  "src/player/bike.gd": [
+   "PedalInput"
+  ],
+  "src/tracks/track_test.gd": [
+   "HUD"
+  ],
+  "src/ui/beat_circle.gd": [
+   "MusicConductor",
+   "RhythmJudge"
+  ],
+  "src/ui/hud/hud.gd": [
+   "BeatCircle",
+   "Bike",
+   "GameManager",
+   "RhythmRewards",
+   "SettingsStore",
+   "SignalSystem"
+  ],
+  "src/ui/menus/main_menu.gd": [
+   "SettingsStore"
+  ],
+  "src/ui/menus/settings_menu.gd": [
+   "SettingsStore"
+  ],
+  "src/world/signal_fragment.gd": [
+   "SignalSystem"
+  ],
+  "src/world/signal_orb_view.gd": [
+   "Bike",
+   "SignalSystem"
+  ],
+  "editor/chart_editor.gd": [
+   "AudioControls",
+   "BPMControls",
+   "BPMDetector",
+   "ChartData",
+   "ChartEditorState",
+   "ChartNote",
+   "ChartSerializer",
+   "EditorAudioPlayer",
+   "EditorToolbar",
+   "NoteInspector",
+   "SongInfoPanel",
+   "Timeline",
+   "WaveformAnalyzer",
+   "WaveformData"
+  ],
+  "editor/components/note_inspector.gd": [
+   "ChartData",
+   "ChartNote"
+  ],
+  "editor/components/song_info_panel.gd": [
+   "ChartData"
+  ],
+  "editor/components/timeline.gd": [
+   "ChartData",
+   "ChartNote",
+   "WaveformData"
+  ],
+  "editor/models/chart_data.gd": [
+   "ChartNote"
+  ],
+  "editor/services/chart_editor_state.gd": [
+   "ChartData",
+   "ChartNote"
+  ],
+  "editor/services/chart_serializer.gd": [
+   "ChartData"
+  ],
+  "editor/services/waveform_analyzer.gd": [
+   "WaveformData"
+  ],
+  "tools/phase1_test.gd": [
+   "Bike"
+  ],
+  "tools/phase2_test.gd": [
+   "Bike",
+   "PedalInput"
+  ],
+  "tools/phase3_test.gd": [
+   "Bike",
+   "MusicConductor",
+   "PedalInput",
+   "RhythmJudge"
+  ],
+  "tools/phase4_test.gd": [
+   "BeatCircle",
+   "HUD",
+   "MusicConductor",
+   "RhythmJudge"
+  ],
+  "tools/phase5_live_check.gd": [
+   "Bike",
+   "MusicConductor",
+   "RhythmRewards"
+  ],
+  "tools/phase5_test.gd": [
+   "BeatCircle",
+   "Bike",
+   "HUD",
+   "MusicConductor",
+   "PedalInput",
+   "RhythmJudge",
+   "RhythmRewards"
+  ],
+  "tools/phase6_test.gd": [
+   "Bike",
+   "GameManager",
+   "GameOver",
+   "HUD",
+   "RhythmJudge",
+   "RhythmRewards",
+   "SignalOrbView",
+   "SignalSystem"
+  ],
+  "tools/phase6_visual_check.gd": [
+   "Bike",
+   "SignalOrbView",
+   "SignalSystem"
+  ],
+  "tools/phase7_test.gd": [
+   "Bike",
+   "NearMissSystem",
+   "SignalSystem"
+  ],
+  "tools/timing_live_check.gd": [
+   "MusicConductor",
+   "RhythmJudge"
+  ],
+  "tools/track_test.gd": [
+   "Bike",
+   "HUD",
+   "PedalInput"
+  ],
+  "tools/track_visual_check.gd": [
+   "PedalInput"
+  ],
+  "tools/waveform_import.gd": [
+   "WaveformData"
+  ]
+ },
+ "scenes": {
+  "src/main.tscn": {
+   "scripts": [
+    "res://src/core/game_manager.gd",
+    "res://src/core/music_conductor.gd",
+    "res://src/core/rhythm_judge.gd",
+    "res://src/core/rhythm_rewards.gd",
+    "res://src/tracks/track_test.gd",
+    "res://src/tracks/grade_test_track.gd",
+    "res://src/core/signal_system.gd",
+    "res://src/world/signal_orb_view.gd",
+    "res://src/world/signal_fragment.gd"
+   ],
+   "instances": [
+    "res://src/player/bike.tscn",
+    "res://src/ui/hud/hud.tscn"
+   ]
+  },
+  "src/player/bike.tscn": {
+   "scripts": [
+    "res://src/player/bike.gd",
+    "res://src/core/chase_camera.gd",
+    "res://src/player/pedal_input.gd",
+    "res://src/world/near_miss_system.gd"
+   ],
+   "instances": []
+  },
+  "src/ui/hud/hud.tscn": {
+   "scripts": [
+    "res://src/ui/hud/hud.gd",
+    "res://src/ui/beat_circle.gd"
+   ],
+   "instances": [
+    "res://src/ui/menus/pause_menu.tscn",
+    "res://src/ui/menus/game_over.tscn"
+   ]
+  },
+  "src/ui/menus/game_over.tscn": {
+   "scripts": [
+    "res://src/ui/menus/game_over.gd"
+   ],
+   "instances": []
+  },
+  "src/ui/menus/level_select.tscn": {
+   "scripts": [
+    "res://src/ui/menus/level_select.gd"
+   ],
+   "instances": []
+  },
+  "src/ui/menus/main_menu.tscn": {
+   "scripts": [
+    "res://src/ui/menus/main_menu.gd"
+   ],
+   "instances": []
+  },
+  "src/ui/menus/pause_menu.tscn": {
+   "scripts": [
+    "res://src/ui/menus/pause_menu.gd"
+   ],
+   "instances": []
+  },
+  "src/ui/menus/settings_menu.tscn": {
+   "scripts": [
+    "res://src/ui/menus/settings_menu.gd"
+   ],
+   "instances": []
+  },
+  "editor/chart_editor.tscn": {
+   "scripts": [
+    "res://editor/chart_editor.gd",
+    "res://editor/services/editor_audio_player.gd",
+    "res://editor/services/chart_serializer.gd",
+    "res://editor/services/bpm_detector.gd",
+    "res://editor/services/waveform_analyzer.gd",
+    "res://editor/services/chart_editor_state.gd",
+    "res://editor/components/editor_toolbar.gd",
+    "res://editor/components/song_info_panel.gd",
+    "res://editor/components/timeline.gd",
+    "res://editor/components/audio_controls.gd",
+    "res://editor/components/bpm_controls.gd",
+    "res://editor/components/note_inspector.gd"
+   ],
+   "instances": []
+  }
+ }
+}

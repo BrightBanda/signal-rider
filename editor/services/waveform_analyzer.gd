@@ -102,6 +102,51 @@ static func _calculate_peaks(samples: PackedFloat32Array, sample_rate: int, wind
 	
 	return peaks
 
+## Decode any audio file (OGG/MP3/WAV) through the `ffmpeg` binary and build
+## peak data. Returns null when ffmpeg is unavailable or fails.
+static func analyze_with_ffmpeg(res_path: String, window_size_sec: float = 0.05) -> WaveformData:
+	var abs_path := ProjectSettings.globalize_path(res_path)
+	var rate := 8000
+	var tmp := OS.get_cache_dir().path_join("signal_rider_wave_%d.raw" % Time.get_ticks_usec())
+	var output: Array = []
+	var code := OS.execute("ffmpeg", ["-v", "error", "-y", "-i", abs_path, "-ac", "1", "-ar", str(rate), "-f", "s16le", tmp], output)
+	if code != 0 or not FileAccess.file_exists(tmp):
+		return null
+	var file := FileAccess.open(tmp, FileAccess.READ)
+	if file == null:
+		return null
+	var bytes := file.get_buffer(file.get_length())
+	file.close()
+	DirAccess.remove_absolute(tmp)
+
+	var sample_count := bytes.size() / 2
+	var window := maxi(1, int(rate * window_size_sec))
+	var window_count := int(ceil(float(sample_count) / window))
+	if window_count <= 0:
+		return null
+	var peaks := PackedFloat32Array()
+	peaks.resize(window_count)
+	var global_max := 0.0
+	for w in window_count:
+		var peak := 0
+		var start := w * window
+		var end := mini(start + window, sample_count)
+		for i in range(start, end):
+			var v := absi(bytes.decode_s16(i * 2))
+			if v > peak:
+				peak = v
+		peaks[w] = peak / 32768.0
+		global_max = maxf(global_max, peaks[w])
+	if global_max > 0.0:
+		for w in window_count:
+			peaks[w] = pow(peaks[w] / global_max, 0.75)
+	var data := WaveformDataScript.new()
+	data.peaks = peaks
+	data.window_size_sec = window_size_sec
+	data.duration_sec = float(sample_count) / rate
+	data.sample_rate = rate
+	return data
+
 ## Save WaveformData as a .tres resource
 static func save_waveform_data(waveform: WaveformData, file_path: String) -> Error:
 	if waveform == null:

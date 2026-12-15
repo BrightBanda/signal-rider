@@ -71,8 +71,8 @@ var alive: bool = true
 var _fragments_collected: int = 0
 var _fragments_total: int = 0
 
-var bike
-var rhythm_rewards
+var bike: Bike
+var rhythm_rewards: RhythmRewards
 
 var _last_state: String = ""
 var _drain_enabled: bool = true

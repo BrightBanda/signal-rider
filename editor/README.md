@@ -5,12 +5,12 @@ Visual chart editor for creating rhythm game charts in Godot 4.x.
 ## Quick Start
 
 1. **Open the Editor**: Open `res://editor/chart_editor.tscn` in Godot and run it (F6)
-2. **Load Audio**: Click "Load Audio" and select a WAV/OGG file from `assets/music/`
+2. **Load Audio**: Click "Load Audio" and select a WAV/OGG file (waveforms for OGG/MP3 are decoded with `ffmpeg` if installed)
 3. **Set BPM**: Enter the song's BPM in the BPM field, or use Tap Tempo
 4. **Create Notes**:
-   - **Keyboard**: Press `1` (short), `2` (long), `3` (double) during playback
-   - **Mouse**: Click on the timeline to place notes at the playhead position
-5. **Edit Notes**: Drag notes to move, right-click to delete, select and press Delete
+   - **P**: tap = short note at the playhead; hold = long note (release ends it, snapped to the grid)
+   - `1` / `2` / `3` add short / long / double at the playhead; double-click the lane to add a short note
+5. **Edit Notes**: Drag a note to move it, drag the end of a gold tail to resize, right-click or Delete to remove; the Note Inspector edits beat, type and length
 6. **Save**: Click "Save" or "Save As" to save the chart as JSON
 
 ## Keyboard Shortcuts
@@ -19,6 +19,7 @@ Visual chart editor for creating rhythm game charts in Godot 4.x.
 |-----|--------|
 | Space | Play/Pause |
 | Esc | Stop |
+| P | Tap: short note · Hold: long note |
 | 1 | Add short note at playhead |
 | 2 | Add long note at playhead |
 | 3 | Add double note at playhead |

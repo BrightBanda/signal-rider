@@ -1,3 +1,4 @@
+class_name BeatCircle
 extends Control
 
 # ---------------------------------------------------------------------------
@@ -61,8 +62,8 @@ const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
 ## Optional fixed layout size for tests/embedded use. (0, 0) = use the viewport.
 @export var layout_size_override: Vector2 = Vector2.ZERO
 
-var conductor
-var judge
+var conductor: MusicConductor
+var judge: RhythmJudge
 
 var _notes: Dictionary = {}
 var _ghosts: Array = []

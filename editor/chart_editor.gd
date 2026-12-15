@@ -14,24 +14,26 @@ class_name ChartEditor
 @onready var editor_state: ChartEditorState = $Services/ChartEditorState
 
 @onready var toolbar: EditorToolbar = $UI/TopPanel/Toolbar
-@onready var timeline: Timeline = $UI/Content/TimelinePanel/Margin/TimelineLayout/TimelineFrame/Timeline
+@onready var timeline: Timeline = $UI/Content/TimelinePanel/TimelineLayout/Timeline
+@onready var timeline_scroll: HScrollBar = $UI/Content/TimelinePanel/TimelineLayout/TimelineScroll
 @onready var audio_controls: AudioControls = $UI/BottomPanel/AudioControls
-@onready var bpm_controls: BPMControls = $UI/BottomPanel/BPMControls
-@onready var note_inspector: NoteInspector = $UI/Content/SidePanel/InspectorSection/Margin/NoteInspector
-@onready var song_info: SongInfoPanel = $UI/Content/SidePanel/SongSection/SongInfoPanel
+@onready var bpm_controls: BPMControls = $UI/SongPanel/SongBar/BPMControls
+@onready var note_inspector: NoteInspector = $UI/Content/SidePanel/NoteInspector
+@onready var song_info: SongInfoPanel = $UI/SongPanel/SongBar/SongInfoPanel
 
-@onready var select_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/SelectTool
-@onready var short_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/ShortTool
-@onready var long_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/LongTool
-@onready var double_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/DoubleTool
-@onready var snap_check: CheckBox = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/SnapCheck
-@onready var snap_option: OptionButton = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/SnapOption
+## A P press held longer than this (seconds) becomes a long note.
+const HOLD_TO_LONG_SEC: float = 0.22
 
 var _current_chart: ChartData = null
 var _current_chart_path: String = ""
 var _current_audio_path: String = ""
 var _waveform_data: WaveformData = null
-var _tool_group: ButtonGroup = null
+var _updating_scroll: bool = false
+# P-to-place state: the note created by the current P press (if still held).
+var _p_note: ChartNote = null
+var _p_start_beat: float = 0.0
+var _p_start_msec: int = 0
+var _p_start_audio_sec: float = 0.0
 var _pending_preview: bool = false
 
 func _ready() -> void:
@@ -54,6 +56,7 @@ func _ready() -> void:
 	toolbar.undo_requested.connect(_on_undo)
 	toolbar.redo_requested.connect(_on_redo)
 	toolbar.preview_requested.connect(_on_preview)
+	toolbar.stop_requested.connect(_on_stop)
 
 	# Connect timeline signals
 	timeline.note_created.connect(_on_note_created)
@@ -66,12 +69,16 @@ func _ready() -> void:
 	timeline.viewport_changed.connect(_on_timeline_viewport_changed)
 
 	# Connect audio controls
-	audio_controls.play_pause_requested.connect(_on_play_pause)
+	audio_controls.play_requested.connect(_on_play)
+	audio_controls.pause_requested.connect(_on_pause)
 	audio_controls.stop_requested.connect(_on_stop)
 	audio_controls.seek_requested.connect(_on_seek)
 	audio_controls.speed_changed.connect(_on_speed_changed)
 	audio_controls.zoom_in_requested.connect(_on_zoom_in)
 	audio_controls.zoom_out_requested.connect(_on_zoom_out)
+	audio_controls.zoom_slider_changed.connect(_on_zoom_slider)
+	audio_controls.zoom_fit_requested.connect(_on_zoom_fit)
+	timeline_scroll.value_changed.connect(_on_scroll_changed)
 
 	# Connect BPM controls
 	bpm_controls.bpm_changed.connect(_on_bpm_changed)
@@ -79,10 +86,14 @@ func _ready() -> void:
 	bpm_controls.tap_reset.connect(_on_tap_reset)
 	bpm_controls.offset_changed.connect(_on_offset_changed)
 	bpm_controls.detect_bpm_requested.connect(_on_detect_bpm_requested)
+	bpm_controls.time_signature_changed.connect(_on_time_signature_changed)
 
 	# Connect note inspector
 	note_inspector.note_updated.connect(_on_note_updated)
-	note_inspector.note_delete_requested.connect(_on_inspector_delete_note)
+	note_inspector.duplicate_requested.connect(_on_duplicate_selected)
+	note_inspector.delete_requested.connect(_on_delete_selected)
+	note_inspector.snap_toggled.connect(_on_snap_toggled)
+	note_inspector.grid_division_selected.connect(_on_snap_division_selected)
 
 	# Connect editor state
 	editor_state.selection_changed.connect(_on_selection_changed)
@@ -91,8 +102,8 @@ func _ready() -> void:
 	editor_state.viewport_changed.connect(_on_viewport_changed)
 	editor_state.dirty_changed.connect(_on_dirty_changed)
 
-	_setup_editor_tools()
-	_setup_snap_controls()
+	_sync_snap_controls()
+	set_process(true)
 
 	# Start with a real, editable chart and the bundled practice track.
 	_create_new_chart()
@@ -107,52 +118,15 @@ func _ready() -> void:
 
 	print("Chart Editor ready")
 
-func _setup_editor_tools() -> void:
-	_tool_group = ButtonGroup.new()
-	for button in [select_tool, short_tool, long_tool, double_tool]:
-		button.toggle_mode = true
-		button.button_group = _tool_group
-	select_tool.pressed.connect(_set_tool.bind("select"))
-	short_tool.pressed.connect(_set_tool.bind("short"))
-	long_tool.pressed.connect(_set_tool.bind("long"))
-	double_tool.pressed.connect(_set_tool.bind("double"))
-	short_tool.set_pressed_no_signal(true)
-	timeline.set_tool_mode("short")
-
-func _set_tool(mode: String) -> void:
-	timeline.set_tool_mode(mode)
-	match mode:
-		"select": select_tool.set_pressed_no_signal(true)
-		"short": short_tool.set_pressed_no_signal(true)
-		"long": long_tool.set_pressed_no_signal(true)
-		"double": double_tool.set_pressed_no_signal(true)
-
-func _setup_snap_controls() -> void:
-	snap_option.clear()
-	var divisions = [1, 2, 4, 8, 16, 32, 0]
-	var labels = ["1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "Free"]
-	for i in range(divisions.size()):
-		snap_option.add_item(labels[i], divisions[i])
-	snap_check.button_pressed = editor_state.snap_enabled
-	snap_check.toggled.connect(_on_snap_toggled)
-	snap_option.item_selected.connect(_on_snap_division_selected)
-	_sync_snap_controls()
-
 func _sync_snap_controls() -> void:
-	snap_check.set_pressed_no_signal(editor_state.snap_enabled)
-	var index = 0
-	for i in range(snap_option.item_count):
-		if snap_option.get_item_id(i) == editor_state.snap_division:
-			index = i
-			break
-	snap_option.select(index)
+	note_inspector.sync_snap(editor_state.snap_enabled, editor_state.snap_division)
 	timeline.set_snap_settings(editor_state.snap_enabled, editor_state.snap_division)
 
 func _on_snap_toggled(enabled: bool) -> void:
 	editor_state.set_snap_enabled(enabled)
 
-func _on_snap_division_selected(index: int) -> void:
-	editor_state.set_snap_division(snap_option.get_item_id(index))
+func _on_snap_division_selected(division: int) -> void:
+	editor_state.set_snap_division(division)
 
 func _set_up_shortcuts() -> void:
 	# Shortcuts are handled via InputMap actions
@@ -165,6 +139,7 @@ func _set_up_shortcuts() -> void:
 		["editor_undo", KEY_Z, true],  # Ctrl+Z
 		["editor_redo", KEY_Y, true],  # Ctrl+Y
 		["editor_save", KEY_S, true],  # Ctrl+S
+		["editor_place_note", KEY_P],
 		["editor_add_short", KEY_1],
 		["editor_add_long", KEY_2],
 		["editor_add_double", KEY_3],
@@ -195,6 +170,14 @@ func _set_up_shortcuts() -> void:
 			InputMap.action_add_event(name, event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# P: tap = short note at the playhead, hold = long note (release ends it).
+	if event is InputEventKey and event.keycode == KEY_P and not event.ctrl_pressed and not event.echo:
+		if event.pressed:
+			_begin_place_note()
+		else:
+			_end_place_note()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		# InputEvent has no get_action() in Godot 4; match actions with
 		# is_action_pressed (exact_match so Ctrl+Z doesn't also fire plain-Z
@@ -227,7 +210,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			editor_state.select_all()
 
 func _on_add_note_shortcut(note_type: String) -> void:
-	_set_tool(note_type)
 	if audio_player.is_playing():
 		var beat = _time_to_beat(audio_player.get_playback_position())
 		beat = editor_state.snap_beat(beat)
@@ -238,9 +220,9 @@ func _on_add_note_shortcut(note_type: String) -> void:
 		beat = editor_state.snap_beat(beat)
 		_create_note_at_beat(beat, note_type)
 
-func _create_note_at_beat(beat: float, note_type: String) -> void:
+func _create_note_at_beat(beat: float, note_type: String) -> ChartNote:
 	if _current_chart == null:
-		return
+		return null
 
 	beat = editor_state.snap_beat(maxf(0.0, beat))
 	if _current_chart.song_length_beats > 0.0:
@@ -248,7 +230,7 @@ func _create_note_at_beat(beat: float, note_type: String) -> void:
 
 	var note = ChartNote.new(beat, note_type)
 	if note_type == "long":
-		note.duration = 2.0  # Default 2 beats
+		note.duration = 1.0  # Default 1 beat
 	elif note_type == "double":
 		note.spacing = 0.5  # Default half beat spacing
 	
@@ -261,6 +243,67 @@ func _create_note_at_beat(beat: float, note_type: String) -> void:
 	
 	timeline.add_note(note)
 	editor_state.select_note(note)
+	note_inspector.set_note(note)
+	_refresh_chart_views()
+	return note
+
+## Current song position in beats (audio clock while playing, else the playhead).
+func _current_beat_now() -> float:
+	if audio_player.is_playing():
+		return _time_to_beat(audio_player.get_playback_position())
+	return _time_to_beat(timeline.get_playhead_position())
+
+func _begin_place_note() -> void:
+	if _current_chart == null or _p_note != null:
+		return
+	var beat := editor_state.snap_beat(maxf(0.0, _current_beat_now()))
+	# One note per spot: pressing P on an existing note just selects it.
+	for existing in _current_chart.notes:
+		if absf(existing.beat - beat) < 0.001:
+			editor_state.select_note(existing)
+			note_inspector.set_note(existing)
+			return
+	var note := _create_note_at_beat(beat, "short")
+	if note == null:
+		return
+	_p_note = note
+	_p_start_msec = Time.get_ticks_msec()
+	_p_start_audio_sec = audio_player.get_playback_position()
+
+## Seconds the current P press has been held (song time while playing).
+func _p_held_sec() -> float:
+	if audio_player.is_playing():
+		return maxf(0.0, audio_player.get_playback_position() - _p_start_audio_sec)
+	return float(Time.get_ticks_msec() - _p_start_msec) / 1000.0
+
+func _process(_delta: float) -> void:
+	if _p_note == null:
+		return
+	if not Input.is_key_pressed(KEY_P):
+		_end_place_note()  # key-up was lost (focus change)
+		return
+	var held := _p_held_sec()
+	if held >= HOLD_TO_LONG_SEC and _current_chart.bpm > 0.0:
+		_p_note.note_type = "long"
+		_p_note.duration = maxf(0.05, held * _current_chart.bpm / 60.0)
+		timeline.update_note(_p_note)
+		note_inspector.set_note(_p_note)
+
+func _end_place_note() -> void:
+	var note := _p_note
+	_p_note = null
+	if note == null or note.note_type != "long":
+		return
+	# Snap the end of the hold to the grid, keeping at least one grid step.
+	var step := 1.0 / editor_state.snap_division if editor_state.snap_enabled and editor_state.snap_division > 0 else 0.25
+	var end_beat := editor_state.snap_beat(note.beat + note.duration)
+	note.duration = maxf(step, end_beat - note.beat)
+	var new_data := note.to_dict()
+	var old_data := new_data.duplicate()
+	old_data["type"] = "short"
+	old_data["duration"] = 0.0
+	editor_state.record_command(editor_state.create_change_note_command(note, old_data, new_data))
+	timeline.update_note(note)
 	note_inspector.set_note(note)
 	_refresh_chart_views()
 
@@ -299,6 +342,7 @@ func _create_new_chart() -> void:
 	_waveform_data = null
 
 	editor_state.set_chart(_current_chart)
+	note_inspector.set_chart(_current_chart)
 	timeline.set_chart(_current_chart)
 	timeline.set_waveform_data(null)
 	timeline.reset_view()
@@ -378,6 +422,7 @@ func _on_chart_file_selected(file_path: String) -> void:
 			_current_chart.song_path = fallback
 
 	editor_state.set_chart(_current_chart)
+	note_inspector.set_chart(_current_chart)
 	timeline.set_chart(_current_chart)
 	timeline.reset_view()
 	timeline.set_playhead_position(0.0)
@@ -567,10 +612,11 @@ func _generate_waveform_from_audio(file_path: String) -> WaveformData:
 	if stream is AudioStreamWAV:
 		return WaveformAnalyzer.analyze_wav_stream(stream)
 	
-	# For OGG/MP3, we can't directly access PCM data in Godot 4
-	# Return null so the user knows to run the import tool
-	push_warning("Direct waveform analysis not available for %s files. Use waveform_import.gd tool." % stream.get_class())
-	return null
+	# OGG/MP3 have no PCM access in Godot; decode through ffmpeg when present.
+	var decoded := WaveformAnalyzer.analyze_with_ffmpeg(file_path)
+	if decoded == null:
+		push_warning("No waveform for %s: install ffmpeg or run tools/waveform_import.gd." % file_path.get_file())
+	return decoded
 
 func _on_undo() -> void:
 	if editor_state.undo():
@@ -789,6 +835,14 @@ func _on_note_resized(note: ChartNote, old_duration: float, new_duration: float)
 # Audio Controls Callbacks
 # ---------------------------------------------------------------------------
 
+func _on_play() -> void:
+	if not audio_player.is_playing():
+		audio_player.toggle_play_pause()
+
+func _on_pause() -> void:
+	if audio_player.is_playing():
+		audio_player.toggle_play_pause()
+
 func _on_play_pause() -> void:
 	audio_player.toggle_play_pause()
 
@@ -806,6 +860,36 @@ func _on_zoom_in() -> void:
 
 func _on_zoom_out() -> void:
 	timeline.zoom_out()
+
+const MIN_VISIBLE_BEATS: float = 4.0
+
+## Slider 0 = whole song, 1 = MIN_VISIBLE_BEATS (logarithmic).
+func _on_zoom_slider(value: float) -> void:
+	var total := maxf(timeline.get_total_beats(), MIN_VISIBLE_BEATS * 2.0)
+	var visible := total * pow(MIN_VISIBLE_BEATS / total, value)
+	var center := editor_state.viewport_start_beat + editor_state.viewport_beats_visible * 0.5
+	editor_state.set_viewport(maxf(0.0, center - visible * 0.5), visible)
+
+func _on_zoom_fit() -> void:
+	editor_state.set_viewport(0.0, timeline.get_total_beats())
+
+func _on_scroll_changed(value: float) -> void:
+	if _updating_scroll:
+		return
+	editor_state.set_viewport(value, editor_state.viewport_beats_visible)
+
+func _sync_scroll_and_zoom() -> void:
+	var total := timeline.get_total_beats()
+	var visible := editor_state.viewport_beats_visible
+	_updating_scroll = true
+	timeline_scroll.min_value = 0.0
+	timeline_scroll.max_value = maxf(total, editor_state.viewport_start_beat + visible)
+	timeline_scroll.page = visible
+	timeline_scroll.value = editor_state.viewport_start_beat
+	_updating_scroll = false
+	var t := maxf(total, MIN_VISIBLE_BEATS * 2.0)
+	var z := log(clampf(visible, MIN_VISIBLE_BEATS, t) / t) / log(MIN_VISIBLE_BEATS / t)
+	audio_controls.set_zoom_value(z)
 
 # ---------------------------------------------------------------------------
 # BPM Controls Callbacks
@@ -842,6 +926,14 @@ func _on_offset_changed(offset_sec: float) -> void:
 
 	_current_chart.offset_sec = offset_sec
 	_refresh_chart_views()
+	timeline.queue_redraw()
+	toolbar.set_chart_saved(false)
+	editor_state.set_dirty(true)
+
+func _on_time_signature_changed(beats: int, unit: int) -> void:
+	if _current_chart == null:
+		return
+	_current_chart.time_signature = [beats, unit]
 	timeline.queue_redraw()
 	toolbar.set_chart_saved(false)
 	editor_state.set_dirty(true)
@@ -903,9 +995,6 @@ func _on_note_updated(note: ChartNote, property_name: String, old_value: Variant
 	note_inspector.set_note(note)
 	toolbar.set_chart_saved(false)
 
-func _on_inspector_delete_note(note: ChartNote) -> void:
-	_on_note_deleted(note)
-
 # ---------------------------------------------------------------------------
 # Editor State Callbacks
 # ---------------------------------------------------------------------------
@@ -921,6 +1010,7 @@ func _on_snap_settings_changed() -> void:
 
 func _on_viewport_changed() -> void:
 	timeline.set_viewport(editor_state.viewport_start_beat, editor_state.viewport_beats_visible)
+	_sync_scroll_and_zoom()
 
 func _on_timeline_viewport_changed(start_beat: float, beats_visible: float) -> void:
 	# Timeline zoom/scroll/pan/gesture interactions update the shared
@@ -939,9 +1029,12 @@ func _sync_music_controls() -> void:
 		return
 	bpm_controls.set_bpm(_current_chart.bpm)
 	bpm_controls.set_audio_offset(_current_chart.offset_sec)
+	if _current_chart.time_signature is Array and _current_chart.time_signature.size() >= 2:
+		bpm_controls.set_time_signature(int(_current_chart.time_signature[0]), int(_current_chart.time_signature[1]))
 
 func _refresh_chart_views() -> void:
 	song_info.set_chart(_current_chart)
+	_sync_scroll_and_zoom()
 	if _current_chart == null or _current_chart.song_path.is_empty():
 		toolbar.set_song_name("No song loaded")
 	else:

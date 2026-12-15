@@ -1,3 +1,4 @@
+class_name RhythmJudge
 extends Node
 
 # ---------------------------------------------------------------------------
@@ -57,8 +58,8 @@ signal note_hold_started(note: Dictionary)
 signal tap_ignored(now_beat: float)
 signal chart_reset()
 
-var conductor
-var pedal_input
+var conductor: MusicConductor
+var pedal_input: PedalInput
 
 var _chart: Array = []
 var _pattern_beats: float = 16.0
