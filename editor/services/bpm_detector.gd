@@ -187,6 +187,8 @@ func _calculate_onset_threshold(peaks: PackedFloat32Array) -> float:
 
 ## Normalize BPM to reasonable range (handle half/double time)
 static func normalize_bpm(bpm: float, target_min: float = 70.0, target_max: float = 160.0) -> float:
+	if bpm <= 0.0 or target_min <= 0.0 or target_max < target_min:
+		return 0.0 if bpm <= 0.0 else bpm
 	while bpm < target_min:
 		bpm *= 2.0
 	while bpm > target_max:

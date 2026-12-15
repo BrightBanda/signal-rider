@@ -48,6 +48,8 @@ func set_playing(playing: bool) -> void:
 
 func set_playback_position(position_sec: float, duration_sec: float) -> void:
 	_updating_slider = true
+	duration_sec = maxf(duration_sec, 0.0)
+	position_sec = maxf(position_sec, 0.0)
 	_duration = duration_sec
 	
 	if duration_sec > 0.0:
@@ -61,6 +63,7 @@ func set_playback_position(position_sec: float, duration_sec: float) -> void:
 	_updating_slider = false
 
 func set_duration(duration_sec: float) -> void:
+	duration_sec = maxf(duration_sec, 0.0)
 	_duration = duration_sec
 	seek_slider.max_value = duration_sec
 	lbl_time.text = "%s / %s" % [_format_time(seek_slider.value), _format_time(duration_sec)]

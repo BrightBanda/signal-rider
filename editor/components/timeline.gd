@@ -14,6 +14,7 @@ signal note_deleted(note: ChartNote)
 signal note_selected(note: ChartNote)
 signal selection_changed
 signal seek_requested(position_sec: float)
+signal viewport_changed(start_beat: float, beats_visible: float)
 
 # Colors
 const COLOR_BG = Color(0.12, 0.12, 0.14, 1.0)
@@ -65,14 +66,17 @@ var _selection_start_x: float = 0.0
 var _hovered_note: ChartNote = null
 var _mouse_beat: float = 0.0
 
-# Zoom/pan
-var _panning: bool = false
-var _pan_start_x: float = 0.0
-var _pan_start_viewport: float = 0.0
+# Default note type for mouse placement on empty space
+var default_note_type: String = "short"
 
 # Smooth playhead interpolation
 var _playhead_target_sec: float = 0.0
 var _playhead_smooth_speed: float = 10.0  # beats per second interpolation speed
+
+# Zoom/pan
+var _panning: bool = false
+var _pan_start_x: float = 0.0
+var _pan_start_viewport: float = 0.0
 
 func _ready() -> void:
 	set_process(true)
@@ -110,7 +114,7 @@ func set_chart(chart: ChartData) -> void:
 	_chart = chart
 	if chart:
 		_viewport_start_beat = 0.0
-		_viewport_beats_visible = max(32.0, chart.song_length_beats)
+		_viewport_beats_visible = clampf(maxf(32.0, chart.song_length_beats), 32.0, 4096.0)
 	queue_redraw()
 
 func set_waveform_data(data: WaveformData) -> void:
@@ -131,13 +135,16 @@ func set_duration(duration_sec: float) -> void:
 
 func set_viewport(start_beat: float, beats_visible: float) -> void:
 	_viewport_start_beat = max(0.0, start_beat)
-	_viewport_beats_visible = max(1.0, beats_visible)
+	_viewport_beats_visible = clampf(beats_visible, 1.0, 4096.0)
 	queue_redraw()
 
 func set_snap_settings(enabled: bool, division: int) -> void:
 	_snap_enabled = enabled
-	_snap_division = division
+	_snap_division = clampi(division, 0, 32)
 	queue_redraw()
+
+func set_default_note_type(note_type: String) -> void:
+	default_note_type = note_type
 
 func zoom_in() -> void:
 	_apply_zoom(0.75)
@@ -154,6 +161,7 @@ func _apply_zoom(zoom_factor: float) -> void:
 	_viewport_start_beat = max(0.0, new_start)
 	_viewport_beats_visible = new_visible
 	queue_redraw()
+	viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
 
 func set_selection(notes: Array[ChartNote]) -> void:
 	# Selection is managed by ChartEditorState, just redraw
@@ -176,10 +184,14 @@ func get_playhead_position() -> float:
 # ---------------------------------------------------------------------------
 
 func _beat_to_x(beat: float) -> float:
+	if size.x <= 0.0 or _viewport_beats_visible <= 0.0:
+		return 0.0
 	var relative = beat - _viewport_start_beat
 	return relative / _viewport_beats_visible * size.x
 
 func _x_to_beat(x: float) -> float:
+	if size.x <= 0.0:
+		return _viewport_start_beat
 	return _viewport_start_beat + (x / size.x) * _viewport_beats_visible
 
 func _time_to_beat(time_sec: float) -> float:
@@ -253,6 +265,7 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 			scroll_amount = -scroll_amount
 		_viewport_start_beat = max(0.0, _viewport_start_beat + scroll_amount)
 		queue_redraw()
+		viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
 
 func _on_left_press(pos: Vector2) -> void:
 	var note = _get_note_at_position(pos.x, pos.y)
@@ -269,12 +282,11 @@ func _on_left_press(pos: Vector2) -> void:
 		var seek_time = _beat_to_time(seek_beat)
 		seek_requested.emit(seek_time)
 	else:
-		# Start selection box or create note
+		# Click on empty timeline space - create a note
 		if _chart:
-			_selecting = true
-			_selection_start_beat = _x_to_beat(pos.x)
-			_selection_start_x = pos.x
-			_mouse_beat = _selection_start_beat
+			var click_beat = _x_to_beat(pos.x)
+			click_beat = max(0.0, click_beat)
+			note_created.emit(click_beat, default_note_type)
 
 func _on_left_release(pos: Vector2) -> void:
 	if _dragging_note:
@@ -288,11 +300,6 @@ func _on_left_release(pos: Vector2) -> void:
 			note_moved.emit(_dragging_note, _drag_start_beat, new_beat)
 		
 		_dragging_note = null
-	elif _selecting:
-		_selecting = false
-		var end_beat = _x_to_beat(pos.x)
-		selection_changed.emit()
-		# Selection handled by ChartEditorState via selection_changed signal
 	
 	queue_redraw()
 
@@ -309,11 +316,25 @@ func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
 	_mouse_beat = _x_to_beat(pos.x)
 	
 	if _panning:
+		if size.x <= 0.0:
+			return
 		var delta_x = pos.x - _pan_start_x
 		var delta_beats = -delta_x / size.x * _viewport_beats_visible
 		_viewport_start_beat = max(0.0, _pan_start_viewport + delta_beats)
 		queue_redraw()
+		viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
 	elif _dragging_note:
+		# Continuous drag update - emit move with current snapped position
+		var current_beat = _x_to_beat(pos.x)
+		if _snap_enabled and _snap_division > 0:
+			var grid = 1.0 / _snap_division
+			current_beat = round(current_beat / grid) * grid
+		current_beat = max(0.0, current_beat)
+		
+		if abs(current_beat - _drag_start_beat) > 0.001:
+			note_moved.emit(_dragging_note, _drag_start_beat, current_beat)
+			_drag_start_beat = current_beat  # Update start for next delta
+		
 		queue_redraw()
 	elif _selecting:
 		queue_redraw()
@@ -336,11 +357,16 @@ func _handle_key(event: InputEventKey) -> void:
 			zoom_out()
 
 func _handle_pan_gesture(event: InputEventPanGesture) -> void:
+	if size.x <= 0.0:
+		return
 	var delta_beats = -event.delta.x / size.x * _viewport_beats_visible
 	_viewport_start_beat = max(0.0, _viewport_start_beat + delta_beats)
 	queue_redraw()
+	viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
 
 func _handle_zoom_gesture(event: InputEventMagnifyGesture) -> void:
+	if event.factor <= 0.0:
+		return
 	var zoom_factor = 1.0 / event.factor
 	var mouse_beat = _x_to_beat(event.position.x)
 	
@@ -353,6 +379,7 @@ func _handle_zoom_gesture(event: InputEventMagnifyGesture) -> void:
 	_viewport_start_beat = max(0.0, new_start)
 	_viewport_beats_visible = new_visible
 	queue_redraw()
+	viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
 
 # ---------------------------------------------------------------------------
 # Drawing
@@ -382,6 +409,8 @@ func _draw_waveform() -> void:
 	
 	var peaks = _waveform_data.peaks
 	var window_size = _waveform_data.window_size_sec
+	if window_size <= 0.0:
+		return
 	var center_y = NOTE_Y_OFFSET + NOTE_HEIGHT * 0.5
 	var max_height = NOTE_HEIGHT * 0.4
 	
@@ -412,26 +441,35 @@ func _draw_waveform() -> void:
 		points.append(Vector2(x, center_y - h))
 		points_mirror.append(Vector2(x, center_y + h))
 	
-	# Draw filled waveform
+	# Draw filled waveform (top edge left->right, bottom edge right->left
+	# so the polygon is simple and triangulates correctly)
 	if points.size() >= 2:
 		var poly_points = points.duplicate()
-		poly_points.append(points_mirror[-1])
-		for p in points_mirror:
-			poly_points.append(p)
+		for i in range(points_mirror.size() - 1, -1, -1):
+			poly_points.append(points_mirror[i])
 		draw_polygon(poly_points, [COLOR_WAVEFORM])
+
+func _sanitized_beats_per_bar() -> int:
+	if _chart == null or not (_chart.time_signature is Array) or _chart.time_signature.size() == 0:
+		return 4
+	var value: int = int(_chart.time_signature[0])
+	return value if value > 0 else 4
+
 
 func _draw_beat_grid() -> void:
 	if _chart == null:
 		return
 	
-	var beats_per_bar = _chart.time_signature[0] if _chart.time_signature.size() > 0 else 4
+	var beats_per_bar: int = _sanitized_beats_per_bar()
 	var grid_size = 1.0 / _snap_division if _snap_enabled and _snap_division > 0 else 1.0
 	
 	# Beat lines
 	var start_beat = floor(_viewport_start_beat / grid_size) * grid_size
 	var beat = start_beat
 	
-	while beat <= _viewport_start_beat + _viewport_beats_visible:
+	var iterations := 0
+	while beat <= _viewport_start_beat + _viewport_beats_visible and iterations < 100000:
+		iterations += 1
 		var x = _beat_to_x(beat)
 		if x >= 0 and x <= size.x:
 			var is_bar = abs(fmod(beat, beats_per_bar)) < 0.001
@@ -444,7 +482,7 @@ func _draw_ruler() -> void:
 	if _chart == null:
 		return
 	
-	var beats_per_bar = _chart.time_signature[0] if _chart.time_signature.size() > 0 else 4
+	var beats_per_bar: int = _sanitized_beats_per_bar()
 	var font = get_theme_font("font", "Label")
 	var font_size = 12
 	
@@ -452,7 +490,9 @@ func _draw_ruler() -> void:
 	var start_bar = floor(_viewport_start_beat / beats_per_bar) * beats_per_bar
 	var beat = start_bar
 	
-	while beat <= _viewport_start_beat + _viewport_beats_visible:
+	var iterations := 0
+	while beat <= _viewport_start_beat + _viewport_beats_visible and iterations < 100000:
+		iterations += 1
 		var x = _beat_to_x(beat)
 		if x >= 0 and x <= size.x:
 			# Bar line (already drawn in grid)
@@ -482,7 +522,9 @@ func _draw_ruler() -> void:
 	
 	var start_tick = ceil(start_sec / sec_per_tick) * sec_per_tick
 	var sec = start_tick
-	while sec <= end_sec:
+	var sec_iterations := 0
+	while sec <= end_sec and sec_iterations < 100000:
+		sec_iterations += 1
 		var beat_pos = _time_to_beat(sec)
 		var x = _beat_to_x(beat_pos)
 		if x >= 0 and x <= size.x:

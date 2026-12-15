@@ -40,6 +40,10 @@ func _generate_id(p_beat: float) -> int:
 ## Create a copy of this note
 func duplicate() -> ChartNote:
 	var note = ChartNote.new(beat, note_type, duration, spacing)
+	# Preserve the ID exactly: the constructor regenerates it from the beat,
+	# which loses uniquified IDs (same-beat notes) and breaks the remove/
+	# undo commands that look notes up by ID.
+	note.id = id
 	note.selected = selected
 	return note
 

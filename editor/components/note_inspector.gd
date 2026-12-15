@@ -19,6 +19,8 @@ signal note_delete_requested(note: ChartNote)
 var _current_note: ChartNote = null
 
 func _ready() -> void:
+	spin_beat.min_value = 0.0
+	spin_beat.max_value = 100000.0
 	spin_beat.step = 0.01
 	spin_beat.value_changed.connect(_on_beat_changed)
 	
@@ -39,14 +41,16 @@ func _ready() -> void:
 func set_note(note: ChartNote) -> void:
 	_current_note = note
 	
+	# Use set_value_no_signal so displaying a note never looks like a
+	# user edit (which would create spurious undo commands).
 	if note == null:
 		lbl_note_type.text = "No note selected"
 		spin_beat.editable = false
 		spin_duration.editable = false
 		spin_spacing.editable = false
-		spin_beat.value = 0
-		spin_duration.value = 0
-		spin_spacing.value = 0
+		spin_beat.set_value_no_signal(0)
+		spin_duration.set_value_no_signal(0)
+		spin_spacing.set_value_no_signal(0)
 		spin_duration.visible = false
 		spin_spacing.visible = false
 		btn_delete.disabled = true
@@ -54,7 +58,7 @@ func set_note(note: ChartNote) -> void:
 	
 	lbl_note_type.text = "%s Note (ID: %d)" % [note.note_type.capitalize(), note.id]
 	spin_beat.editable = true
-	spin_beat.value = note.beat
+	spin_beat.set_value_no_signal(note.beat)
 	btn_delete.disabled = false
 	
 	match note.note_type:
@@ -62,12 +66,12 @@ func set_note(note: ChartNote) -> void:
 			spin_duration.visible = true
 			spin_spacing.visible = false
 			spin_duration.editable = true
-			spin_duration.value = note.duration
+			spin_duration.set_value_no_signal(note.duration)
 		"double":
 			spin_duration.visible = false
 			spin_spacing.visible = true
 			spin_spacing.editable = true
-			spin_spacing.value = note.spacing
+			spin_spacing.set_value_no_signal(note.spacing)
 		_:
 			spin_duration.visible = false
 			spin_spacing.visible = false
@@ -77,7 +81,8 @@ func _on_beat_changed(value: float) -> void:
 		return
 	var old = _current_note.beat
 	_current_note.beat = value
-	_current_note.id = int(round(value * 1000.0))
+	# Keep the note ID stable (see ChartEditorState move commands):
+	# regenerating it from the beat breaks undo/redo lookups.
 	note_updated.emit(_current_note, "beat", old, value)
 
 func _on_duration_changed(value: float) -> void:

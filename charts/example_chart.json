@@ -1,9 +1,9 @@
 {
 	"version": 1,
-	"song": "example_song.ogg",
-	"song_path": "res://assets/music/example_song.ogg",
-	"song_length_sec": 120.0,
-	"song_length_beats": 240.0,
+	"song": "Inst.ogg",
+	"song_path": "res://src/music/Inst.ogg",
+	"song_length_sec": 88.79,
+	"song_length_beats": 177.58,
 	"bpm": 120.0,
 	"time_signature": [4, 4],
 	"offset_sec": 0.0,

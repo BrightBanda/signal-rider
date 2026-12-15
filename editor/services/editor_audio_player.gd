@@ -116,7 +116,12 @@ func play() -> void:
 	if _player.playing:
 		return
 	
-	_player.play(default_playback_speed)
+	# AudioStreamPlayer.play() takes a start position, NOT a speed.
+	# Godot 4.6 has no separate playback_speed property; pitch_scale
+	# scales pitch and speed together, which is what editor practice
+	# speed needs. Apply it via pitch_scale instead.
+	_player.pitch_scale = default_playback_speed
+	_player.play(0.0)
 	playback_started.emit()
 	_last_reported_position = get_playback_position()
 	position_changed.emit(_last_reported_position)
@@ -161,10 +166,18 @@ func seek(position_sec: float) -> void:
 	
 	# Godot's seek works best when playing
 	if not was_playing:
-		_player.play(default_playback_speed)
+		if not is_inside_tree():
+			_is_seeking = false
+			_last_reported_position = position_sec
+			position_changed.emit(position_sec)
+			return
+		_player.pitch_scale = default_playback_speed
+		_player.play(position_sec)
 	
-	# Use call_deferred to ensure seek happens on audio thread
-	_player.call_deferred("_seek_internal", position_sec)
+	# Use call_deferred to ensure seek happens on audio thread.
+	# NOTE: this must be deferred on `self` (the service owns
+	# _seek_internal); deferring on _player fails with Method not found.
+	call_deferred("_seek_internal", position_sec)
 	
 	if not was_playing:
 		# Will pause after seek completes
@@ -182,9 +195,9 @@ func _seek_internal(position_sec: float) -> void:
 ## Set playback speed (0.25 to 2.0 typical range)
 func set_playback_speed(speed: float) -> void:
 	speed = clampf(speed, 0.01, 4.0)
-	if _player.playing:
-		_player.playback_speed = speed
 	default_playback_speed = speed
+	if _player:
+		_player.pitch_scale = speed
 
 ## Get current playback position in seconds (audio-clock accurate)
 func get_playback_position() -> float:
@@ -216,15 +229,21 @@ func get_duration() -> float:
 
 ## Check if currently playing
 func is_playing() -> bool:
+	if _player == null:
+		return false
 	return _player.playing and not _player.stream_paused
 
 ## Check if paused
 func is_paused() -> bool:
+	if _player == null:
+		return false
 	return _player.stream_paused
 
 ## Get current playback speed
 func get_playback_speed() -> float:
-	return _player.playback_speed
+	if _player:
+		return _player.pitch_scale
+	return default_playback_speed
 
 ## Set loop enabled/disabled
 func set_loop_enabled(enabled: bool) -> void:
@@ -254,8 +273,13 @@ func seek_ratio(ratio: float) -> void:
 	seek(ratio * get_duration())
 
 func _on_finished() -> void:
-	if loop_enabled:
-		# Loop handled by stream loop mode
-		pass
+	if loop_enabled and _stream and get_duration() > 0.0:
+		# WAV loop mode handles looping internally; for other stream types
+		# (OGG/MP3) restart manually so looping works for every format.
+		if not (_stream is AudioStreamWAV):
+			_player.pitch_scale = default_playback_speed
+			_player.play(0.0)
+			_last_reported_position = 0.0
+			position_changed.emit(0.0)
 	else:
 		stop()

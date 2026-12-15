@@ -34,6 +34,16 @@ func set_chart(chart: ChartData) -> void:
 	lbl_song.text = "Song: %s" % song_name
 	lbl_duration.text = "Duration: %.2fs (%.1f beats)" % [chart.song_length_sec, chart.song_length_beats]
 	lbl_bpm.text = "BPM: %.1f" % chart.bpm
-	lbl_time_sig.text = "Time Sig: %d/%d" % [chart.time_signature[0], chart.time_signature[1]]
+	var beats_per_bar: int = 4
+	var beats_per_div: int = 4
+	if chart.time_signature is Array and chart.time_signature.size() > 0:
+		beats_per_bar = int(chart.time_signature[0])
+	if chart.time_signature is Array and chart.time_signature.size() > 1:
+		beats_per_div = int(chart.time_signature[1])
+	if beats_per_bar <= 0:
+		beats_per_bar = 4
+	if beats_per_div <= 0:
+		beats_per_div = 4
+	lbl_time_sig.text = "Time Sig: %d/%d" % [beats_per_bar, beats_per_div]
 	lbl_offset.text = "Offset: %.3fs" % chart.offset_sec
 	lbl_notes.text = "Notes: %d" % chart.notes.size()

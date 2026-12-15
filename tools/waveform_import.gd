@@ -17,6 +17,9 @@ extends EditorScript
 const AUDIO_DIR: String = "res://assets/music/"
 const WINDOW_SIZE_SEC: float = 0.05  # 50ms windows for good resolution
 
+# Preload the WaveformData class
+const WaveformDataScript = preload("res://editor/models/waveform_data.gd")
+
 func _run() -> void:
 	print("=== Signal Rider Waveform Generator ===")
 	print("Scanning: %s" % AUDIO_DIR)
@@ -56,7 +59,7 @@ func _run() -> void:
 				else:
 					printerr("  ✗ Analysis failed")
 					skipped += 1
-			elif stream is AudioStreamOGGVorbis:
+			elif stream is AudioStreamOggVorbis:
 				print("  ⚠ OGG files not directly analyzable. Convert to WAV or use external tool.")
 				skipped += 1
 			else:
@@ -71,7 +74,7 @@ func _run() -> void:
 	print("Skipped: %d" % skipped)
 	print("Waveform files ready for editor use.")
 
-func _analyze_wav(stream: AudioStreamWAV) -> WaveformAnalyzer.WaveformData:
+func _analyze_wav(stream: AudioStreamWAV) -> WaveformData:
 	var data = stream.data
 	if data.is_empty():
 		printerr("  Empty audio data")
@@ -89,7 +92,7 @@ func _analyze_wav(stream: AudioStreamWAV) -> WaveformAnalyzer.WaveformData:
 	# Calculate peaks
 	var peaks = _calculate_peaks(samples, mix_rate, WINDOW_SIZE_SEC, stereo)
 	
-	var wfd = WaveformAnalyzer.WaveformData.new()
+	var wfd = WaveformDataScript.new()
 	wfd.peaks = peaks
 	wfd.window_size_sec = WINDOW_SIZE_SEC
 	wfd.duration_sec = stream.get_length()
@@ -106,10 +109,6 @@ func _decode_wav_data(data: PackedByteArray, format: int, stereo: bool) -> Packe
 			bytes_per_sample = 1
 		AudioStreamWAV.FORMAT_16_BITS:
 			bytes_per_sample = 2
-		AudioStreamWAV.FORMAT_24_BITS:
-			bytes_per_sample = 3
-		AudioStreamWAV.FORMAT_32_BITS:
-			bytes_per_sample = 4
 		_:
 			printerr("  Unsupported WAV format: %d" % format)
 			return samples
@@ -132,18 +131,6 @@ func _decode_wav_data(data: PackedByteArray, format: int, stereo: bool) -> Packe
 				AudioStreamWAV.FORMAT_16_BITS:
 					sample = data.decode_s16(pos) / 32768.0
 					pos += 2
-				AudioStreamWAV.FORMAT_24_BITS:
-					var b1 = data[pos]
-					var b2 = data[pos + 1]
-					var b3 = data[pos + 2]
-					var val = (b3 << 16) | (b2 << 8) | b1
-					if val & 0x800000:
-						val |= 0xFF000000
-					sample = val / 8388608.0
-					pos += 3
-				AudioStreamWAV.FORMAT_32_BITS:
-					sample = data.decode_s32(pos) / 2147483648.0
-					pos += 4
 			sum += sample
 		samples[idx] = sum / channels
 		idx += 1

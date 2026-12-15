@@ -103,10 +103,37 @@ res://
 The chart format is designed to work with existing gameplay systems:
 
 - `MusicConductor` provides audio-clock timing
-- `RhythmJudge` consumes note data (needs linear mode support)
+- `RhythmJudge` consumes note data (needs linear mode support for non-repeating charts)
 - `RhythmRewards` handles scoring
 
 Charts use **absolute beat positions** (linear, non-repeating) with BPM-independent timing.
+
+### Preview Workflow (Editor Side)
+
+1. Click **Preview** in the toolbar
+2. Chart is validated and saved to a temp file
+3. Chart path is written to `OS.get_cache_dir()/signal_rider_editor/preview_chart_path.txt`
+4. Gameplay scene (`res://src/main.tscn`) is launched
+5. Unsaved editor changes are preserved (dirty state maintained)
+
+### Gameplay Side Requirements (to be implemented by gameplay team)
+
+The gameplay scene needs to:
+
+1. Read chart path from `preview_chart_path.txt`
+2. Load chart using `ChartSerializer.load_chart()`
+3. Load the referenced audio file (`song_path`)
+4. Initialize `MusicConductor` with chart BPM and offset
+5. Load chart notes into `RhythmJudge` (requires `linear_mode` support — see below)
+6. Provide "Return to Editor" to change scene back to `res://editor/chart_editor.tscn`
+
+### RhythmJudge Linear Mode Support
+
+The existing `RhythmJudge` uses a repeating 16-beat pattern (`PATTERN_BEATS = 16.0`) with `_next_occurrence()` wrapping. The editor produces linear charts. To support preview, `RhythmJudge` needs a `linear_mode` flag that:
+
+- Disables pattern wrapping (`_next_occurrence()` returns the note beat as-is)
+- Spawns each note exactly once at its absolute beat position
+- Treats `song_length_beats` as the chart end
 
 ## Customization
 
@@ -117,10 +144,8 @@ Charts use **absolute beat positions** (linear, non-repeating) with BPM-independ
 
 ## TODO / Known Issues
 
-- [ ] RhythmJudge linear mode support for non-repeating charts
-- [ ] Preview integration (launch gameplay scene with chart)
-- [ ] OGG waveform analysis (currently WAV only)
+- [ ] RhythmJudge linear mode support for non-repeating charts (gameplay side)
+- [ ] OGG waveform analysis (currently WAV only — run waveform_import.gd tool)
 - [ ] Multi-select and box selection improvements
 - [ ] Copy/paste notes
 - [ ] Tempo changes / time signature changes
-- [ ] Chart validation and error reporting

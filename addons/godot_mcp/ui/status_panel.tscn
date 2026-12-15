@@ -99,3 +99,30 @@ size_flags_horizontal = 3
 [node name="ApplyButton" type="Button" parent="MarginContainer/VBoxContainer/SettingsGrid/PortOverrideControls"]
 layout_mode = 2
 text = "Apply"
+
+[node name="ClientModeEnabled" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingsGrid"]
+layout_mode = 2
+text = "Client mode"
+
+[node name="ClientHostLabel" type="Label" parent="MarginContainer/VBoxContainer/SettingsGrid"]
+layout_mode = 2
+text = "Server host"
+
+[node name="ClientHostEdit" type="LineEdit" parent="MarginContainer/VBoxContainer/SettingsGrid"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+placeholder_text = "e.g. 127.0.0.1"
+
+[node name="ClientPortLabel" type="Label" parent="MarginContainer/VBoxContainer/SettingsGrid"]
+layout_mode = 2
+text = "Server port"
+
+[node name="ClientPortSpin" type="SpinBox" parent="MarginContainer/VBoxContainer/SettingsGrid"]
+layout_mode = 2
+min_value = 1.0
+max_value = 65535.0
+step = 1.0
+value = 6505.0
+allow_greater = false
+allow_lesser = false
+rounded = true

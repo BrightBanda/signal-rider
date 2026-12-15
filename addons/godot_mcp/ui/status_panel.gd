@@ -17,6 +17,11 @@ func _get_minimum_size() -> Vector2:
 @onready var port_override_enabled: CheckBox = $MarginContainer/VBoxContainer/SettingsGrid/PortOverrideControls/PortOverrideEnabled
 @onready var port_override_spin: SpinBox = $MarginContainer/VBoxContainer/SettingsGrid/PortOverrideControls/PortOverrideSpin
 @onready var apply_button: Button = $MarginContainer/VBoxContainer/SettingsGrid/PortOverrideControls/ApplyButton
+@onready var client_mode_enabled: CheckBox = $MarginContainer/VBoxContainer/SettingsGrid/ClientModeEnabled
+@onready var client_host_label: Label = $MarginContainer/VBoxContainer/SettingsGrid/ClientHostLabel
+@onready var client_host_edit: LineEdit = $MarginContainer/VBoxContainer/SettingsGrid/ClientHostEdit
+@onready var client_port_label: Label = $MarginContainer/VBoxContainer/SettingsGrid/ClientPortLabel
+@onready var client_port_spin: SpinBox = $MarginContainer/VBoxContainer/SettingsGrid/ClientPortSpin
 
 var _addon_version: String = ""
 
@@ -42,11 +47,21 @@ func _ready() -> void:
 	if port_override_spin:
 		port_override_spin.value = 6550
 
+	if client_mode_enabled:
+		client_mode_enabled.toggled.connect(_on_client_mode_toggled)
+	if client_port_spin:
+		client_port_spin.value = 6505
+		client_port_spin.min_value = 1
+		client_port_spin.max_value = 65535
+
 	# Keyboard navigation / focus
 	_for_control_focus(bind_mode_option)
 	_for_control_focus(custom_ip_edit)
 	_for_control_focus(port_override_enabled)
 	_for_control_focus(port_override_spin)
+	_for_control_focus(client_mode_enabled)
+	_for_control_focus(client_host_edit)
+	_for_control_focus(client_port_spin)
 	_for_control_focus(apply_button)
 
 	# Set up focus chain: each control points to the next in sequence
@@ -54,10 +69,16 @@ func _ready() -> void:
 		bind_mode_option.focus_next = custom_ip_edit.get_path() if custom_ip_edit else apply_button.get_path()
 	if custom_ip_edit and (port_override_enabled or apply_button):
 		custom_ip_edit.focus_next = port_override_enabled.get_path() if port_override_enabled else apply_button.get_path()
-	if port_override_enabled and (port_override_spin or apply_button):
-		port_override_enabled.focus_next = port_override_spin.get_path() if port_override_spin else apply_button.get_path()
-	if port_override_spin and (apply_button or bind_mode_option):
-		port_override_spin.focus_next = apply_button.get_path() if apply_button else bind_mode_option.get_path()
+	if port_override_enabled and (port_override_spin or client_mode_enabled or apply_button):
+		port_override_enabled.focus_next = port_override_spin.get_path() if port_override_spin else (client_mode_enabled.get_path() if client_mode_enabled else apply_button.get_path())
+	if port_override_spin and (client_mode_enabled or apply_button):
+		port_override_spin.focus_next = client_mode_enabled.get_path() if client_mode_enabled else apply_button.get_path()
+	if client_mode_enabled and (client_host_edit or apply_button):
+		client_mode_enabled.focus_next = client_host_edit.get_path() if client_host_edit else apply_button.get_path()
+	if client_host_edit and (client_port_spin or apply_button):
+		client_host_edit.focus_next = client_port_spin.get_path() if client_port_spin else apply_button.get_path()
+	if client_port_spin and (apply_button or bind_mode_option):
+		client_port_spin.focus_next = apply_button.get_path() if apply_button else bind_mode_option.get_path()
 	if apply_button and (bind_mode_option or apply_button):
 		apply_button.focus_next = bind_mode_option.get_path() if bind_mode_option else apply_button.get_path()
 
@@ -129,6 +150,12 @@ func _on_port_override_toggled(_enabled: bool) -> void:
 	_update_controls_enabled()
 
 
+func _on_client_mode_toggled(_enabled: bool) -> void:
+	if _updating_ui:
+		return
+	_update_controls_enabled()
+
+
 func _on_apply_pressed() -> void:
 	config_applied.emit(get_config())
 
@@ -139,10 +166,13 @@ func get_config() -> Dictionary:
 		"custom_ip": get_custom_ip(),
 		"port_override_enabled": port_override_enabled.button_pressed if port_override_enabled else false,
 		"port_override": int(port_override_spin.value) if port_override_spin else 6550,
+		"client_mode": client_mode_enabled.button_pressed if client_mode_enabled else false,
+		"client_host": client_host_edit.text if client_host_edit else "127.0.0.1",
+		"client_port": int(client_port_spin.value) if client_port_spin else 6505,
 	}
 
 
-func set_config(bind_mode: MCPEnums.BindMode, custom_ip: String, port_enabled: bool, port_value: int) -> void:
+func set_config(bind_mode: MCPEnums.BindMode, custom_ip: String, port_enabled: bool, port_value: int, client_mode: bool = false, client_host: String = "127.0.0.1", client_port: int = 6505) -> void:
 	set_bind_mode(bind_mode)
 	set_custom_ip(custom_ip)
 	if port_override_enabled:
@@ -152,6 +182,18 @@ func set_config(bind_mode: MCPEnums.BindMode, custom_ip: String, port_enabled: b
 	if port_override_spin:
 		_updating_ui = true
 		port_override_spin.value = clamp(port_value, 1, 65535)
+		_updating_ui = false
+	if client_mode_enabled:
+		_updating_ui = true
+		client_mode_enabled.button_pressed = client_mode
+		_updating_ui = false
+	if client_host_edit:
+		_updating_ui = true
+		client_host_edit.text = client_host
+		_updating_ui = false
+	if client_port_spin:
+		_updating_ui = true
+		client_port_spin.value = clamp(client_port, 1, 65535)
 		_updating_ui = false
 	_update_controls_enabled()
 
@@ -190,6 +232,27 @@ func _update_controls_enabled() -> void:
 		port_override_spin.modulate.a = 1.0 if port_enabled else 0.5
 	if port_override_label:
 		port_override_label.modulate.a = 1.0 if port_enabled else 0.5
+
+	# Client mode controls
+	var client_mode := client_mode_enabled and client_mode_enabled.button_pressed
+	if client_host_edit:
+		client_host_edit.editable = client_mode
+		client_host_edit.modulate.a = 1.0 if client_mode else 0.5
+	if client_host_label:
+		client_host_label.modulate.a = 1.0 if client_mode else 0.5
+	if client_port_spin:
+		client_port_spin.editable = client_mode
+		client_port_spin.modulate.a = 1.0 if client_mode else 0.5
+	if client_port_label:
+		client_port_label.modulate.a = 1.0 if client_mode else 0.5
+
+	# In client mode, disable server settings
+	if bind_mode_option:
+		bind_mode_option.disabled = client_mode
+	if port_override_enabled:
+		port_override_enabled.disabled = client_mode
+	if apply_button:
+		apply_button.disabled = false  # Always enable apply
 
 
 func set_addon_version(version: String) -> void:

@@ -5,6 +5,7 @@ const WebSocketServer := preload("res://addons/godot_mcp/websocket_server.gd")
 const CommandRouter := preload("res://addons/godot_mcp/command_router.gd")
 const StatusPanel := preload("res://addons/godot_mcp/ui/status_panel.tscn")
 const MCPDebuggerPlugin := preload("res://addons/godot_mcp/core/mcp_debugger_plugin.gd")
+const WebSocketClient := preload("res://addons/godot_mcp/websocket_client.gd")
 
 const GAME_BRIDGE_AUTOLOAD := "MCPGameBridge"
 const GAME_BRIDGE_PATH := "res://addons/godot_mcp/game_bridge/mcp_game_bridge.gd"
@@ -13,6 +14,9 @@ const SETTING_BIND_MODE := "godot_mcp/bind_mode"
 const SETTING_CUSTOM_BIND_IP := "godot_mcp/custom_bind_ip"
 const SETTING_PORT_OVERRIDE_ENABLED := "godot_mcp/port_override_enabled"
 const SETTING_PORT_OVERRIDE := "godot_mcp/port_override"
+const SETTING_CLIENT_MODE := "godot_mcp/client_mode"
+const SETTING_CLIENT_HOST := "godot_mcp/client_host"
+const SETTING_CLIENT_PORT := "godot_mcp/client_port"
 
 # Set to 1 (or true) in the editor's environment to keep the WebSocket server
 # from starting (#403). For one-shot runs such as `godot --headless --import`
@@ -23,55 +27,51 @@ const SETTING_PORT_OVERRIDE := "godot_mcp/port_override"
 # a signal, since a headless editor on a remote machine or in a container is a
 # legitimate server host.
 const DISABLE_SERVER_ENV := "GODOT_MCP_DISABLE_SERVER"
+const CLIENT_MODE_ENV := "GODOT_MCP_CLIENT_MODE"
+const CLIENT_HOST_ENV := "GODOT_MCP_CLIENT_HOST"
+const CLIENT_PORT_ENV := "GODOT_MCP_CLIENT_PORT"
 
 var _websocket_server: WebSocketServer
+var _websocket_client: WebSocketClient
 var _command_router: CommandRouter
 var _status_panel: Control
 var _debugger_plugin: MCPDebuggerPlugin
 var _restart_timer: Timer
+var _client_reconnect_timer: Timer
 
 var _current_bind_address := MCPConstants.LOCALHOST_BIND_ADDRESS
 var _current_bind_mode: MCPEnums.BindMode = MCPEnums.BindMode.LOCALHOST
+var _is_client_mode := false
+var _client_connected := false
 
 
 func _enter_tree() -> void:
 	_command_router = CommandRouter.new()
 	_command_router.setup(self)
 
-	_websocket_server = WebSocketServer.new()
-	_websocket_server.command_received.connect(_on_command_received)
-	_websocket_server.client_connected.connect(_on_client_connected)
-	_websocket_server.client_disconnected.connect(_on_client_disconnected)
-	add_child(_websocket_server)
-
-	_status_panel = StatusPanel.instantiate()
-	add_control_to_bottom_panel(_status_panel, "MCP")
-
-	_debugger_plugin = MCPDebuggerPlugin.new()
-	add_debugger_plugin(_debugger_plugin)
-
-	_restart_timer = Timer.new()
-	_restart_timer.one_shot = true
-	_restart_timer.timeout.connect(_do_restart_server)
-	add_child(_restart_timer)
-
 	_ensure_game_bridge_autoload()
 	_ensure_bind_settings()
 	_setup_bind_ui()
 	_setup_version_display()
-	if _is_server_disabled_by_env():
-		_apply_bind_settings(false)
-		_update_status("Server disabled by %s" % DISABLE_SERVER_ENV)
-		MCPLog.info("Server not started: %s is set" % DISABLE_SERVER_ENV)
+
+	_is_client_mode = _is_client_mode_enabled()
+	
+	if _is_client_mode:
+		_setup_client_mode()
 	else:
-		_apply_bind_settings(true)
-	MCPLog.info("Plugin initialized")
+		_setup_server_mode()
+	
+	MCPLog.info("Plugin initialized (%s)" % ("client" if _is_client_mode else "server"))
 
 
 func _exit_tree() -> void:
 	if _restart_timer:
 		_restart_timer.stop()
 		_restart_timer.queue_free()
+
+	if _client_reconnect_timer:
+		_client_reconnect_timer.stop()
+		_client_reconnect_timer.queue_free()
 
 	if _status_panel:
 		remove_control_from_bottom_panel(_status_panel)
@@ -80,6 +80,10 @@ func _exit_tree() -> void:
 	if _websocket_server:
 		_websocket_server.stop_server()
 		_websocket_server.queue_free()
+
+	if _websocket_client:
+		_websocket_client.close()
+		_websocket_client = null
 
 	if _debugger_plugin:
 		remove_debugger_plugin(_debugger_plugin)
@@ -100,6 +104,12 @@ func _ensure_bind_settings() -> void:
 		ProjectSettings.set_setting(SETTING_PORT_OVERRIDE_ENABLED, false)
 	if not ProjectSettings.has_setting(SETTING_PORT_OVERRIDE):
 		ProjectSettings.set_setting(SETTING_PORT_OVERRIDE, WebSocketServer.DEFAULT_PORT)
+	if not ProjectSettings.has_setting(SETTING_CLIENT_MODE):
+		ProjectSettings.set_setting(SETTING_CLIENT_MODE, false)
+	if not ProjectSettings.has_setting(SETTING_CLIENT_HOST):
+		ProjectSettings.set_setting(SETTING_CLIENT_HOST, "127.0.0.1")
+	if not ProjectSettings.has_setting(SETTING_CLIENT_PORT):
+		ProjectSettings.set_setting(SETTING_CLIENT_PORT, 6505)
 	ProjectSettings.save()
 
 
@@ -107,7 +117,7 @@ func _setup_bind_ui() -> void:
 	if not _status_panel:
 		return
 	if _status_panel.has_method("set_config"):
-		_status_panel.set_config(_get_bind_mode(), _get_custom_bind_ip(), _get_port_override_enabled(), _get_port_override())
+		_status_panel.set_config(_get_bind_mode(), _get_custom_bind_ip(), _get_port_override_enabled(), _get_port_override(), _is_client_mode, _get_client_host(), _get_client_port())
 	if _status_panel.has_signal("config_applied") and not _status_panel.config_applied.is_connected(_on_config_applied):
 		_status_panel.config_applied.connect(_on_config_applied)
 
@@ -244,12 +254,118 @@ func _do_restart_server() -> void:
 	MCPLog.info("Server listening on %s:%d [%s]" % [bind, port, mode_name])
 
 
-func _is_server_disabled_by_env() -> bool:
-	var value := OS.get_environment(DISABLE_SERVER_ENV).strip_edges().to_lower()
-	return value == "1" or value == "true"
+func _is_client_mode_enabled() -> bool:
+	var env_value := OS.get_environment(CLIENT_MODE_ENV).strip_edges().to_lower()
+	if env_value == "1" or env_value == "true":
+		return true
+	return bool(ProjectSettings.get_setting(SETTING_CLIENT_MODE, false))
+
+
+func _get_client_host() -> String:
+	var env_value := OS.get_environment(CLIENT_HOST_ENV).strip_edges()
+	if not env_value.is_empty():
+		return env_value
+	return str(ProjectSettings.get_setting(SETTING_CLIENT_HOST, "127.0.0.1"))
+
+
+func _get_client_port() -> int:
+	var env_value := OS.get_environment(CLIENT_PORT_ENV).strip_edges()
+	if not env_value.is_empty() and env_value.is_valid_int():
+		return int(env_value)
+	var raw_value := ProjectSettings.get_setting(SETTING_CLIENT_PORT, 6505)
+	var port := int(raw_value)
+	if port < MCPConstants.PORT_MIN or port > MCPConstants.PORT_MAX:
+		MCPLog.warn("Invalid client port '%s'; falling back to default port %d" % [str(raw_value), 6505])
+		return 6505
+	return port
+
+
+func _setup_client_mode() -> void:
+	_status_panel = StatusPanel.instantiate()
+	add_control_to_bottom_panel(_status_panel, "MCP")
+
+	_debugger_plugin = MCPDebuggerPlugin.new()
+	add_debugger_plugin(_debugger_plugin)
+
+	_websocket_client = WebSocketClient.new()
+	_websocket_client.connected.connect(_on_client_connected_client)
+	_websocket_client.disconnected.connect(_on_client_disconnected_client)
+	_websocket_client.data_received.connect(_handle_client_packet)
+	
+	var err: Error = _websocket_client.connect_to_server(_get_client_host(), _get_client_port())
+	if err != OK:
+		MCPLog.warn("Failed to connect to MCP server: %s" % error_string(err))
+		_update_status("Connection failed")
+		_client_reconnect_timer.start()
+		return
+
+	_client_reconnect_timer = Timer.new()
+	_client_reconnect_timer.one_shot = true
+	_client_reconnect_timer.wait_time = 2.0
+	_client_reconnect_timer.timeout.connect(_reconnect_client)
+	add_child(_client_reconnect_timer)
+
+
+func _process(_delta: float) -> void:
+	# WebSocketClient handles its own polling via _process
+	pass
+
+
+func _handle_client_packet(packet: PackedByteArray) -> void:
+	var text := packet.get_string_from_utf8()
+
+	var json := JSON.new()
+	var err := json.parse(text)
+	if err != OK:
+		MCPLog.error("Failed to parse command: %s" % json.get_error_message())
+		return
+
+	if not json.data is Dictionary:
+		MCPLog.error("Invalid command format: expected JSON object")
+		return
+
+	var data: Dictionary = json.data
+	if not data.has("id") or not data.has("command"):
+		MCPLog.error("Invalid command format")
+		return
+
+	var id: String = str(data.get("id"))
+	var command: String = data.get("command")
+	var params: Dictionary = data.get("params", {})
+
+	var response = await _command_router.handle_command(command, params)
+	response["id"] = id
+	_send_client_response(response)
+
+
+func _send_client_response(response: Dictionary) -> void:
+	if not _websocket_client or _websocket_client.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		MCPLog.warn("Cannot send response: not connected")
+		return
+
+	var json := JSON.stringify(response)
+	_websocket_client.send_text(json)
+
+
+func _on_client_connected_client() -> void:
+	var host := _get_client_host()
+	var port := _get_client_port()
+	_update_status("Connected to %s:%d" % [host, port])
+	MCPLog.info("Connected to MCP server at %s:%d" % [host, port])
+	if _status_panel and _status_panel.has_method("set_server_version"):
+		_status_panel.set_server_version("external")
+
+
+func _on_client_disconnected_client() -> void:
+	_update_status("Disconnected from server")
+	if _status_panel and _status_panel.has_method("clear_server_version"):
+		_status_panel.clear_server_version()
+	MCPLog.info("Disconnected from MCP server")
 
 
 func _apply_bind_settings(restart: bool) -> void:
+	if _is_client_mode:
+		return
 	_current_bind_address = _resolve_bind_address()
 	_current_bind_mode = _get_bind_mode()
 	if restart:
@@ -263,8 +379,87 @@ func _on_config_applied(config: Dictionary) -> void:
 	ProjectSettings.set_setting(SETTING_CUSTOM_BIND_IP, str(config.get("custom_ip", "")))
 	ProjectSettings.set_setting(SETTING_PORT_OVERRIDE_ENABLED, bool(config.get("port_override_enabled", false)))
 	ProjectSettings.set_setting(SETTING_PORT_OVERRIDE, int(config.get("port_override", WebSocketServer.DEFAULT_PORT)))
+	ProjectSettings.set_setting(SETTING_CLIENT_MODE, bool(config.get("client_mode", false)))
+	ProjectSettings.set_setting(SETTING_CLIENT_HOST, str(config.get("client_host", "127.0.0.1")))
+	ProjectSettings.set_setting(SETTING_CLIENT_PORT, int(config.get("client_port", 6505)))
 	ProjectSettings.save()
-	_apply_bind_settings(true)
+	
+	var was_client_mode := _is_client_mode
+	_is_client_mode = _is_client_mode_enabled()
+	
+	if was_client_mode != _is_client_mode:
+		# Mode changed, need to restart plugin
+		_restart_plugin()
+	elif _is_client_mode:
+		_reconnect_client()
+	else:
+		_apply_bind_settings(true)
+
+
+func _restart_plugin() -> void:
+	# Clean up current mode
+	if _is_client_mode:
+		if _websocket_client:
+			_websocket_client.close()
+			_websocket_client = null
+		if _client_reconnect_timer:
+			_client_reconnect_timer.stop()
+			_client_reconnect_timer.queue_free()
+	else:
+		if _websocket_server:
+			_websocket_server.stop_server()
+			_websocket_server.queue_free()
+		if _restart_timer:
+			_restart_timer.stop()
+			_restart_timer.queue_free()
+	
+	# Reinitialize
+	if _is_client_mode:
+		_setup_client_mode()
+	else:
+		_setup_server_mode()
+
+
+func _reconnect_client() -> void:
+	if _websocket_client:
+		_websocket_client.close()
+		_websocket_client = null
+	_websocket_client = WebSocketClient.new()
+	_websocket_client.connected.connect(_on_client_connected_client)
+	_websocket_client.disconnected.connect(_on_client_disconnected_client)
+	_websocket_client.data_received.connect(_handle_client_packet)
+	
+	var err: Error = _websocket_client.connect_to_server(_get_client_host(), _get_client_port())
+	if err != OK:
+		MCPLog.warn("Failed to reconnect to MCP server: %s" % error_string(err))
+		_update_status("Reconnection failed")
+		_client_reconnect_timer.start()
+		return
+
+
+func _is_server_disabled_by_env() -> bool:
+	var value := OS.get_environment(DISABLE_SERVER_ENV).strip_edges().to_lower()
+	return value == "1" or value == "true"
+
+
+func _setup_server_mode() -> void:
+	_websocket_server = WebSocketServer.new()
+	_websocket_server.command_received.connect(_on_command_received)
+	_websocket_server.client_connected.connect(_on_client_connected)
+	_websocket_server.client_disconnected.connect(_on_client_disconnected)
+	add_child(_websocket_server)
+
+	_restart_timer = Timer.new()
+	_restart_timer.one_shot = true
+	_restart_timer.timeout.connect(_do_restart_server)
+	add_child(_restart_timer)
+
+	if _is_server_disabled_by_env():
+		_apply_bind_settings(false)
+		_update_status("Server disabled by %s" % DISABLE_SERVER_ENV)
+		MCPLog.info("Server not started: %s is set" % DISABLE_SERVER_ENV)
+	else:
+		_apply_bind_settings(true)
 
 
 func _ensure_game_bridge_autoload() -> void:

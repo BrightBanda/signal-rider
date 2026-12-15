@@ -13,6 +13,11 @@ const SUPPORTED_EXTENSIONS: Array[String] = ["json"]
 
 ## Save chart to file
 func save_chart(chart: ChartData, file_path: String) -> Error:
+	if chart == null:
+		push_error("Cannot save a null chart")
+		return ERR_INVALID_PARAMETER
+	if file_path.is_empty():
+		return ERR_INVALID_PARAMETER
 	if not file_path.ends_with(".json"):
 		file_path += ".json"
 	
@@ -31,6 +36,9 @@ func save_chart(chart: ChartData, file_path: String) -> Error:
 
 ## Load chart from file
 func load_chart(file_path: String) -> ChartData:
+	if file_path.is_empty():
+		push_error("Cannot load a chart from an empty path")
+		return null
 	var file = FileAccess.open(file_path, FileAccess.READ)
 	if file == null:
 		push_error("Failed to open chart file: %s" % file_path)
@@ -76,7 +84,7 @@ func load_chart(file_path: String) -> ChartData:
 
 ## Migrate old chart versions to current
 func _migrate_chart(chart_dict: Dictionary) -> Dictionary:
-	var version = chart_dict.get("version", 1)
+	var version: int = int(chart_dict.get("version", 1))
 	
 	if version < CURRENT_VERSION:
 		push_warning("Migrating chart from version %d to %d" % [version, CURRENT_VERSION])
@@ -101,7 +109,7 @@ func save_temp_chart(chart: ChartData) -> String:
 
 ## Get the charts directory (user charts folder)
 static func get_charts_dir() -> String:
-	return "res://charts/".get_base_dir().path_join("charts")
+	return "res://charts"
 
 ## List all chart files in the charts directory
 static func list_charts() -> Array[String]:

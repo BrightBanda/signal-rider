@@ -12,6 +12,7 @@ signal undo_stack_changed(can_undo: bool, can_redo: bool)
 signal selection_changed
 signal snap_settings_changed
 signal viewport_changed
+signal dirty_changed(dirty: bool)
 
 # Snap divisions: 1 = whole, 2 = half, 4 = quarter, 8 = eighth, 16 = sixteenth, 0 = free
 @export var snap_division: int = 4  # Default to 1/4 notes
@@ -24,6 +25,9 @@ signal viewport_changed
 # Current chart reference (weak)
 var _chart: ChartData = null
 
+# Dirty state tracking
+var _dirty: bool = false
+
 # Undo/redo stacks
 var _undo_stack: Array[Dictionary] = []
 var _redo_stack: Array[Dictionary] = []
@@ -31,15 +35,33 @@ const MAX_HISTORY_SIZE: int = 100
 
 func _init(p_chart: ChartData = null) -> void:
 	_chart = p_chart
+	_dirty = false
 
 ## Set the chart being edited
 func set_chart(chart: ChartData) -> void:
 	_chart = chart
 	_clear_history()
+	_dirty = false
+	dirty_changed.emit(false)
 
 ## Get the current chart
 func get_chart() -> ChartData:
 	return _chart
+
+## Check if chart has unsaved changes
+func is_dirty() -> bool:
+	return _dirty
+
+## Mark chart as dirty (unsaved changes)
+func set_dirty(dirty: bool) -> void:
+	if _dirty != dirty:
+		_dirty = dirty
+		dirty_changed.emit(dirty)
+
+## Mark chart as clean (saved)
+func mark_clean() -> void:
+	_dirty = false
+	dirty_changed.emit(false)
 
 # ---------------------------------------------------------------------------
 # Snap Settings
@@ -82,7 +104,9 @@ func get_grid_lines(start_beat: float, end_beat: float, divisions: int = -1) -> 
 	var first_line = ceil(start_beat / grid_size) * grid_size
 	
 	var beat = first_line
-	while beat <= end_beat:
+	var iterations := 0
+	while beat <= end_beat and iterations < 100000:
+		iterations += 1
 		lines.append(beat)
 		beat += grid_size
 	
@@ -138,7 +162,7 @@ func get_selection() -> Array[ChartNote]:
 
 ## Select a single note (clears others)
 func select_note(note: ChartNote, add_to_selection: bool = false) -> void:
-	if _chart == null:
+	if _chart == null or note == null:
 		return
 	
 	if not add_to_selection:
@@ -149,7 +173,7 @@ func select_note(note: ChartNote, add_to_selection: bool = false) -> void:
 
 ## Toggle note selection
 func toggle_note_selection(note: ChartNote) -> void:
-	if _chart == null:
+	if _chart == null or note == null:
 		return
 	
 	note.selected = not note.selected
@@ -178,7 +202,13 @@ func select_range(start_beat: float, end_beat: float, add_to_selection: bool = f
 	if not add_to_selection:
 		_chart.clear_selection()
 	
-	_chart.select_range(start_beat, end_beat)
+	# NOTE: ChartData.select_range() clears the selection itself, so it
+	# cannot be used when add_to_selection is true. Select inline instead.
+	var start = min(start_beat, end_beat)
+	var end = max(start_beat, end_beat)
+	for note in _chart.notes:
+		if note.beat >= start and note.beat <= end:
+			note.selected = true
 	selection_changed.emit()
 
 # ---------------------------------------------------------------------------
@@ -193,6 +223,7 @@ func record_command(command: Dictionary) -> void:
 		_undo_stack.remove_at(0)
 	_redo_stack.clear()
 	undo_stack_changed.emit(true, false)
+	set_dirty(true)
 
 ## Undo last command
 func undo() -> bool:
@@ -205,6 +236,7 @@ func undo() -> bool:
 	
 	_redo_stack.append(command)
 	undo_stack_changed.emit(_undo_stack.size() > 0, true)
+	set_dirty(true)
 	return true
 
 ## Redo last undone command
@@ -218,6 +250,7 @@ func redo() -> bool:
 	
 	_undo_stack.append(command)
 	undo_stack_changed.emit(true, _redo_stack.size() > 0)
+	set_dirty(true)
 	return true
 
 ## Check if can undo
@@ -233,14 +266,17 @@ func _clear_history() -> void:
 	_undo_stack.clear()
 	_redo_stack.clear()
 	undo_stack_changed.emit(false, false)
+	set_dirty(false)
 
 ## Create a command for adding a note
+## Binds the note itself (not a copy) so the object added to the chart is
+## the same object the editor/inspector/timeline hold references to.
+## The chart only ever holds one instance per note via this path.
 func create_add_note_command(note: ChartNote) -> Dictionary:
-	var note_copy = note.duplicate()
 	return {
 		"type": "add_note",
 		"description": "Add %s note at beat %.2f" % [note.note_type, note.beat],
-		"execute": _on_execute_add_note.bind(note_copy),
+		"execute": _on_execute_add_note.bind(note),
 		"undo": _on_undo_add_note.bind(note.id),
 		"note_id": note.id,
 	}
@@ -307,7 +343,9 @@ func _on_execute_move_note(note_id: int, new_beat: float) -> void:
 		var note = _chart.find_note_by_id(note_id)
 		if note:
 			note.beat = new_beat
-			note.id = ChartNote._generate_id_static(new_beat)
+			# Keep the note ID stable across moves: undo/redo look the note
+			# up by the ID captured when the command was created, so
+			# regenerating the ID from the new beat would break undo.
 			_chart.sort_notes()
 
 func _on_undo_move_note(note_id: int, old_beat: float) -> void:
@@ -315,21 +353,27 @@ func _on_undo_move_note(note_id: int, old_beat: float) -> void:
 		var note = _chart.find_note_by_id(note_id)
 		if note:
 			note.beat = old_beat
-			note.id = ChartNote._generate_id_static(old_beat)
 			_chart.sort_notes()
+
+func _apply_note_dict(note: ChartNote, data: Dictionary) -> void:
+	if data.has("beat"):
+		note.beat = float(data["beat"])
+	if data.has("type"):
+		note.note_type = str(data["type"])
+	if data.has("duration"):
+		note.duration = float(data["duration"])
+	if data.has("spacing"):
+		note.spacing = float(data["spacing"])
+	_chart.sort_notes()
 
 func _on_execute_change_note(note_id: int, new_data: Dictionary) -> void:
 	if _chart:
 		var note = _chart.find_note_by_id(note_id)
 		if note:
-			note.note_type = new_data.get("type", note.note_type)
-			note.duration = new_data.get("duration", note.duration)
-			note.spacing = new_data.get("spacing", note.spacing)
+			_apply_note_dict(note, new_data)
 
 func _on_undo_change_note(note_id: int, old_data: Dictionary) -> void:
 	if _chart:
 		var note = _chart.find_note_by_id(note_id)
 		if note:
-			note.note_type = old_data.get("type", note.note_type)
-			note.duration = old_data.get("duration", note.duration)
-			note.spacing = old_data.get("spacing", note.spacing)
+			_apply_note_dict(note, old_data)

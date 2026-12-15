@@ -104,6 +104,11 @@ static func _calculate_peaks(samples: PackedFloat32Array, sample_rate: int, wind
 
 ## Save WaveformData as a .tres resource
 static func save_waveform_data(waveform: WaveformData, file_path: String) -> Error:
+	if waveform == null:
+		push_error("Cannot save null waveform data")
+		return ERR_INVALID_PARAMETER
+	if file_path.is_empty():
+		return ERR_INVALID_PARAMETER
 	if not file_path.ends_with(".tres"):
 		file_path += ".tres"
 	

@@ -45,9 +45,21 @@ func _init() -> void:
 
 ## Add a note and keep the array sorted by beat
 func add_note(note: ChartNote) -> void:
+	ensure_unique_note_id(note)
 	notes.append(note)
 	sort_notes()
 	modified_timestamp = Time.get_unix_time_from_system()
+
+## Ensure a note's ID does not collide with another note in the chart.
+## IDs are derived from beat position, so two notes at the same beat
+## would otherwise share an ID and break undo/redo lookups.
+func ensure_unique_note_id(note: ChartNote) -> void:
+	if note == null:
+		return
+	var existing = find_note_by_id(note.id)
+	while existing != null and existing != note:
+		note.id += 1
+		existing = find_note_by_id(note.id)
 
 ## Remove a note by reference
 func remove_note(note: ChartNote) -> bool:
@@ -86,20 +98,17 @@ func find_notes_at_beat(p_beat: float, p_tolerance: float = 0.05) -> Array[Chart
 func sort_notes() -> void:
 	notes.sort_custom(Callable(self, "_compare_notes"))
 
-func _compare_notes(a: ChartNote, b: ChartNote) -> int:
-	if a.beat < b.beat:
-		return -1
-	elif a.beat > b.beat:
-		return 1
+func _compare_notes(a: ChartNote, b: ChartNote) -> bool:
+	# Array.sort_custom expects a bool comparator (true if a sorts before b),
+	# not a qsort-style int. Returning -1/1/0 ints here meant sorting never
+	# actually ordered anything.
+	if a.beat != b.beat:
+		return a.beat < b.beat
 	# Same beat: sort by type priority (short < long < double)
 	var type_order = {"short": 0, "long": 1, "double": 2}
-	var a_order = type_order.get(a.note_type, 99)
-	var b_order = type_order.get(b.note_type, 99)
-	if a_order < b_order:
-		return -1
-	elif a_order > b_order:
-		return 1
-	return 0
+	var a_order: int = int(type_order.get(a.note_type, 99))
+	var b_order: int = int(type_order.get(b.note_type, 99))
+	return a_order < b_order
 
 ## Get all selected notes
 func get_selected_notes() -> Array[ChartNote]:
@@ -147,21 +156,25 @@ func to_dict() -> Dictionary:
 ## Create from dictionary (JSON deserialization)
 static func from_dict(d: Dictionary) -> ChartData:
 	var chart = ChartData.new()
-	chart.version = d.get("version", 1)
-	chart.song_path = d.get("song_path", d.get("song", ""))
-	chart.song_length_sec = d.get("song_length_sec", 0.0)
-	chart.song_length_beats = d.get("song_length_beats", 0.0)
-	chart.bpm = d.get("bpm", 120.0)
-	chart.time_signature = d.get("time_signature", [4, 4])
-	chart.offset_sec = d.get("offset_sec", 0.0)
-	chart.author = d.get("author", "")
-	chart.created_timestamp = d.get("created_timestamp", 0)
-	chart.modified_timestamp = d.get("modified_timestamp", 0)
+	chart.version = int(d.get("version", 1))
+	chart.song_path = str(d.get("song_path", d.get("song", "")))
+	chart.song_length_sec = float(d.get("song_length_sec", 0.0))
+	chart.song_length_beats = float(d.get("song_length_beats", 0.0))
+	chart.bpm = float(d.get("bpm", 120.0))
+	var ts = d.get("time_signature", [4, 4])
+	chart.time_signature = ts if ts is Array else [4, 4]
+	chart.offset_sec = float(d.get("offset_sec", 0.0))
+	chart.author = str(d.get("author", ""))
+	chart.created_timestamp = int(d.get("created_timestamp", 0))
+	chart.modified_timestamp = int(d.get("modified_timestamp", 0))
 	
 	chart.notes.clear()
-	for note_data in d.get("notes", []):
-		var note = ChartNote.from_dict(note_data)
-		chart.notes.append(note)
+	var notes_data = d.get("notes", [])
+	if notes_data is Array:
+		for note_data in notes_data:
+			if note_data is Dictionary:
+				var note = ChartNote.from_dict(note_data)
+				chart.notes.append(note)
 	
 	chart.sort_notes()
 	return chart
@@ -176,7 +189,7 @@ func validate() -> Array[String]:
 	if bpm <= 0.0:
 		errors.append("Invalid BPM: must be > 0")
 	
-	if time_signature.size() != 2 or time_signature[0] <= 0 or time_signature[1] <= 0:
+	if not (time_signature is Array) or time_signature.size() != 2 or int(time_signature[0]) <= 0 or int(time_signature[1]) <= 0:
 		errors.append("Invalid time signature")
 	
 	# Check for duplicate IDs

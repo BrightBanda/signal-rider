@@ -56,6 +56,10 @@ func set_song_name(name: String) -> void:
 	lbl_song.text = name if not name.is_empty() else "No song loaded"
 
 func _update_status() -> void:
+	# Save actions must stay available in both clean and dirty states;
+	# previously they were disabled in _ready and never re-enabled.
+	btn_save.disabled = false
+	btn_save_as.disabled = false
 	if _chart_saved:
 		lbl_status.text = "Saved"
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 0.8, 0.4))
