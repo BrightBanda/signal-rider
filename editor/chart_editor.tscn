@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://editor/components/audio_controls.gd" id="10"]
 [ext_resource type="Script" path="res://editor/components/bpm_controls.gd" id="11"]
 [ext_resource type="Script" path="res://editor/components/note_inspector.gd" id="12"]
+[ext_resource type="Script" path="res://editor/components/clip_controls.gd" id="14"]
 [ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="13"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
@@ -426,6 +427,90 @@ layout_mode = 2
 text = "Detect BPM"
 tooltip_text = "Estimate the BPM from the waveform"
 theme_override_styles/normal = SubResource("Btn")
+theme_override_styles/hover = SubResource("BtnHover")
+theme_override_styles/pressed = SubResource("BtnAccent")
+theme_override_styles/disabled = SubResource("BtnDisabled")
+focus_mode = 0
+
+[node name="ClipPanel" type="PanelContainer" parent="UI"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="ClipControls" type="HBoxContainer" parent="UI/ClipPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("14")
+
+[node name="ClipLabel" type="Label" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "✂ Clip"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.0, 0.8, 1.0, 1)
+
+[node name="StartLabel" type="Label" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "Start:"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.3, 1.0, 0.5, 1)
+
+[node name="StartSpin" type="SpinBox" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+step = 0.01
+
+[node name="StartHere" type="Button" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "Set to Playhead"
+tooltip_text = "Use the playhead as the clip start  ( [ )"
+theme_override_styles/normal = SubResource("Btn")
+theme_override_styles/hover = SubResource("BtnHover")
+theme_override_styles/pressed = SubResource("BtnAccent")
+theme_override_styles/disabled = SubResource("BtnDisabled")
+focus_mode = 0
+
+[node name="EndLabel" type="Label" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "End:"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1.0, 0.45, 0.35, 1)
+
+[node name="EndSpin" type="SpinBox" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+step = 0.01
+
+[node name="EndHere" type="Button" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "Set to Playhead"
+tooltip_text = "Use the playhead as the clip end  ( ] )"
+theme_override_styles/normal = SubResource("Btn")
+theme_override_styles/hover = SubResource("BtnHover")
+theme_override_styles/pressed = SubResource("BtnAccent")
+theme_override_styles/disabled = SubResource("BtnDisabled")
+focus_mode = 0
+
+[node name="LengthLabel" type="Label" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "Length: 0:00.0"
+theme_override_font_sizes/font_size = 14
+
+[node name="ClipSpacer" type="Control" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResetBtn" type="Button" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "Reset Clip"
+tooltip_text = "Play the whole song again"
+theme_override_styles/normal = SubResource("Btn")
+theme_override_styles/hover = SubResource("BtnHover")
+theme_override_styles/pressed = SubResource("BtnAccent")
+theme_override_styles/disabled = SubResource("BtnDisabled")
+focus_mode = 0
+
+[node name="PlayClip" type="Button" parent="UI/ClipPanel/ClipControls"]
+layout_mode = 2
+text = "▶ Play Clip"
+tooltip_text = "Play from the clip start"
+theme_override_styles/normal = SubResource("BtnAccent")
 theme_override_styles/hover = SubResource("BtnHover")
 theme_override_styles/pressed = SubResource("BtnAccent")
 theme_override_styles/disabled = SubResource("BtnDisabled")

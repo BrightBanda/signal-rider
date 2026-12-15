@@ -282,4 +282,10 @@ func _on_finished() -> void:
 			_last_reported_position = 0.0
 			position_changed.emit(0.0)
 	else:
-		stop()
+		# The player is no longer "playing" here, so stop() would return early
+		# and leave the UI thinking audio is still running. Reset explicitly.
+		_player.stop()
+		_player.stream_paused = false
+		_last_reported_position = -1.0
+		playback_stopped.emit()
+		position_changed.emit(0.0)

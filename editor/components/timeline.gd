@@ -26,6 +26,8 @@ signal note_resized(note: ChartNote, old_duration: float, new_duration: float)
 signal selection_changed
 signal seek_requested(position_sec: float)
 signal viewport_changed(start_beat: float, beats_visible: float)
+## Fired when a clip handle drag is released (end 0 = until the song ends).
+signal clip_dragged(start_sec: float, end_sec: float)
 
 # Palette (matches the mock-up; long notes use the Beat Circle's gold)
 const COLOR_BG := Color(0.043, 0.067, 0.114, 1.0)
@@ -50,6 +52,11 @@ const COLOR_RULER_TEXT := Color(0.85, 0.9, 1.0, 1.0)
 const COLOR_RULER_TICK := Color(0.5, 0.6, 0.8, 0.8)
 const COLOR_GUTTER := Color(0.043, 0.067, 0.114, 1.0)
 const COLOR_FRAME := Color(0.2, 0.28, 0.42, 0.7)
+const COLOR_CLIP_START := Color(0.3, 1.0, 0.5, 1.0)
+const COLOR_CLIP_END := Color(1.0, 0.45, 0.35, 1.0)
+const COLOR_CLIP_DIM := Color(0.01, 0.02, 0.05, 0.62)
+const CLIP_HANDLE_GRAB: float = 8.0
+const MIN_CLIP_SEC: float = 0.5
 
 # Layout
 const RULER_HEIGHT: float = 34.0
@@ -91,6 +98,11 @@ var _selection_current_beat: float = 0.0
 var _selection_additive: bool = false
 var _hovered_note: ChartNote = null
 var _scrubbing: bool = false
+# Clip (played section). _clip_end_sec == 0 means "until the song ends".
+var _clip_start_sec: float = 0.0
+var _clip_end_sec: float = 0.0
+var _clip_drag: String = ""   # "", "start" or "end"
+
 var _panning: bool = false
 var _pan_start_x: float = 0.0
 var _pan_start_viewport: float = 0.0
@@ -181,6 +193,18 @@ func get_total_beats() -> float:
 func fit_to_song() -> void:
 	set_viewport(0.0, get_total_beats())
 	viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
+
+
+func set_clip(start_sec: float, end_sec: float) -> void:
+	if _clip_drag != "":
+		return
+	_clip_start_sec = maxf(start_sec, 0.0)
+	_clip_end_sec = maxf(end_sec, 0.0)
+	queue_redraw()
+
+
+func _effective_clip_end() -> float:
+	return _clip_end_sec if _clip_end_sec > _clip_start_sec else _duration_sec
 
 
 func get_beats_visible() -> float:
@@ -425,6 +449,12 @@ func _on_left_press(pos: Vector2, event: InputEventMouseButton) -> void:
 			_drag_grab_offset = note.beat - _x_to_beat(pos.x)
 		return
 
+	# Clip handles (notes take priority above).
+	var handle := _clip_handle_at(pos)
+	if handle != "":
+		_clip_drag = handle
+		return
+
 	# Ruler and waveform area scrub the playhead.
 	if pos.y < _lane_top():
 		_scrubbing = true
@@ -444,7 +474,11 @@ func _on_left_press(pos: Vector2, event: InputEventMouseButton) -> void:
 
 
 func _on_left_release(pos: Vector2) -> void:
-	if _scrubbing:
+	if _clip_drag != "":
+		_clip_drag = ""
+		var end_out := _clip_end_sec if _clip_end_sec > 0.0 and _clip_end_sec < _duration_sec - 0.001 else 0.0
+		clip_dragged.emit(_clip_start_sec, end_out)
+	elif _scrubbing:
 		_scrubbing = false
 	elif _dragging_note:
 		var new_beat := maxf(0.0, _snap_beat_value(_x_to_beat(pos.x) + _drag_grab_offset))
@@ -481,6 +515,8 @@ func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
 		_viewport_start_beat = maxf(0.0, _pan_start_viewport + delta_beats)
 		queue_redraw()
 		viewport_changed.emit(_viewport_start_beat, _viewport_beats_visible)
+	elif _clip_drag != "":
+		_drag_clip_handle(pos.x)
 	elif _scrubbing:
 		seek_requested.emit(_beat_to_time(maxf(0.0, _x_to_beat(pos.x))))
 	elif _dragging_note:
@@ -501,10 +537,41 @@ func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
 			mouse_default_cursor_shape = CURSOR_HSIZE
 		elif _hovered_note != null:
 			mouse_default_cursor_shape = CURSOR_DRAG
+		elif _clip_handle_at(pos) != "":
+			mouse_default_cursor_shape = CURSOR_HSIZE
 		elif pos.y < _lane_top():
 			mouse_default_cursor_shape = CURSOR_HSIZE
 		else:
 			mouse_default_cursor_shape = CURSOR_ARROW
+
+
+func _clip_x(sec: float) -> float:
+	return _beat_to_x(_time_to_beat(sec))
+
+
+func _clip_handle_at(pos: Vector2) -> String:
+	if _chart == null or pos.x < GUTTER_WIDTH:
+		return ""
+	var dist_start := absf(pos.x - _clip_x(_clip_start_sec))
+	var dist_end := absf(pos.x - _clip_x(_effective_clip_end()))
+	if _duration_sec <= 0.0:
+		return ""
+	if dist_start <= CLIP_HANDLE_GRAB and dist_start <= dist_end:
+		return "start"
+	if dist_end <= CLIP_HANDLE_GRAB:
+		return "end"
+	return ""
+
+
+func _drag_clip_handle(mouse_x: float) -> void:
+	var beat := _x_to_beat(mouse_x)
+	var sec := _beat_to_time(_snap_beat_value(beat))
+	sec = clampf(sec, 0.0, _duration_sec)
+	if _clip_drag == "start":
+		_clip_start_sec = clampf(sec, 0.0, _effective_clip_end() - MIN_CLIP_SEC)
+	else:
+		_clip_end_sec = clampf(sec, _clip_start_sec + MIN_CLIP_SEC, _duration_sec)
+	queue_redraw()
 
 
 func _handle_key(event: InputEventKey) -> void:
@@ -556,10 +623,12 @@ func _draw() -> void:
 	_draw_waveform()
 	_draw_beat_grid()
 	_draw_notes()
+	_draw_clip()
 	_draw_selection_box()
 	_draw_hover_info()
 	_draw_gutter()
 	_draw_ruler()
+	_draw_clip_flags()
 	_draw_playhead()
 	draw_rect(Rect2(Vector2.ZERO, size), COLOR_FRAME, false, 1.0)
 
@@ -754,6 +823,38 @@ func _draw_double_note(note: ChartNote, lit: bool) -> void:
 	draw_line(Vector2(a.get_center().x, cy), Vector2(b.get_center().x, cy), COLOR_NOTE_DOUBLE.darkened(0.2), 3.0)
 	_draw_marker(a, COLOR_NOTE_DOUBLE, note.selected, note == _hovered_note)
 	_draw_marker(b, COLOR_NOTE_DOUBLE, note.selected, note == _hovered_note)
+
+
+func _draw_clip() -> void:
+	if _chart == null or _duration_sec <= 0.0:
+		return
+	var x0 := maxf(GUTTER_WIDTH, _clip_x(_clip_start_sec))
+	var x1 := minf(size.x, _clip_x(_effective_clip_end()))
+	var top := RULER_HEIGHT
+	if x0 > GUTTER_WIDTH:
+		draw_rect(Rect2(GUTTER_WIDTH, top, minf(x0, size.x) - GUTTER_WIDTH, size.y - top), COLOR_CLIP_DIM)
+	if x1 < size.x:
+		draw_rect(Rect2(maxf(x1, GUTTER_WIDTH), top, size.x - maxf(x1, GUTTER_WIDTH), size.y - top), COLOR_CLIP_DIM)
+	# Region after the song audio ends.
+	var song_end_x := _clip_x(_duration_sec)
+	if song_end_x < size.x:
+		draw_line(Vector2(song_end_x, top), Vector2(song_end_x, size.y), Color(1, 1, 1, 0.25), 1.0)
+
+
+func _draw_clip_flags() -> void:
+	if _chart == null or _duration_sec <= 0.0:
+		return
+	var sx := _clip_x(_clip_start_sec)
+	var ex := _clip_x(_effective_clip_end())
+	var font := get_theme_default_font()
+	if sx >= GUTTER_WIDTH and sx <= size.x:
+		draw_line(Vector2(sx, 0), Vector2(sx, size.y), COLOR_CLIP_START, 2.0)
+		draw_rect(Rect2(sx, 0, 40, 18), COLOR_CLIP_START)
+		draw_string(font, Vector2(sx + 6, 14), "START", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.02, 0.1, 0.05))
+	if ex >= GUTTER_WIDTH and ex <= size.x:
+		draw_line(Vector2(ex, 0), Vector2(ex, size.y), COLOR_CLIP_END, 2.0)
+		draw_rect(Rect2(ex - 32, 0, 32, 18), COLOR_CLIP_END)
+		draw_string(font, Vector2(ex - 28, 14), "END", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.15, 0.03, 0.02))
 
 
 func _draw_playhead() -> void:

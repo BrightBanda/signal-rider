@@ -129,6 +129,9 @@ func _apply_chart(chart: ChartData, is_preview: bool) -> void:
 		conductor.set_bpm(maxf(chart.bpm, 1.0))
 		if not conductor.playing:
 			conductor.play()
+		conductor.begin_clip(chart.clip_start_sec, chart.clip_end_sec)
+		if not conductor.clip_ended.is_connected(_on_clip_ended):
+			conductor.clip_ended.connect(_on_clip_ended)
 
 	var hud = get_node_or_null("../HUD")
 	if hud != null and hud.has_method("show_message"):
@@ -163,6 +166,13 @@ func _process(_delta: float) -> void:
 	pass
 
 func _on_signal_died() -> void:
+	_end_run(false)
+
+## The chart's clip reached its end: the song is finished.
+func _on_clip_ended() -> void:
+	_end_run(true)
+
+func _end_run(completed: bool) -> void:
 	if _game_over:
 		return
 	_game_over = true
@@ -178,6 +188,7 @@ func _on_signal_died() -> void:
 		"signal_total": 0,
 		"distance": 0.0,
 		"time": run_time,
+		"completed": completed,
 	}
 	
 	if rewards != null:
@@ -198,7 +209,7 @@ func _on_signal_died() -> void:
 		if bike.has_method("get_distance"):
 			stats["distance"] = bike.get_distance()
 	
-	print("SIGNAL LOST — run ended.")
+	print("SONG COMPLETE — run ended." if completed else "SIGNAL LOST — run ended.")
 	
 	if bike != null:
 		bike.set_physics_process(false)

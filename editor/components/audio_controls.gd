@@ -61,7 +61,8 @@ func _ready() -> void:
 	_refresh_time()
 
 func set_playing(playing: bool) -> void:
-	btn_play.disabled = playing
+	# Play stays enabled: it plays, resumes, or restarts from the playhead.
+	btn_play.disabled = false
 	btn_pause.disabled = not playing
 
 func set_playback_position(position_sec: float, duration_sec: float) -> void:

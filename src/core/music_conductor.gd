@@ -61,6 +61,14 @@ signal bar(bar_index: int)
 ## evaluate_position()).
 signal tap_evaluated(result: Dictionary)
 
+## Fired once when playback reaches `clip_end_sec` (authored charts only).
+signal clip_ended
+
+## Played section of an authored chart. clip_end_sec == 0 means "to the end".
+var clip_start_sec: float = 0.0
+var clip_end_sec: float = 0.0
+var _clip_done: bool = false
+
 var _beat_emitted: int = -1
 # Monotonic beat tracking across loop wraps. Beat timing still comes from the
 # audio position; these only keep beat indices continuous over repeated loops.
@@ -89,6 +97,9 @@ func _process(_delta: float) -> void:
 	# Beat *timing* comes from the audio position, not this delta. The frame is
 	# only used as a moment to check whether a new beat has been crossed.
 	_update_beats(get_absolute_song_position())
+	if clip_end_sec > 0.0 and not _clip_done and playing and get_song_position() >= clip_end_sec:
+		_clip_done = true
+		clip_ended.emit()
 
 # ---------------------------------------------------------------------------
 # Audio clock
@@ -117,7 +128,7 @@ func get_song_position() -> float:
 	if _clock_anchor_msec > 0:
 		var elapsed := float(Time.get_ticks_msec() - _clock_anchor_msec) / 1000.0
 		if elapsed < 1.5:
-			pos = minf(pos, elapsed + 0.05)
+			pos = minf(pos, clip_start_sec + elapsed + 0.05)
 
 	if length > 0.0:
 		pos = fmod(pos, length)
@@ -241,6 +252,18 @@ func set_bpm(new_bpm: float) -> void:
 	_reset_clock()
 	if auto_start:
 		play()
+		_clock_anchor_msec = Time.get_ticks_msec()
+
+## Start an authored chart's clip: jump to `start_sec` and stop at `end_sec`
+## (0 = song end). Call after play(); beats before the start are not replayed.
+func begin_clip(start_sec: float, end_sec: float) -> void:
+	clip_start_sec = maxf(start_sec, 0.0)
+	clip_end_sec = end_sec if end_sec > clip_start_sec else 0.0
+	_clip_done = false
+	if clip_start_sec > 0.0:
+		seek(clip_start_sec)
+		_beat_emitted = int(floor((clip_start_sec - chart_offset_sec) * bpm / 60.0)) - 1
+		_last_pos = -1.0
 		_clock_anchor_msec = Time.get_ticks_msec()
 
 ## Set the calibration offset, clamped to ±200 ms.

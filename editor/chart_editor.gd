@@ -20,6 +20,7 @@ class_name ChartEditor
 @onready var bpm_controls: BPMControls = $UI/SongPanel/SongBar/BPMControls
 @onready var note_inspector: NoteInspector = $UI/Content/SidePanel/NoteInspector
 @onready var song_info: SongInfoPanel = $UI/SongPanel/SongBar/SongInfoPanel
+@onready var clip_controls: ClipControls = $UI/ClipPanel/ClipControls
 
 ## A P press held longer than this (seconds) becomes a long note.
 const HOLD_TO_LONG_SEC: float = 0.22
@@ -29,6 +30,7 @@ var _current_chart_path: String = ""
 var _current_audio_path: String = ""
 var _waveform_data: WaveformData = null
 var _updating_scroll: bool = false
+var _transport_playing: bool = false
 # P-to-place state: the note created by the current P press (if still held).
 var _p_note: ChartNote = null
 var _p_start_beat: float = 0.0
@@ -79,6 +81,15 @@ func _ready() -> void:
 	audio_controls.zoom_slider_changed.connect(_on_zoom_slider)
 	audio_controls.zoom_fit_requested.connect(_on_zoom_fit)
 	timeline_scroll.value_changed.connect(_on_scroll_changed)
+
+	# Clip (song start / end)
+	timeline.clip_dragged.connect(_commit_clip)
+	clip_controls.start_changed.connect(func(v: float): _commit_clip(v, _current_chart.clip_end_sec if _current_chart else 0.0))
+	clip_controls.end_changed.connect(func(v: float): _commit_clip(_current_chart.clip_start_sec if _current_chart else 0.0, v))
+	clip_controls.set_start_here_requested.connect(func(): _commit_clip(timeline.get_playhead_position(), _current_chart.clip_end_sec if _current_chart else 0.0))
+	clip_controls.set_end_here_requested.connect(func(): _commit_clip(_current_chart.clip_start_sec if _current_chart else 0.0, timeline.get_playhead_position()))
+	clip_controls.reset_requested.connect(func(): _commit_clip(0.0, 0.0))
+	clip_controls.play_clip_requested.connect(_play_clip)
 
 	# Connect BPM controls
 	bpm_controls.bpm_changed.connect(_on_bpm_changed)
@@ -140,6 +151,8 @@ func _set_up_shortcuts() -> void:
 		["editor_redo", KEY_Y, true],  # Ctrl+Y
 		["editor_save", KEY_S, true],  # Ctrl+S
 		["editor_place_note", KEY_P],
+		["editor_clip_start", KEY_BRACKETLEFT],
+		["editor_clip_end", KEY_BRACKETRIGHT],
 		["editor_add_short", KEY_1],
 		["editor_add_long", KEY_2],
 		["editor_add_double", KEY_3],
@@ -196,6 +209,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_redo()
 		elif event.is_action_pressed("editor_save", false, true):
 			_on_save_chart()
+		elif event.is_action_pressed("editor_clip_start", false, true):
+			clip_controls.set_start_here_requested.emit()
+		elif event.is_action_pressed("editor_clip_end", false, true):
+			clip_controls.set_end_here_requested.emit()
 		elif event.is_action_pressed("editor_add_short", false, true):
 			_on_add_note_shortcut("short")
 		elif event.is_action_pressed("editor_add_long", false, true):
@@ -277,6 +294,14 @@ func _p_held_sec() -> float:
 	return float(Time.get_ticks_msec() - _p_start_msec) / 1000.0
 
 func _process(_delta: float) -> void:
+	# Keep the transport buttons and playhead mode in step with the real
+	# audio state, whatever changed it (song end, clip end, seeks).
+	var playing_now := audio_player.is_playing()
+	if playing_now != _transport_playing:
+		_transport_playing = playing_now
+		audio_controls.set_playing(playing_now)
+		timeline.set_playing(playing_now)
+	_enforce_clip_end()
 	if _p_note == null:
 		return
 	if not Input.is_key_pressed(KEY_P):
@@ -306,6 +331,73 @@ func _end_place_note() -> void:
 	timeline.update_note(note)
 	note_inspector.set_note(note)
 	_refresh_chart_views()
+
+# ---------------------------------------------------------------------------
+# Clip (the played part of the song)
+# ---------------------------------------------------------------------------
+
+## Change the clip (end 0 = until the song ends). Undoable.
+func _commit_clip(start_sec: float, end_sec: float) -> void:
+	if _current_chart == null:
+		return
+	var duration := _current_chart.song_length_sec
+	start_sec = clampf(start_sec, 0.0, maxf(duration - 0.5, 0.0))
+	if end_sec > 0.0:
+		end_sec = clampf(end_sec, start_sec + 0.5, duration)
+		if end_sec >= duration - 0.001:
+			end_sec = 0.0
+	var old_start := _current_chart.clip_start_sec
+	var old_end := _current_chart.clip_end_sec
+	if is_equal_approx(old_start, start_sec) and is_equal_approx(old_end, end_sec):
+		_sync_clip_ui()
+		return
+	editor_state.record_command({
+		"type": "clip",
+		"description": "Change clip",
+		"execute": _apply_clip.bind(start_sec, end_sec),
+		"undo": _apply_clip.bind(old_start, old_end),
+	})
+	_apply_clip(start_sec, end_sec)
+
+func _apply_clip(start_sec: float, end_sec: float) -> void:
+	if _current_chart == null:
+		return
+	_current_chart.clip_start_sec = start_sec
+	_current_chart.clip_end_sec = end_sec
+	_sync_clip_ui()
+
+func _sync_clip_ui() -> void:
+	if _current_chart == null:
+		return
+	clip_controls.set_clip(_current_chart.clip_start_sec, _current_chart.clip_end_sec, _current_chart.song_length_sec)
+	timeline.set_clip(_current_chart.clip_start_sec, _current_chart.clip_end_sec)
+
+## Before playing: if the playhead is outside the clip, jump to the clip start.
+func _move_into_clip() -> void:
+	if _current_chart == null or not _current_chart.has_clip():
+		return
+	var pos := audio_player.get_playback_position()
+	var end := _current_chart.get_clip_end_sec()
+	if pos < _current_chart.clip_start_sec - 0.001 or pos >= end - 0.05:
+		audio_player.seek(_current_chart.clip_start_sec)
+		timeline.set_playhead_position(_current_chart.clip_start_sec)
+
+func _play_clip() -> void:
+	if _current_chart == null:
+		return
+	audio_player.seek(_current_chart.clip_start_sec)
+	timeline.set_playhead_position(_current_chart.clip_start_sec)
+	if not audio_player.is_playing():
+		audio_player.toggle_play_pause()
+
+## Stop playback at the clip end and return to the clip start.
+func _enforce_clip_end() -> void:
+	if _current_chart == null or _current_chart.clip_end_sec <= 0.0 or not audio_player.is_playing():
+		return
+	if audio_player.get_playback_position() >= _current_chart.clip_end_sec:
+		audio_player.toggle_play_pause()
+		audio_player.seek(_current_chart.clip_start_sec)
+		timeline.set_playhead_position(_current_chart.clip_start_sec)
 
 func _time_to_beat(time_sec: float) -> float:
 	if _current_chart == null or _current_chart.bpm <= 0.0:
@@ -536,12 +628,84 @@ func _show_error(message: String) -> void:
 		dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered()
 
+## Folders scanned for songs. Drop an .ogg/.wav/.mp3 into any of them and it
+## shows up in the Load Audio list (the list is rescanned every time).
+const MUSIC_DIRS: Array[String] = ["res://assets/music", "res://src/music"]
+const AUDIO_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
+
+func _list_music_files() -> Array[String]:
+	var found: Array[String] = []
+	for dir_path in MUSIC_DIRS:
+		_collect_audio(dir_path, found)
+	found.sort_custom(func(a: String, b: String): return a.get_file().naturalnocasecmp_to(b.get_file()) < 0)
+	return found
+
+func _collect_audio(dir_path: String, into: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for sub in dir.get_directories():
+		_collect_audio(dir_path.path_join(sub), into)
+	for file_name in dir.get_files():
+		# Imported projects may list "song.ogg.import" only; strip it.
+		var clean := file_name.trim_suffix(".import")
+		if clean.get_extension().to_lower() in AUDIO_EXTENSIONS:
+			var full := dir_path.path_join(clean)
+			if full not in into:
+				into.append(full)
+
 func _on_load_audio() -> void:
+	var files := _list_music_files()
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Load Audio"
+	dialog.ok_button_text = "Load"
+	dialog.min_size = Vector2i(560, 380)
+	var box := VBoxContainer.new()
+	dialog.add_child(box)
+	var heading := Label.new()
+	heading.text = "Songs found in: %s" % ", ".join(MUSIC_DIRS)
+	box.add_child(heading)
+	var list := ItemList.new()
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.custom_minimum_size = Vector2(520, 260)
+	box.add_child(list)
+	for path in files:
+		var idx := list.add_item("%s    (%s)" % [path.get_file(), path.get_base_dir().trim_prefix("res://")])
+		list.set_item_metadata(idx, path)
+		if path == _current_audio_path:
+			list.select(idx)
+	if files.is_empty():
+		list.add_item("No audio files found - use Browse…")
+		list.set_item_disabled(0, true)
+	dialog.get_ok_button().disabled = list.get_selected_items().is_empty()
+	list.item_selected.connect(func(_i: int): dialog.get_ok_button().disabled = false)
+	var choose := func(index: int):
+		dialog.hide()
+		dialog.queue_free()
+		_on_audio_file_selected(String(list.get_item_metadata(index)))
+	list.item_activated.connect(choose)
+	dialog.confirmed.connect(func():
+		var picked := list.get_selected_items()
+		if not picked.is_empty():
+			choose.call(picked[0])
+		else:
+			dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	var browse := dialog.add_button("Browse…", false, "browse")
+	dialog.custom_action.connect(func(action: StringName):
+		if action == &"browse":
+			dialog.hide()
+			dialog.queue_free()
+			_browse_for_audio())
+	add_child(dialog)
+	dialog.popup_centered()
+
+func _browse_for_audio() -> void:
 	var dialog = _make_file_dialog(_on_audio_file_selected)
 	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	dialog.filters = ["*.wav ; WAV audio", "*.ogg ; OGG audio", "*.mp3 ; MP3 audio"]
-	dialog.current_dir = "res://assets/music/"
-	dialog.popup_centered()
+	dialog.filters = ["*.ogg, *.wav, *.mp3 ; Audio files"]
+	dialog.current_dir = _current_audio_path.get_base_dir() if not _current_audio_path.is_empty() else MUSIC_DIRS[0]
+	dialog.popup_centered_ratio(0.7)
 
 func _on_audio_file_selected(file_path: String) -> void:
 	# A chart is needed before an audio file can be attached.
@@ -552,7 +716,8 @@ func _on_audio_file_selected(file_path: String) -> void:
 	var project_music_dir = "res://assets/music/"
 	var audio_file_name = file_path.get_file()
 
-	if not file_path.begins_with(project_music_dir):
+	# Songs already inside the project (assets/music, src/music, ...) are used in place.
+	if not file_path.begins_with("res://"):
 		var dest_path = project_music_dir.path_join(audio_file_name)
 		if not FileAccess.file_exists(dest_path):
 			var mkdir_err = DirAccess.make_dir_recursive_absolute(project_music_dir)
@@ -575,6 +740,8 @@ func _on_audio_file_selected(file_path: String) -> void:
 	_current_chart.song_path = file_path
 	_current_chart.song_length_sec = audio_player.get_duration()
 	_current_chart.update_song_length_beats()
+	_current_chart.clip_start_sec = 0.0
+	_current_chart.clip_end_sec = 0.0
 	_refresh_chart_views()
 	timeline.set_chart(_current_chart)
 	toolbar.set_chart_saved(false)
@@ -837,6 +1004,7 @@ func _on_note_resized(note: ChartNote, old_duration: float, new_duration: float)
 
 func _on_play() -> void:
 	if not audio_player.is_playing():
+		_move_into_clip()
 		audio_player.toggle_play_pause()
 
 func _on_pause() -> void:
@@ -844,6 +1012,8 @@ func _on_pause() -> void:
 		audio_player.toggle_play_pause()
 
 func _on_play_pause() -> void:
+	if not audio_player.is_playing():
+		_move_into_clip()
 	audio_player.toggle_play_pause()
 
 func _on_stop() -> void:
@@ -1034,6 +1204,7 @@ func _sync_music_controls() -> void:
 
 func _refresh_chart_views() -> void:
 	song_info.set_chart(_current_chart)
+	_sync_clip_ui()
 	_sync_scroll_and_zoom()
 	if _current_chart == null or _current_chart.song_path.is_empty():
 		toolbar.set_song_name("No song loaded")

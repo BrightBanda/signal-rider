@@ -29,6 +29,11 @@ class_name ChartData
 ## Audio offset in seconds (compensates for lead-in silence)
 @export var offset_sec: float = 0.0
 
+## Clip: the part of the song that is played. clip_end_sec == 0 means "until
+## the song ends". Notes outside the clip are kept but not played.
+@export var clip_start_sec: float = 0.0
+@export var clip_end_sec: float = 0.0
+
 ## All notes in the chart, sorted by beat position
 var notes: Array[ChartNote] = []
 
@@ -147,6 +152,8 @@ func to_dict() -> Dictionary:
 		"bpm": bpm,
 		"time_signature": time_signature,
 		"offset_sec": offset_sec,
+		"clip_start_sec": clip_start_sec,
+		"clip_end_sec": clip_end_sec,
 		"notes": notes_data,
 		"author": author,
 		"created_timestamp": created_timestamp,
@@ -164,6 +171,8 @@ static func from_dict(d: Dictionary) -> ChartData:
 	var ts = d.get("time_signature", [4, 4])
 	chart.time_signature = ts if ts is Array else [4, 4]
 	chart.offset_sec = float(d.get("offset_sec", 0.0))
+	chart.clip_start_sec = maxf(float(d.get("clip_start_sec", 0.0)), 0.0)
+	chart.clip_end_sec = maxf(float(d.get("clip_end_sec", 0.0)), 0.0)
 	chart.author = str(d.get("author", ""))
 	chart.created_timestamp = int(d.get("created_timestamp", 0))
 	chart.modified_timestamp = int(d.get("modified_timestamp", 0))
@@ -192,6 +201,9 @@ func validate() -> Array[String]:
 	if not (time_signature is Array) or time_signature.size() != 2 or int(time_signature[0]) <= 0 or int(time_signature[1]) <= 0:
 		errors.append("Invalid time signature")
 	
+	if clip_end_sec > 0.0 and clip_end_sec <= clip_start_sec + 0.5:
+		errors.append("Clip end must be at least 0.5s after the clip start")
+
 	# Check for duplicate IDs
 	var seen_ids: Dictionary = {}
 	for note in notes:
@@ -206,6 +218,15 @@ func validate() -> Array[String]:
 			errors.append("Double note at beat %.2f has invalid spacing: %.2f" % [note.beat, note.spacing])
 	
 	return errors
+
+## End of the played section in seconds (the song end when no clip end is set).
+func get_clip_end_sec() -> float:
+	if clip_end_sec > clip_start_sec:
+		return clip_end_sec
+	return song_length_sec
+
+func has_clip() -> bool:
+	return clip_start_sec > 0.001 or (clip_end_sec > 0.0 and clip_end_sec < song_length_sec - 0.001)
 
 ## Calculate song_length_beats from BPM and song_length_sec
 func update_song_length_beats() -> void:

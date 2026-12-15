@@ -24,6 +24,7 @@ Visual chart editor for creating rhythm game charts in Godot 4.x.
 | 2 | Add long note at playhead |
 | 3 | Add double note at playhead |
 | Delete | Delete selected note(s) |
+| [ / ] | Set clip start / end at the playhead |
 | Ctrl+Z | Undo |
 | Ctrl+Y | Redo |
 | Ctrl+S | Save chart |

@@ -46,6 +46,9 @@ func set_stats(stats: Dictionary) -> void:
 	var signal_total := int(stats.get("signal_total", 0))
 	var distance := float(stats.get("distance", 0.0))
 	var time_sec := float(stats.get("time", 0.0))
+	if bool(stats.get("completed", false)):
+		$Center/Panel/Margin/Content/Title.text = "SIGNAL DELIVERED"
+		$Center/Panel/Margin/Content/Subtitle.text = "Song Complete"
 
 	stat_score.text = "Score: %s" % _format_number(score)
 	stat_combo.text = "Max Combo: %d" % max_combo
