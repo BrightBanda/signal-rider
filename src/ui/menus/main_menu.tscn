@@ -72,6 +72,11 @@ layout_mode = 2
 text = "Chart Editor"
 custom_minimum_size = Vector2(0, 46)
 
+[node name="BtnLevelEditor" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
+layout_mode = 2
+text = "Level Editor"
+custom_minimum_size = Vector2(0, 46)
+
 [node name="BtnSettings" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
 layout_mode = 2
 text = "Settings"

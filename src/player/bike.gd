@@ -210,7 +210,7 @@ func _physics_process(delta: float) -> void:
 		_apply_lean(delta)
 		_update_speed(delta)
 		_apply_movement(delta)
-		move_and_slide()
+		_move_and_measure()
 		_check_crash()
 		return
 
@@ -220,7 +220,7 @@ func _physics_process(delta: float) -> void:
 	_update_speed(delta)
 	_apply_movement(delta)
 
-	move_and_slide()
+	_move_and_measure()
 	_check_crash()
 
 func _check_crash() -> void:
@@ -409,9 +409,20 @@ func _apply_movement(delta: float) -> void:
 	velocity = -global_transform.basis.z * speed
 	velocity.y = prev_y
 
-	# Track distance traveled (in meters/units)
-	if speed > 0.0:
-		_distance_traveled += speed * delta
+	# NOTE: distance is no longer integrated from `speed` here. It is measured
+	# from the body's real displacement in _move_and_measure(), so a bike that
+	# is blocked by an obstacle does not "travel" through it.
+
+## Runs the physics move and adds the real forward displacement (never
+## backwards) to the travelled distance. Distance is a *world* quantity; it
+## has no relationship to the music clock.
+func _move_and_measure() -> void:
+	var before := global_position
+	var forward := -global_transform.basis.z
+	move_and_slide()
+	var moved := (global_position - before).dot(forward)
+	if moved > 0.0:
+		_distance_traveled += moved
 
 # ---------------------------------------------------------------------------
 # Public API (for Phase 2 pedalling and Phase 5 rhythm systems)
@@ -421,9 +432,16 @@ func _apply_movement(delta: float) -> void:
 func get_speed() -> float:
 	return speed
 
-## Returns the total distance traveled in meters.
+## Returns the total distance traveled in meters (measured from actual
+## movement, so it stalls while the bike is blocked).
 func get_distance() -> float:
 	return _distance_traveled
+
+## Forward track coordinate of the bike in world units. The track runs along
+## -Z, so this grows as the bike advances. World-position events (obstacles,
+## ramps, zones) should compare against this value, never against song time.
+func get_track_position() -> float:
+	return -global_position.z
 
 ## Sets the current forward speed (clamped to limits).
 ## Used by pedalling and rhythm reward systems.

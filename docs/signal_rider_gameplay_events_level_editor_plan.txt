@@ -1,0 +1,517 @@
+SIGNAL RIDER GAMEPLAY EVENTS AND LEVEL EDITOR IMPLEMENTATION PLAN
+Version: 1.0 Date: 15 December 2026
+
+============================================================ 1.
+OBJECTIVE ============================================================
+
+Implement a gameplay architecture that keeps music timing independent
+from bicycle movement, then add two major gameplay features:
+
+1.  Sprint Jump events: the player approaches a ramp, temporarily stops
+    receiving normal rhythm notes, rapidly pedals to build enough speed,
+    and launches if the speed requirement is met.
+2.  Beat Drop / Environment Shift events: the world changes its visual
+    state at a defined musical moment, such as transitioning from a
+    natural environment into a neon world.
+
+The plan also establishes how these events will be authored in the
+future Signal Rider Level Editor.
+
+The goal is to preserve the core rhythm gameplay. Missing notes, hitting
+obstacles, or losing speed must never shift the song timeline or cause
+later chart notes to become mistimed.
+
+============================================================ 2. CORE
+DESIGN RULES
+============================================================
+
+2.1 Music time and world distance are separate
+
+The MusicConductor is the authoritative source of song position and beat
+timing.
+
+Music time: - Continues at the song’s normal playback rate. - Controls
+rhythm notes and beat-synchronised events. - Is never adjusted because
+the player is travelling slowly or quickly. - Is not paused or restarted
+by collisions, missed notes, jumps, or other gameplay events.
+
+World movement: - Is controlled by bicycle speed and physics. -
+Determines when the player reaches physical objects and locations. - Can
+change because of successful pedalling, missed notes, collisions, wind,
+boosts, and other gameplay effects. - Must not change the song’s
+playback position.
+
+Never use bicycle distance or speed to calculate the music beat. Never
+use the music beat as a substitute for physical collision distance.
+
+2.2 Use the correct trigger type for each event
+
+MUSIC-TIMED EVENTS: - Rhythm notes. - Beat drops. - Environment
+changes. - Music-synchronised lighting and visual effects. - Other
+effects that must happen at a specific part of the song.
+
+WORLD-POSITION EVENTS: - Static obstacles. - Ramps. - Physical
+pickups. - Track sections and boundaries. - Locations where the player
+must begin preparing for a physical challenge.
+
+HYBRID EVENTS: - Animal crossings: activated in a world region, then
+animated using their own movement. - Wind zones: occupy a world region;
+their effect applies while the bicycle is inside. - Sprint jumps: the
+ramp is at a world position, while the sprint challenge begins and ends
+at defined world positions. - Other challenges may combine a world
+trigger with a duration or gameplay condition.
+
+2.3 Do not let event failures break the song
+
+A collision, missed pedal, failed jump, or low speed must not: - Change
+the song BPM. - Move the music clock backwards or forwards. - Shift the
+chart’s note positions. - Cause notes to be skipped or duplicated. -
+Pause the song unless a deliberate game-over or pause state requires it.
+
+============================================================ 3. CURRENT
+PROJECT INTEGRATION
+============================================================
+
+The supplied project already contains important systems, including:
+
+-   src/core/music_conductor.gd
+-   src/core/beat_chart.gd
+-   src/core/rhythm_judge.gd
+-   src/core/rhythm_rewards.gd
+-   src/core/game_manager.gd
+-   src/player/bike.gd
+-   src/player/pedal_input.gd
+-   src/ui/beat_circle.gd
+-   src/tracks/track_test.gd
+-   src/tracks/grade_test_track.gd
+
+Before implementation, inspect the current versions of these scripts and
+their signals, public methods, and responsibilities.
+
+Do not replace these systems wholesale. Do not create a second music
+clock. Do not duplicate rhythm judgement or pedal input logic. Extend
+existing systems only where necessary.
+
+The MusicConductor should remain responsible for music position and beat
+calculations. The Bike should remain responsible for physical movement
+and speed. A new event system should coordinate level events without
+taking ownership of either system.
+
+============================================================ 4. PHASE
+1 - ESTABLISH AND TEST THE TWO CLOCKS
+============================================================
+
+Purpose: Make the separation between music time and world movement
+explicit and reliable before adding new events.
+
+Tasks:
+
+1.  Audit MusicConductor:
+    -   Identify the authoritative audio playback position.
+    -   Identify how beat position is calculated.
+    -   Confirm how BPM and chart offset are handled.
+    -   Ensure gameplay systems read timing from this source rather than
+        maintaining their own timers.
+2.  Audit Bike:
+    -   Identify the authoritative bicycle speed value.
+    -   Identify how acceleration, deceleration, and collision penalties
+        are applied.
+    -   Identify how distance travelled is represented.
+    -   If there is no reliable travelled-distance value, add one that
+        is updated from actual movement.
+3.  Define clear interfaces:
+    -   MusicConductor exposes song time and beat position.
+    -   Bike exposes current speed and travelled distance.
+    -   Physical events can query bicycle position or distance.
+    -   Musical events can query song time or beat position.
+4.  Verify that collisions and missed notes only affect bicycle gameplay
+    state.
+
+Acceptance tests: - Miss several rhythm notes. The song and chart remain
+synchronised. - Hit an obstacle. The song and chart remain
+synchronised. - Change bicycle speed significantly. The song timing
+remains unchanged. - Confirm no second timer is being used as the
+authoritative beat clock.
+
+Do not proceed until these tests pass.
+
+============================================================ 5. PHASE
+2 - WORLD-POSITION LEVEL EVENTS
+============================================================
+
+Purpose: Create a basic event framework for physical level objects and
+challenges.
+
+Tasks:
+
+1.  Create a reusable level-event representation.
+2.  Support events positioned along the track or in world coordinates.
+3.  Add a trigger mechanism for detecting when the bicycle enters an
+    event region.
+4.  Keep event activation separate from the Bike’s movement
+    implementation.
+5.  Ensure events activate once unless explicitly configured to repeat.
+6.  Add basic debugging information showing event activation and player
+    distance.
+
+Initial physical event types: - Static obstacle. - Ramp. - Wind zone. -
+Animal crossing. - Moving obstacle.
+
+Do not build a large editor in this phase. First prove that events can
+be loaded and triggered reliably in a test level.
+
+Acceptance tests: - A static obstacle stays in the same world position
+regardless of bicycle speed. - The bicycle reaches the obstacle sooner
+at higher speed and later at lower speed. - A wind zone affects the
+bicycle only while it is inside the configured region. - An animal
+crossing starts when the bicycle reaches its configured trigger
+region. - Physical events do not alter song timing.
+
+============================================================ 6. PHASE
+3 - SPRINT JUMP EVENT
+============================================================
+
+Purpose: Create a short, high-energy challenge where the player pedals
+rapidly to build enough speed to launch from a ramp.
+
+3.1 Event sequence
+
+A. APPROACH - Place a visible ramp in the world. - Add a preparation
+trigger before the ramp. - Give the player a clear visual cue that a
+sprint jump is approaching. - Normal rhythm gameplay continues during
+the approach.
+
+B. SPRINT CHALLENGE - When the bicycle enters the sprint preparation
+region, activate Sprint Jump mode. - Temporarily hide or disable normal
+rhythm-note presentation and judgement. - Do not pause the song or reset
+the chart. - The centre beat circle becomes the sprint indicator. -
+Flash the centre circle rapidly to communicate urgency. - Each valid
+pedal input contributes to sprint effort. - Track the player’s sprint
+performance during the configured challenge distance or duration. - Show
+clear feedback for the player’s accumulated effort. - Prevent normal
+rhythm input from also being judged as ordinary chart notes during this
+mode.
+
+C. TAKE-OFF CHECK - At the end of the sprint zone, evaluate the
+bicycle’s actual speed and/or accumulated sprint effort. - Compare the
+result with the event’s configured requirement. - Do not base success on
+an arbitrary animation timer. - The event must have a deterministic
+success threshold.
+
+D. SUCCESS - Trigger the jump. - Play the bicycle’s jump animation. -
+Apply the configured launch velocity or jump strength. - Use an
+appropriate camera response to make the moment feel exciting. - Keep the
+MusicConductor running normally. - Keep tracking the chart’s actual song
+position.
+
+E. FAILURE OR PARTIAL SUCCESS - Do not stop the song. - Provide a weaker
+jump, a short hop, or a failed/rough landing depending on the design. -
+Apply an appropriate speed penalty if necessary. - Avoid an abrupt reset
+that makes the player lose track of the music. - The player returns to
+normal rhythm gameplay at the correct current song position.
+
+3.2 Configurable Sprint Jump properties
+
+Each Sprint Jump event should eventually support: - Ramp world
+position. - Sprint trigger position. - Sprint zone length. - Required
+speed or sprint effort. - Maximum sprint effort. - Pedal input
+contribution. - Minimum launch strength. - Maximum launch strength. -
+Success, partial-success, and failure outcomes. - Camera effect
+settings. - Optional visual/audio warning before the sprint.
+
+3.3 Rhythm resumption
+
+This is a critical requirement.
+
+Normal rhythm notes must not be shifted to compensate for the sprint
+challenge.
+
+When Sprint Jump mode ends: - Read the current song position from
+MusicConductor. - Resume normal chart presentation from the correct
+position. - Do not replay notes that have already passed. - Do not
+silently move future notes to a new time. - Define and test what happens
+to chart notes whose scheduled times occurred during the sprint
+challenge.
+
+Recommended initial rule: The chart remains tied to the song. Notes
+scheduled during the sprint window are not judged as ordinary notes, but
+the chart itself is not modified. Normal judgement resumes with the next
+eligible note after the sprint event ends. Make the skipped-note
+behaviour explicit in RhythmJudge rather than changing the chart data.
+
+3.4 Sprint Jump acceptance tests
+
+-   Entering the sprint zone activates the centre-circle flashing mode.
+-   Normal notes are not displayed or judged during the sprint
+    challenge.
+-   Rapid valid pedalling increases sprint effort.
+-   Slow or missed pedalling produces a lower result.
+-   Sufficient effort triggers a successful jump.
+-   Insufficient effort triggers the configured weaker/failure outcome.
+-   The song never pauses or changes BPM.
+-   Rhythm gameplay resumes at the correct song position.
+-   The event behaves consistently at different bicycle speeds.
+
+============================================================ 7. PHASE
+4 - BEAT DROP AND ENVIRONMENT SHIFT
+============================================================
+
+Purpose: Make important musical moments transform the environment
+without affecting physical gameplay timing.
+
+4.1 Event behaviour
+
+An Environment Shift is scheduled using a song beat or song timestamp.
+
+Example: - Intro: natural environment. - Build-up: lighting begins to
+change. - Beat drop: neon environment becomes active. - Main section:
+neon environment remains active. - Later section: another environment
+state or transition begins.
+
+The environment shift must happen at the configured musical moment, even
+if the player is travelling slowly or has collided with obstacles.
+
+4.2 Transition behaviour
+
+Support: - Immediate environment change. - Gradual transition before a
+drop. - Gradual transition after a drop. - Transition between two
+defined environment states.
+
+Possible visual properties: - World/environment material set. - Sky or
+background. - World lighting. - Fog and atmosphere. - Road material and
+emissive details. - Environmental object appearance. - Particle
+effects. - Optional colour grading or post-processing, if performance
+permits.
+
+Do not make every property mandatory. A transition should be possible
+using only a small number of configured properties.
+
+4.3 Environment states
+
+Create reusable environment presets rather than hardcoding a unique
+transition for every song.
+
+Initial presets: - Natural/daylight. - Sunset or warm atmosphere. -
+Neon/cyber world. - Night environment.
+
+The first implementation only needs two working states: - The current
+basic environment. - One neon environment.
+
+4.4 Beat Drop acceptance tests
+
+-   Environment Shift activates at the configured beat.
+-   Changing bicycle speed does not change the activation beat.
+-   Collisions do not delay or advance the transition.
+-   A gradual transition completes over its configured duration.
+-   The player and physical obstacles continue functioning during the
+    transition.
+-   The system does not reload the entire level just to change the
+    environment.
+
+============================================================ 8. PHASE
+5 - WIND, ANIMALS, AND OTHER LEVEL EVENTS
+============================================================
+
+Purpose: Expand the physical event framework after Sprint Jump and
+Environment Shift work reliably.
+
+Wind zones: - Have a world-space region. - Have a configured direction
+and strength. - Apply an effect while the bicycle is inside. - Support a
+tuck response that reduces the wind penalty. - Do not change the music
+clock.
+
+Animal crossings: - Activate from a world-position trigger. - Move
+across the track using their own movement parameters. - Can collide with
+or obstruct the bicycle according to the game’s rules. - Do not depend
+on a fixed song timestamp for collision.
+
+Other future event types: - Static obstacles. - Moving obstacles. -
+Narrow passages. - Speed boosts. - Track jumps. - Environmental hazards.
+
+Implement one event type at a time and test it before adding more.
+
+============================================================ 9. PHASE
+6 - LEVEL DATA AND SERIALIZATION
+============================================================
+
+Purpose: Store a complete level in data rather than requiring manual
+placement of every event in a scene.
+
+The level data should contain: - Level identifier and version. -
+Song/audio reference. - Chart reference. - Track or environment
+reference. - Physical event list. - Music-timed event list. -
+Environment preset references. - Event-specific configuration.
+
+Each event must declare its trigger type clearly: - MUSIC_BEAT -
+MUSIC_TIME - WORLD_DISTANCE - WORLD_POSITION - REGION_ENTER -
+REGION_EXIT
+
+Use beats for musical events wherever possible. Use world coordinates or
+track distance for physical events.
+
+Do not store all event positions as seconds. Do not store all event
+positions as beats. Use the timing representation appropriate to the
+event.
+
+Add data validation: - Reject missing required properties. - Reject
+unknown event types. - Check that event values are within reasonable
+ranges. - Keep a level data version so the format can evolve safely.
+
+The exact data schema must be designed after reviewing the current
+project and deciding how track distance and world positions are
+represented.
+
+============================================================ 10. PHASE
+7 - LEVEL EDITOR
+============================================================
+
+Purpose: Create a simple in-game development tool for building levels
+without manually editing Godot scenes.
+
+The editor should be purpose-built for Signal Rider, not a replacement
+for the Godot editor.
+
+10.1 Main editor layout
+
+-   3D level preview.
+-   Song timeline.
+-   Event palette.
+-   Event inspector.
+-   Playback and preview controls.
+-   Save and load controls.
+
+10.2 Event placement
+
+Allow the developer to: - Select an event type. - Place it in the 3D
+preview or on the track. - Move an event. - Delete an event. - Duplicate
+an event. - Configure event properties. - Preview the event. - Save and
+reload the level.
+
+10.3 Timeline
+
+The timeline should show: - Song position. - Beat and bar markers. -
+Beat drop / Environment Shift events. - Other music-timed events.
+
+Physical events should be represented separately using their
+world-distance or track-position values. Do not visually imply that a
+physical obstacle is locked to a song beat when it is not.
+
+10.4 Initial event palette
+
+-   Obstacle.
+-   Wind zone.
+-   Animal crossing.
+-   Sprint Jump.
+-   Environment Shift.
+
+Additional event types can be added later.
+
+10.5 Preview
+
+The editor should support: - Previewing the environment. - Testing
+physical event placement. - Playing the song while observing music-timed
+changes. - Testing a Sprint Jump. - Running the level using the actual
+gameplay systems.
+
+Do not build the full editor before the underlying event systems and
+level data format are proven in a test level.
+
+============================================================ 11. PHASE
+8 - TESTING AND POLISH
+============================================================
+
+Test the following combinations:
+
+1.  Player misses many pedals before an obstacle.
+2.  Player hits several obstacles before a ramp.
+3.  Player enters a wind zone at low speed.
+4.  Player enters a wind zone at high speed.
+5.  Player reaches a Sprint Jump with sufficient speed.
+6.  Player reaches a Sprint Jump without sufficient speed.
+7.  A Beat Drop occurs while the player is travelling slowly.
+8.  A Beat Drop occurs during a collision or jump.
+9.  A Beat Drop occurs while the player is inside a wind zone.
+10. Normal rhythm gameplay resumes after a Sprint Jump.
+11. A level is saved, loaded, and played again.
+12. Events activate only once unless configured otherwise.
+
+Performance requirements: - Avoid unnecessary per-frame searches through
+all level events. - Avoid rebuilding or reloading the whole environment
+for a simple visual transition. - Reuse event scenes and resources where
+practical. - Keep effects lightweight enough for the project’s target
+hardware. - Do not add expensive post-processing as a requirement for
+the neon environment.
+
+============================================================ 12.
+RECOMMENDED IMPLEMENTATION ORDER
+============================================================
+
+Follow this order. Do not ask coding agents to implement every phase at
+once.
+
+STEP 1: Audit MusicConductor, Bike, RhythmJudge, and existing track
+scripts. Document the existing interfaces.
+
+STEP 2: Establish and test the separation between song time and world
+distance.
+
+STEP 3: Implement a basic world-position event framework and test a
+static obstacle.
+
+STEP 4: Implement Sprint Jump from trigger to sprint input, take-off
+check, jump, and rhythm resumption.
+
+STEP 5: Implement one Environment Shift event triggered by a beat. Test
+it with a simple neon environment preset.
+
+STEP 6: Implement Wind Zone and Animal Crossing events.
+
+STEP 7: Create level event data and save/load support.
+
+STEP 8: Build the Level Editor using the proven event data format.
+
+STEP 9: Add editor preview, validation, and quality-of-life features.
+
+STEP 10: Add more environment presets, event types, and visual polish.
+
+============================================================ 13.
+DEVELOPMENT RULES
+============================================================
+
+-   Do not rewrite MusicConductor without first auditing its existing
+    responsibilities.
+-   Do not create a second authoritative music timer.
+-   Do not let bicycle speed affect song timing.
+-   Do not let missed notes or collisions shift chart positions.
+-   Do not make physical obstacles depend on a fixed beat unless the
+    design explicitly requires a music-timed spawn.
+-   Do not make the Sprint Jump pause the song.
+-   Do not move chart notes to compensate for the Sprint Jump.
+-   Do not build the Level Editor before the event framework and data
+    format work.
+-   Do not implement all event types in one large change.
+-   Keep gameplay logic separate from editor UI.
+-   Keep event data separate from event presentation.
+-   Test each phase before continuing.
+-   Preserve existing working gameplay and avoid unnecessary rewrites.
+
+============================================================ 14. FIRST
+MILESTONE ============================================================
+
+The first milestone is NOT a complete Level Editor.
+
+It is a playable test level that proves these four things:
+
+1.  Music time remains stable regardless of bicycle speed, missed
+    pedals, or collisions.
+2.  Physical obstacles remain fixed in the world and are reached
+    according to bicycle movement.
+3.  A Sprint Jump can be completed, failed, and exited without breaking
+    rhythm synchronization.
+4.  An Environment Shift can transform the world at a specific beat
+    without affecting physical gameplay.
+
+Only after this milestone works reliably should development move on to
+the complete Level Editor.
+
+END OF IMPLEMENTATION PLAN

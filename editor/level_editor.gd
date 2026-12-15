@@ -1,0 +1,832 @@
+extends Control
+class_name LevelEditor
+
+# ---------------------------------------------------------------------------
+# Signal Rider — Level Editor
+# ---------------------------------------------------------------------------
+# Authors a level as data (see LevelData / LevelEventSchema):
+#   * Track view  - world events by distance and lane
+#   * Beat strip  - music events (Environment Shift) by song beat
+#   * Palette / inspector / save-load / undo
+# It only edits data. The runtime systems that act on these events are built
+# in later phases of the Gameplay Events plan.
+# ---------------------------------------------------------------------------
+
+const THEME_PATH := "res://src/ui/themes/game_theme.tres"
+const CHARTS_DIR := "res://charts"
+const UNDO_LIMIT: int = 100
+
+# --- state ---
+var level: LevelData = LevelData.new()
+var level_path: String = ""
+var selected: LevelEvent = null
+var chart: ChartData = null
+var _dirty: bool = false
+var _undo: Array[String] = []
+var _redo: Array[String] = []
+var _last_undo_key: String = ""
+var _last_undo_msec: int = 0
+var _tool: String = "select"
+
+# --- ui ---
+var track_view: LevelTrackView
+var beat_strip: LevelBeatStrip
+var btn_undo: Button
+var btn_redo: Button
+var lbl_status: Label
+var lbl_cursor: Label
+var lbl_hint: Label
+var lbl_counts: Label
+var inspector_box: VBoxContainer
+var level_box: VBoxContainer
+var chart_option: OptionButton
+var env_option: OptionButton
+var name_edit: LineEdit
+var track_spin: SpinBox
+var snap_option: OptionButton
+var beat_snap_option: OptionButton
+var tool_buttons: Dictionary = {}
+
+func _ready() -> void:
+	if ResourceLoader.exists(THEME_PATH):
+		theme = load(THEME_PATH)
+	_build_ui()
+	_new_level()
+
+# ---------------------------------------------------------------------------
+# UI construction
+# ---------------------------------------------------------------------------
+
+func _panel_style(accent: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.055, 0.078, 0.13)
+	sb.border_color = Color(0.17, 0.24, 0.37)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+func _btn_style(kind: String, accent_color: Color = Color(0, 0.8, 1)) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(5)
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	match kind:
+		"normal":
+			sb.bg_color = Color(0.1, 0.14, 0.22)
+			sb.border_color = Color(0.2, 0.28, 0.42)
+		"hover":
+			sb.bg_color = Color(0.14, 0.2, 0.32)
+			sb.border_color = Color(0, 0.7, 0.9, 0.9)
+		"pressed":
+			sb.bg_color = Color(accent_color, 0.22)
+			sb.border_color = accent_color
+		"disabled":
+			sb.bg_color = Color(0.07, 0.09, 0.14)
+			sb.border_color = Color(0.13, 0.17, 0.26)
+	return sb
+
+func _style_button(b: Button, accent_color: Color = Color(0, 0.8, 1)) -> Button:
+	b.add_theme_stylebox_override("normal", _btn_style("normal"))
+	b.add_theme_stylebox_override("hover", _btn_style("hover"))
+	b.add_theme_stylebox_override("pressed", _btn_style("pressed", accent_color))
+	b.add_theme_stylebox_override("disabled", _btn_style("disabled"))
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+func _button(text: String, tip: String, handler: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.tooltip_text = tip
+	_style_button(b)
+	b.pressed.connect(handler)
+	return b
+
+func _panel(min_w: float = 0.0) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _panel_style())
+	if min_w > 0.0:
+		p.custom_minimum_size = Vector2(min_w, 0)
+	return p
+
+func _label(text: String, size: int = 14, color: Color = Color(0.9, 0.94, 1.0)) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color(0.031, 0.047, 0.086)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 10
+	root.offset_top = 10
+	root.offset_right = -10
+	root.offset_bottom = -10
+	root.add_theme_constant_override("separation", 8)
+	add_child(root)
+
+	# --- toolbar
+	var top := _panel()
+	root.add_child(top)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	top.add_child(bar)
+	bar.add_child(_button("← Menu", "Back to the main menu", _on_menu))
+	bar.add_child(VSeparator.new())
+	bar.add_child(_button("New", "New level (Ctrl+N)", _on_new))
+	bar.add_child(_button("Open", "Open level (Ctrl+O)", _on_open))
+	bar.add_child(_button("Save", "Save level (Ctrl+S)", _on_save))
+	bar.add_child(_button("Save As", "Save level as…", _on_save_as))
+	bar.add_child(VSeparator.new())
+	btn_undo = _button("Undo", "Undo (Ctrl+Z)", _do_undo)
+	btn_redo = _button("Redo", "Redo (Ctrl+Y)", _do_redo)
+	bar.add_child(btn_undo)
+	bar.add_child(btn_redo)
+	bar.add_child(VSeparator.new())
+	bar.add_child(_button("Validate", "Check the level for problems", _on_validate))
+	bar.add_child(_button("Fit Track", "Show the whole track", func(): track_view.fit_all()))
+	bar.add_child(VSeparator.new())
+	bar.add_child(_label("Grid:"))
+	snap_option = OptionButton.new()
+	for v in [0.5, 1.0, 2.0, 5.0, 10.0]:
+		snap_option.add_item("%s m" % String.num(v, 1).trim_suffix(".0"), int(v * 10))
+	snap_option.select(1)
+	snap_option.item_selected.connect(func(i: int): track_view.snap_m = snap_option.get_item_id(i) / 10.0)
+	bar.add_child(snap_option)
+	bar.add_child(_label("Beat snap:"))
+	beat_snap_option = OptionButton.new()
+	for pair in [["1/4", 25], ["1/2", 50], ["1", 100], ["2", 200], ["4", 400]]:
+		beat_snap_option.add_item("%s beat" % pair[0], pair[1])
+	beat_snap_option.select(2)
+	beat_snap_option.item_selected.connect(func(i: int): beat_strip.snap_beats = beat_snap_option.get_item_id(i) / 100.0)
+	bar.add_child(beat_snap_option)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(spacer)
+	lbl_status = _label("Saved", 14, Color(0.4, 0.8, 0.5))
+	bar.add_child(lbl_status)
+
+	# --- content row
+	var content := HBoxContainer.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 8)
+	root.add_child(content)
+
+	content.add_child(_build_palette())
+
+	var center := VBoxContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.add_theme_constant_override("separation", 6)
+	content.add_child(center)
+
+	var track_panel := _panel()
+	track_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	center.add_child(track_panel)
+	var track_box := VBoxContainer.new()
+	track_panel.add_child(track_box)
+	track_box.add_child(_label("Track  —  world events by distance and lane", 13, Color(0.6, 0.7, 0.9)))
+	track_view = LevelTrackView.new()
+	track_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	track_view.custom_minimum_size = Vector2(300, 220)
+	track_box.add_child(track_view)
+
+	var beat_panel := _panel()
+	center.add_child(beat_panel)
+	var beat_box := VBoxContainer.new()
+	beat_panel.add_child(beat_box)
+	beat_box.add_child(_label("Song  —  music-timed events by beat", 13, Color(0.6, 0.7, 0.9)))
+	beat_strip = LevelBeatStrip.new()
+	beat_strip.custom_minimum_size = Vector2(300, 120)
+	beat_box.add_child(beat_strip)
+
+	content.add_child(_build_inspector())
+
+	# --- status bar
+	var status := _panel()
+	root.add_child(status)
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 20)
+	status.add_child(srow)
+	lbl_cursor = _label("", 13, Color(0.7, 0.8, 1.0))
+	lbl_cursor.custom_minimum_size = Vector2(240, 0)
+	srow.add_child(lbl_cursor)
+	lbl_hint = _label("", 13, Color(0.5, 0.58, 0.72))
+	lbl_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_hint.clip_text = true
+	srow.add_child(lbl_hint)
+
+	# wiring
+	track_view.place_requested.connect(_on_track_place)
+	track_view.event_selected.connect(_select)
+	track_view.edit_started.connect(func(): _push_undo("drag"))
+	track_view.edit_changed.connect(_on_drag_changed)
+	track_view.delete_requested.connect(_delete_event)
+	track_view.cursor_info.connect(func(t: String): lbl_cursor.text = t)
+	beat_strip.place_requested.connect(_on_beat_place)
+	beat_strip.event_selected.connect(_select)
+	beat_strip.edit_started.connect(func(): _push_undo("drag"))
+	beat_strip.edit_changed.connect(_on_drag_changed)
+	beat_strip.delete_requested.connect(_delete_event)
+	_set_tool("select")
+
+func _build_palette() -> Control:
+	var panel := _panel(190)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	panel.add_child(box)
+	box.add_child(_label("Event Palette", 20))
+	var group := ButtonGroup.new()
+	var select_btn := _tool_button("Select / Move", "select", Color(0.0, 0.8, 1.0), group)
+	box.add_child(select_btn)
+	box.add_child(HSeparator.new())
+	box.add_child(_label("World events", 12, Color(0.55, 0.65, 0.85)))
+	for type_name in LevelEventSchema.type_names():
+		if LevelEventSchema.get_trigger(type_name) == LevelEventSchema.TRIGGER_WORLD:
+			box.add_child(_tool_button(LevelEventSchema.get_label(type_name), type_name, LevelEventSchema.get_color(type_name), group))
+	box.add_child(_label("Music events", 12, Color(0.55, 0.65, 0.85)))
+	for type_name in LevelEventSchema.type_names():
+		if LevelEventSchema.get_trigger(type_name) == LevelEventSchema.TRIGGER_BEAT:
+			box.add_child(_tool_button(LevelEventSchema.get_label(type_name), type_name, LevelEventSchema.get_color(type_name), group))
+	box.add_child(HSeparator.new())
+	lbl_counts = _label("", 12, Color(0.6, 0.7, 0.9))
+	box.add_child(lbl_counts)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(spacer)
+	var help := _label("Pick an event, then click the track\n(or the song strip for music events).\nEsc / right-click returns to Select.\nDel deletes · Ctrl+D duplicates.", 12, Color(0.5, 0.58, 0.72))
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(help)
+	return panel
+
+func _tool_button(text: String, tool_name: String, color: Color, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_group = group
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var sb := _btn_style(state, color)
+		sb.border_width_left = 6
+		sb.border_color = color if state != "hover" else color.lightened(0.3)
+		if state == "pressed":
+			sb.bg_color = Color(color, 0.25)
+		b.add_theme_stylebox_override(state, sb)
+	b.toggled.connect(func(on: bool):
+		if on:
+			_set_tool(tool_name))
+	tool_buttons[tool_name] = b
+	if tool_name == "select":
+		b.button_pressed = true
+	return b
+
+func _build_inspector() -> Control:
+	var panel := _panel(290)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 8)
+	scroll.add_child(box)
+
+	box.add_child(_label("Level", 20))
+	level_box = VBoxContainer.new()
+	level_box.add_theme_constant_override("separation", 5)
+	box.add_child(level_box)
+	level_box.add_child(_label("Name:", 13))
+	name_edit = LineEdit.new()
+	name_edit.text_changed.connect(func(t: String):
+		level.level_name = t
+		level.level_id = _slug(t)
+		_mark_dirty())
+	level_box.add_child(name_edit)
+	level_box.add_child(_label("Chart (song and tempo):", 13))
+	chart_option = OptionButton.new()
+	chart_option.item_selected.connect(_on_chart_selected)
+	level_box.add_child(chart_option)
+	level_box.add_child(_label("Starting environment:", 13))
+	env_option = OptionButton.new()
+	for p in ["natural", "sunset", "neon", "night"]:
+		env_option.add_item(p.capitalize())
+	env_option.item_selected.connect(func(i: int):
+		_push_undo("env")
+		level.environment = ["natural", "sunset", "neon", "night"][i]
+		_mark_dirty())
+	level_box.add_child(env_option)
+	level_box.add_child(_label("Track length (m):", 13))
+	track_spin = SpinBox.new()
+	track_spin.min_value = 50
+	track_spin.max_value = LevelData.MAX_TRACK_LENGTH
+	track_spin.step = 10
+	track_spin.value_changed.connect(func(v: float):
+		_push_undo("track_len")
+		level.track_length = v
+		track_view.queue_redraw()
+		_mark_dirty())
+	level_box.add_child(track_spin)
+	box.add_child(HSeparator.new())
+	box.add_child(_label("Event", 20))
+	inspector_box = VBoxContainer.new()
+	inspector_box.add_theme_constant_override("separation", 5)
+	box.add_child(inspector_box)
+	return panel
+
+func _slug(text: String) -> String:
+	var s := text.strip_edges().to_lower()
+	var out := ""
+	for ch in s:
+		out += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else "_"
+	while out.contains("__"):
+		out = out.replace("__", "_")
+	out = out.strip_edges().trim_prefix("_").trim_suffix("_")
+	return out if not out.is_empty() else "level"
+
+# ---------------------------------------------------------------------------
+# Tools & selection
+# ---------------------------------------------------------------------------
+
+func _set_tool(tool_name: String) -> void:
+	_tool = tool_name
+	if track_view == null or beat_strip == null or lbl_hint == null:
+		return
+	track_view.set_tool(tool_name)
+	beat_strip.set_tool(tool_name)
+	if tool_buttons.has(tool_name) and not (tool_buttons[tool_name] as Button).button_pressed:
+		(tool_buttons[tool_name] as Button).set_pressed_no_signal(true)
+	if tool_name == "select":
+		lbl_hint.text = "Select: click an event to edit it, drag to move, drag a wind zone's right edge to resize, right-click to delete."
+	elif LevelEventSchema.get_trigger(tool_name) == LevelEventSchema.TRIGGER_BEAT:
+		lbl_hint.text = "%s: click the Song strip at the beat where it should happen." % LevelEventSchema.get_label(tool_name)
+	else:
+		lbl_hint.text = "%s: click the Track to place it (it snaps to the grid). Right-click to stop placing." % LevelEventSchema.get_label(tool_name)
+
+func _select(ev: LevelEvent) -> void:
+	selected = ev
+	track_view.set_selected(ev)
+	beat_strip.set_selected(ev)
+	_rebuild_inspector()
+
+func _on_track_place(type_name: String, distance: float, lane: int) -> void:
+	if type_name == "":
+		_set_tool("select")
+		return
+	if LevelEventSchema.get_trigger(type_name) != LevelEventSchema.TRIGGER_WORLD:
+		lbl_hint.text = "%s is music-timed: place it on the Song strip below." % LevelEventSchema.get_label(type_name)
+		return
+	_push_undo("place")
+	var ev := level.new_event(type_name)
+	ev.distance = distance
+	if LevelEventSchema.is_lane_bound(type_name):
+		ev.lane = lane
+	if LevelEventSchema.has_length(type_name):
+		ev.length = minf(ev.length, maxf(1.0, level.track_length - ev.distance))
+	if type_name == "sprint_jump":
+		ev.distance = maxf(ev.distance, float(ev.params["trigger_offset"]))
+	_select(ev)
+	_refresh_counts()
+	_mark_dirty()
+
+func _on_beat_place(type_name: String, beat: float) -> void:
+	_push_undo("place")
+	var ev := level.new_event(type_name)
+	ev.beat = beat
+	_select(ev)
+	_refresh_counts()
+	_mark_dirty()
+
+func _on_drag_changed() -> void:
+	_mark_dirty()
+	_update_inspector_values()
+
+func _delete_event(ev: LevelEvent) -> void:
+	if ev == null:
+		return
+	_push_undo("delete")
+	level.remove_event(ev)
+	if selected == ev:
+		_select(null)
+	track_view.queue_redraw()
+	beat_strip.queue_redraw()
+	_refresh_counts()
+	_mark_dirty()
+
+func _duplicate_selected() -> void:
+	if selected == null:
+		return
+	_push_undo("dup")
+	var copy := selected.duplicate_event(level.take_id())
+	if copy.is_music_event():
+		copy.beat += 4.0
+	else:
+		copy.distance = minf(copy.distance + 10.0, level.track_length)
+	level.add_existing(copy)
+	_select(copy)
+	_refresh_counts()
+	_mark_dirty()
+
+# ---------------------------------------------------------------------------
+# Inspector
+# ---------------------------------------------------------------------------
+
+var _value_setters: Array[Callable] = []
+
+func _rebuild_inspector() -> void:
+	for c in inspector_box.get_children():
+		c.queue_free()
+	_value_setters.clear()
+	if selected == null:
+		var l := _label("Nothing selected.\nChoose an event in the palette and place it, or click one.", 13, Color(0.55, 0.62, 0.78))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		inspector_box.add_child(l)
+		return
+	var ev := selected
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 8)
+	var sw := ColorRect.new()
+	sw.custom_minimum_size = Vector2(22, 22)
+	sw.color = LevelEventSchema.get_color(ev.type)
+	title.add_child(sw)
+	title.add_child(_label("%s  #%d" % [LevelEventSchema.get_label(ev.type), ev.id], 16))
+	inspector_box.add_child(title)
+	var trig := _label("Trigger: %s" % ("song beat" if ev.is_music_event() else "track distance"), 12, Color(0.55, 0.65, 0.85))
+	inspector_box.add_child(trig)
+
+	if ev.is_music_event():
+		_add_number("Beat", 0.0, 100000.0, 0.25, ev.beat, func(v): ev.beat = v, func(): return ev.beat, "beat")
+	else:
+		_add_number("Distance (m)", 0.0, level.track_length, 0.5, ev.distance, func(v): ev.distance = v, func(): return ev.distance, "distance")
+		if LevelEventSchema.is_lane_bound(ev.type):
+			inspector_box.add_child(_label("Lane", 13))
+			var lane_opt := OptionButton.new()
+			for n in LevelEventSchema.LANE_NAMES:
+				lane_opt.add_item(n)
+			lane_opt.select(clampi(ev.lane, 0, 2))
+			lane_opt.item_selected.connect(func(i: int):
+				_push_undo("lane")
+				ev.lane = i
+				_after_inspector_edit())
+			inspector_box.add_child(lane_opt)
+			_value_setters.append(func(): lane_opt.select(clampi(ev.lane, 0, 2)))
+		if LevelEventSchema.has_length(ev.type):
+			_add_number("Length (m)", 1.0, level.track_length, 0.5, ev.length, func(v): ev.length = v, func(): return ev.length, "length")
+	for spec in LevelEventSchema.param_specs(ev.type):
+		_add_param(ev, spec)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var dup := _button("Duplicate", "Ctrl+D", _duplicate_selected)
+	dup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var del := _button("Delete", "Del", func(): _delete_event(selected))
+	del.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(dup)
+	row.add_child(del)
+	inspector_box.add_child(row)
+
+func _add_number(label_text: String, min_v: float, max_v: float, step: float, value: float, setter: Callable, getter: Callable, undo_key: String) -> void:
+	inspector_box.add_child(_label(label_text, 13))
+	var spin := SpinBox.new()
+	spin.min_value = min_v
+	spin.max_value = max_v
+	spin.step = step
+	spin.set_value_no_signal(value)
+	spin.value_changed.connect(func(v: float):
+		_push_undo(undo_key)
+		setter.call(v)
+		_after_inspector_edit())
+	inspector_box.add_child(spin)
+	_value_setters.append(func(): spin.set_value_no_signal(getter.call()))
+
+func _add_param(ev: LevelEvent, spec: Dictionary) -> void:
+	var key := String(spec["key"])
+	inspector_box.add_child(_label(String(spec["label"]), 13))
+	if String(spec["kind"]) == "enum":
+		var opt := OptionButton.new()
+		var options: Array = spec["options"]
+		for o in options:
+			opt.add_item(String(o).replace("_", " ").capitalize())
+		opt.select(maxi(options.find(String(ev.params.get(key, spec["default"]))), 0))
+		opt.item_selected.connect(func(i: int):
+			_push_undo("p_" + key)
+			ev.params[key] = options[i]
+			_after_inspector_edit())
+		inspector_box.add_child(opt)
+	else:
+		var spin := SpinBox.new()
+		spin.min_value = float(spec["min"])
+		spin.max_value = float(spec["max"])
+		spin.step = float(spec["step"])
+		spin.set_value_no_signal(float(ev.params.get(key, spec["default"])))
+		var is_int := String(spec["kind"]) == "int"
+		spin.value_changed.connect(func(v: float):
+			_push_undo("p_" + key)
+			ev.params[key] = int(v) if is_int else v
+			_after_inspector_edit())
+		inspector_box.add_child(spin)
+
+func _update_inspector_values() -> void:
+	for setter in _value_setters:
+		setter.call()
+
+func _after_inspector_edit() -> void:
+	track_view.queue_redraw()
+	beat_strip.queue_redraw()
+	_mark_dirty()
+
+# ---------------------------------------------------------------------------
+# Level / chart
+# ---------------------------------------------------------------------------
+
+func _list_charts() -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open(CHARTS_DIR)
+	if dir != null:
+		for f in dir.get_files():
+			if f.ends_with(".json"):
+				out.append(CHARTS_DIR.path_join(f))
+	out.sort()
+	return out
+
+func _refresh_chart_option() -> void:
+	chart_option.clear()
+	chart_option.add_item("(no chart)")
+	chart_option.set_item_metadata(0, "")
+	var selected_idx := 0
+	for path in _list_charts():
+		chart_option.add_item(path.get_file())
+		var idx := chart_option.item_count - 1
+		chart_option.set_item_metadata(idx, path)
+		if path == level.chart_path:
+			selected_idx = idx
+	chart_option.select(selected_idx)
+
+func _on_chart_selected(index: int) -> void:
+	_push_undo("chart")
+	level.chart_path = String(chart_option.get_item_metadata(index))
+	_load_chart_info()
+	_mark_dirty()
+
+func _load_chart_info() -> void:
+	chart = null
+	if not level.chart_path.is_empty() and FileAccess.file_exists(level.chart_path):
+		chart = ChartSerializer.new().load_chart(level.chart_path)
+	if chart != null:
+		level.song_path = chart.song_path
+		var bpb := int(chart.time_signature[0]) if chart.time_signature.size() > 0 else 4
+		beat_strip.set_song(chart.bpm, chart.song_length_beats, bpb)
+	else:
+		level.song_path = ""
+		beat_strip.set_song(120.0, 128.0, 4)
+
+func _apply_level() -> void:
+	selected = null
+	track_view.set_level(level)
+	beat_strip.set_level(level)
+	track_view.set_selected(null)
+	beat_strip.set_selected(null)
+	name_edit.text = level.level_name
+	track_spin.set_value_no_signal(level.track_length)
+	env_option.select(maxi(["natural", "sunset", "neon", "night"].find(level.environment), 0))
+	_refresh_chart_option()
+	_load_chart_info()
+	_rebuild_inspector()
+	_refresh_counts()
+
+func _new_level() -> void:
+	level = LevelData.new()
+	level.chart_path = ""
+	level_path = ""
+	_undo.clear()
+	_redo.clear()
+	_apply_level()
+	track_view.fit_all()
+	_dirty = false
+	_update_status()
+
+func _refresh_counts() -> void:
+	var counts: Dictionary = {}
+	for ev in level.events:
+		counts[ev.type] = int(counts.get(ev.type, 0)) + 1
+	var lines: Array[String] = ["%d events" % level.events.size()]
+	for t in LevelEventSchema.type_names():
+		if counts.has(t):
+			lines.append("  %s: %d" % [LevelEventSchema.get_label(t), counts[t]])
+	lbl_counts.text = "\n".join(lines)
+
+# ---------------------------------------------------------------------------
+# Undo / dirty / status
+# ---------------------------------------------------------------------------
+
+func _snapshot() -> String:
+	return JSON.stringify(level.to_dict())
+
+## Records the state *before* a change. Rapid repeated edits of the same field
+## (e.g. holding a spin-box arrow) collapse into one undo step.
+func _push_undo(key: String) -> void:
+	var now := Time.get_ticks_msec()
+	if key == _last_undo_key and now - _last_undo_msec < 700 and key != "place" and key != "delete":
+		_last_undo_msec = now
+		return
+	_last_undo_key = key
+	_last_undo_msec = now
+	_undo.append(_snapshot())
+	if _undo.size() > UNDO_LIMIT:
+		_undo.remove_at(0)
+	_redo.clear()
+	_update_status()
+
+func _restore(json: String) -> void:
+	var data = JSON.parse_string(json)
+	if not (data is Dictionary):
+		return
+	var sel_id := selected.id if selected != null else -1
+	var keep_chart := level.chart_path
+	level = LevelData.from_dict(data)
+	track_view.set_level(level)
+	beat_strip.set_level(level)
+	name_edit.text = level.level_name
+	track_spin.set_value_no_signal(level.track_length)
+	env_option.select(maxi(["natural", "sunset", "neon", "night"].find(level.environment), 0))
+	if level.chart_path != keep_chart:
+		_refresh_chart_option()
+		_load_chart_info()
+	_select(level.find_event(sel_id))
+	_refresh_counts()
+	_mark_dirty()
+
+func _do_undo() -> void:
+	if _undo.is_empty():
+		return
+	_redo.append(_snapshot())
+	_last_undo_key = ""
+	_restore(_undo.pop_back())
+
+func _do_redo() -> void:
+	if _redo.is_empty():
+		return
+	_undo.append(_snapshot())
+	_last_undo_key = ""
+	_restore(_redo.pop_back())
+
+func _mark_dirty() -> void:
+	_dirty = true
+	_update_status()
+
+func _update_status() -> void:
+	btn_undo.disabled = _undo.is_empty()
+	btn_redo.disabled = _redo.is_empty()
+	var issues := level.validate().size()
+	var text := "Unsaved changes" if _dirty else "Saved"
+	var col := Color(1.0, 0.8, 0.3) if _dirty else Color(0.4, 0.8, 0.5)
+	if issues > 0:
+		text += "  ·  %d issue%s" % [issues, "" if issues == 1 else "s"]
+		col = Color(1.0, 0.6, 0.35)
+	lbl_status.text = text
+	lbl_status.add_theme_color_override("font_color", col)
+	var title := level_path.get_file() if not level_path.is_empty() else "untitled"
+	lbl_cursor.tooltip_text = title
+
+# ---------------------------------------------------------------------------
+# Toolbar actions
+# ---------------------------------------------------------------------------
+
+func _confirm_discard(action: Callable) -> void:
+	if not _dirty:
+		action.call()
+		return
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Unsaved Changes"
+	dialog.dialog_text = "Discard the unsaved changes in this level?"
+	dialog.ok_button_text = "Discard"
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		dialog.queue_free()
+		action.call_deferred())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
+
+func _on_menu() -> void:
+	_confirm_discard(func(): get_tree().change_scene_to_file("res://src/ui/menus/main_menu.tscn"))
+
+func _on_new() -> void:
+	_confirm_discard(_new_level)
+
+func _file_dialog(mode: FileDialog.FileMode, handler: Callable) -> FileDialog:
+	var dialog := FileDialog.new()
+	dialog.file_mode = mode
+	dialog.access = FileDialog.ACCESS_RESOURCES
+	dialog.filters = ["*.json ; Signal Rider levels"]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LevelData.LEVELS_DIR))
+	dialog.current_dir = LevelData.LEVELS_DIR
+	add_child(dialog)
+	dialog.file_selected.connect(func(p: String):
+		dialog.queue_free()
+		handler.call(p))
+	dialog.canceled.connect(dialog.queue_free)
+	return dialog
+
+func _on_open() -> void:
+	_confirm_discard(func(): _file_dialog(FileDialog.FILE_MODE_OPEN_FILE, _open_path).popup_centered_ratio(0.7))
+
+func _open_path(path: String) -> void:
+	var loaded := LevelData.load_from(path)
+	if loaded == null:
+		_show_message("Could not read this level file:\n%s" % path)
+		return
+	level = loaded
+	level_path = path
+	_undo.clear()
+	_redo.clear()
+	_apply_level()
+	track_view.fit_all()
+	_dirty = false
+	_update_status()
+
+func _on_save() -> void:
+	if level_path.is_empty():
+		_on_save_as()
+	else:
+		_save_to(level_path)
+
+func _on_save_as() -> void:
+	var dialog := _file_dialog(FileDialog.FILE_MODE_SAVE_FILE, func(p: String):
+		if not p.ends_with(".json"):
+			p += ".json"
+		level_path = p
+		_save_to(p))
+	dialog.current_file = (level.level_id if not level.level_id.is_empty() else "level") + ".json"
+	dialog.popup_centered_ratio(0.7)
+
+func _save_to(path: String) -> void:
+	var errors := level.validate()
+	if not errors.is_empty():
+		_show_message("Fix these problems before saving:\n\n- " + "\n- ".join(errors))
+		return
+	var err := level.save_to(path)
+	if err != OK:
+		_show_message("Could not save the level to:\n%s" % path)
+		return
+	_dirty = false
+	_update_status()
+	lbl_hint.text = "Saved %s" % path
+
+func _on_validate() -> void:
+	var errors := level.validate()
+	_show_message("The level is valid (%d events)." % level.events.size() if errors.is_empty() else "Problems found:\n\n- " + "\n- ".join(errors))
+
+func _show_message(text: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Level Editor"
+	dialog.dialog_text = text
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
+
+# ---------------------------------------------------------------------------
+# Keyboard
+# ---------------------------------------------------------------------------
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var e := event as InputEventKey
+	if e == null or not e.pressed or e.echo:
+		return
+	if e.ctrl_pressed:
+		match e.keycode:
+			KEY_Z:
+				_do_undo()
+			KEY_Y:
+				_do_redo()
+			KEY_S:
+				_on_save()
+			KEY_D:
+				_duplicate_selected()
+			KEY_N:
+				_on_new()
+			KEY_O:
+				_on_open()
+			_:
+				return
+		get_viewport().set_input_as_handled()
+		return
+	match e.keycode:
+		KEY_DELETE, KEY_BACKSPACE:
+			_delete_event(selected)
+		KEY_ESCAPE:
+			_set_tool("select")
+		_:
+			return
+	get_viewport().set_input_as_handled()

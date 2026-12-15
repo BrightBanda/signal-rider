@@ -274,14 +274,23 @@ func set_calibration_offset_ms(value: float) -> void:
 func set_input_buffer_ms(value: float) -> void:
 	input_buffer_ms = clampf(value, 0.0, 300.0)
 
-## Temporarily silence the music (e.g. 0.5 s on a crash) without losing the
-## playhead, so it resumes in time.
+## Temporarily silence the music (e.g. 0.5 s on a crash). The stream keeps
+## playing underneath, so the audio clock and the chart stay in sync: a crash
+## must never move or pause song time. (This used to set stream_paused, which
+## froze the clock for the duration of the cut.)
+var _cut_token: int = 0
+var _cut_restore_db: float = 0.0
 func cut_for(seconds: float) -> void:
 	if not playing:
 		return
-	stream_paused = true
+	_cut_token += 1
+	var token := _cut_token
+	if volume_db > -60.0:
+		_cut_restore_db = volume_db   # overlapping cuts keep the first volume
+	volume_db = -80.0
 	await get_tree().create_timer(seconds).timeout
-	stream_paused = false
+	if token == _cut_token:
+		volume_db = _cut_restore_db
 
 # ---------------------------------------------------------------------------
 # Placeholder track synthesis

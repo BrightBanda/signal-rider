@@ -9,6 +9,7 @@ class_name MainMenu
 
 @onready var btn_play: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnPlay
 @onready var btn_editor: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnEditor
+@onready var btn_level_editor: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnLevelEditor
 @onready var btn_settings: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnSettings
 @onready var btn_quit: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnQuit
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 
 	btn_play.pressed.connect(_on_play_pressed)
 	btn_editor.pressed.connect(_on_editor_pressed)
+	btn_level_editor.pressed.connect(_on_level_editor_pressed)
 	btn_settings.pressed.connect(_on_settings_pressed)
 	btn_quit.pressed.connect(_on_quit_pressed)
 
@@ -39,6 +41,9 @@ func _on_play_pressed() -> void:
 
 func _on_editor_pressed() -> void:
 	get_tree().change_scene_to_file("res://editor/chart_editor.tscn")
+
+func _on_level_editor_pressed() -> void:
+	get_tree().change_scene_to_file("res://editor/level_editor.tscn")
 
 func _on_settings_pressed() -> void:
 	_show_settings()

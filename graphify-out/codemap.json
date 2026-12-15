@@ -29,7 +29,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 222,
+   "lines": 233,
    "signals": [
     [
      "game_over",
@@ -53,6 +53,8 @@
     "_clear_preview_settings",
     "_process",
     "_on_signal_died",
+    "_on_clip_ended",
+    "_end_run",
     "is_game_over",
     "restart",
     "go_to_main_menu"
@@ -61,7 +63,7 @@
   "src/core/music_conductor.gd": {
    "class": "MusicConductor",
    "extends": "AudioStreamPlayer",
-   "lines": 316,
+   "lines": 348,
    "signals": [
     [
      "beat",
@@ -74,6 +76,10 @@
     [
      "tap_evaluated",
      "(result: Dictionary)"
+    ],
+    [
+     "clip_ended",
+     ""
     ]
    ],
    "funcs": [
@@ -92,6 +98,7 @@
     "register_tap",
     "_update_beats",
     "set_bpm",
+    "begin_clip",
     "set_calibration_offset_ms",
     "set_input_buffer_ms",
     "cut_for",
@@ -287,7 +294,7 @@
   "src/player/bike.gd": {
    "class": "Bike",
    "extends": "CharacterBody3D",
-   "lines": 465,
+   "lines": 483,
    "signals": [
     [
      "crashed",
@@ -322,8 +329,10 @@
     "get_grade",
     "_on_pedal_pressed",
     "_apply_movement",
+    "_move_and_measure",
     "get_speed",
     "get_distance",
+    "get_track_position",
     "set_speed",
     "add_speed",
     "apply_speed_impulse",
@@ -476,7 +485,7 @@
   "src/ui/menus/game_over.gd": {
    "class": "GameOver",
    "extends": "Control",
-   "lines": 110,
+   "lines": 113,
    "signals": [
     [
      "retry_requested",
@@ -530,12 +539,13 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 81,
+   "lines": 86,
    "signals": [],
    "funcs": [
     "_ready",
     "_on_play_pressed",
     "_on_editor_pressed",
+    "_on_level_editor_pressed",
     "_on_settings_pressed",
     "_on_quit_pressed",
     "_show_settings",
@@ -672,7 +682,7 @@
   "editor/chart_editor.gd": {
    "class": "ChartEditor",
    "extends": "Control",
-   "lines": 1042,
+   "lines": 1213,
    "signals": [],
    "funcs": [
     "_ready",
@@ -688,6 +698,12 @@
     "_p_held_sec",
     "_process",
     "_end_place_note",
+    "_commit_clip",
+    "_apply_clip",
+    "_sync_clip_ui",
+    "_move_into_clip",
+    "_play_clip",
+    "_enforce_clip_end",
     "_time_to_beat",
     "_beat_to_time",
     "_on_menu_requested",
@@ -707,7 +723,10 @@
     "_save_chart_to_path",
     "_validate_chart",
     "_show_error",
+    "_list_music_files",
+    "_collect_audio",
     "_on_load_audio",
+    "_browse_for_audio",
     "_on_audio_file_selected",
     "_load_waveform_data",
     "_generate_waveform_from_audio",
@@ -764,7 +783,7 @@
   "editor/components/audio_controls.gd": {
    "class": "AudioControls",
    "extends": "HBoxContainer",
-   "lines": 87,
+   "lines": 88,
    "signals": [
     [
      "play_requested",
@@ -856,6 +875,43 @@
     "set_tap_info",
     "reset_tap_display",
     "set_time_signature"
+   ]
+  },
+  "editor/components/clip_controls.gd": {
+   "class": "ClipControls",
+   "extends": "HBoxContainer",
+   "lines": 60,
+   "signals": [
+    [
+     "start_changed",
+     "(sec: float)"
+    ],
+    [
+     "end_changed",
+     "(sec: float)"
+    ],
+    [
+     "set_start_here_requested",
+     ""
+    ],
+    [
+     "set_end_here_requested",
+     ""
+    ],
+    [
+     "reset_requested",
+     ""
+    ],
+    [
+     "play_clip_requested",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_on_end_spin_changed",
+    "set_clip",
+    "_format"
    ]
   },
   "editor/components/editor_toolbar.gd": {
@@ -966,7 +1022,7 @@
   "editor/components/timeline.gd": {
    "class": "Timeline",
    "extends": "Control",
-   "lines": 796,
+   "lines": 897,
    "signals": [
     [
      "note_created",
@@ -1003,6 +1059,10 @@
     [
      "viewport_changed",
      "(start_beat: float, beats_visible: float)"
+    ],
+    [
+     "clip_dragged",
+     "(start_sec: float, end_sec: float)"
     ]
    ],
    "funcs": [
@@ -1015,6 +1075,8 @@
     "reset_view",
     "get_total_beats",
     "fit_to_song",
+    "set_clip",
+    "_effective_clip_end",
     "get_beats_visible",
     "set_waveform_data",
     "set_playhead_position",
@@ -1052,6 +1114,9 @@
     "_on_left_release",
     "_resize_duration_for",
     "_handle_mouse_motion",
+    "_clip_x",
+    "_clip_handle_at",
+    "_drag_clip_handle",
     "_handle_key",
     "_cancel_interaction",
     "_handle_pan_gesture",
@@ -1070,15 +1135,229 @@
     "_draw_short_note",
     "_draw_long_note",
     "_draw_double_note",
+    "_draw_clip",
+    "_draw_clip_flags",
     "_draw_playhead",
     "_draw_selection_box",
     "_draw_hover_info"
    ]
   },
+  "editor/level/beat_strip.gd": {
+   "class": "LevelBeatStrip",
+   "extends": "Control",
+   "lines": 212,
+   "signals": [
+    [
+     "place_requested",
+     "(type_name: String, beat: float)"
+    ],
+    [
+     "event_selected",
+     "(ev: LevelEvent)"
+    ],
+    [
+     "edit_started",
+     ""
+    ],
+    [
+     "edit_changed",
+     ""
+    ],
+    [
+     "delete_requested",
+     "(ev: LevelEvent)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "set_level",
+    "set_selected",
+    "set_tool",
+    "set_song",
+    "_view_w",
+    "_x",
+    "_beat",
+    "_snap",
+    "_clamp_start",
+    "_marker_rect",
+    "_event_at",
+    "_gui_input",
+    "_draw",
+    "_draw_marker"
+   ]
+  },
+  "editor/level/level_data.gd": {
+   "class": "LevelData",
+   "extends": "RefCounted",
+   "lines": 200,
+   "signals": [],
+   "funcs": [
+    "new_event",
+    "add_existing",
+    "take_id",
+    "remove_event",
+    "find_event",
+    "sort_events",
+    "to_dict",
+    "from_dict",
+    "validate",
+    "_validate_params",
+    "save_to",
+    "load_from",
+    "list_levels"
+   ]
+  },
+  "editor/level/level_event.gd": {
+   "class": "LevelEvent",
+   "extends": "RefCounted",
+   "lines": 63,
+   "signals": [],
+   "funcs": [
+    "create",
+    "is_music_event",
+    "duplicate_event",
+    "to_dict",
+    "from_dict"
+   ]
+  },
+  "editor/level/level_event_schema.gd": {
+   "class": "LevelEventSchema",
+   "extends": "RefCounted",
+   "lines": 121,
+   "signals": [],
+   "funcs": [
+    "has_type",
+    "type_names",
+    "get_label",
+    "get_color",
+    "get_trigger",
+    "is_lane_bound",
+    "has_length",
+    "default_length",
+    "param_specs",
+    "default_params"
+   ]
+  },
+  "editor/level/track_view.gd": {
+   "class": "LevelTrackView",
+   "extends": "Control",
+   "lines": 350,
+   "signals": [
+    [
+     "place_requested",
+     "(type_name: String, distance: float, lane: int)"
+    ],
+    [
+     "event_selected",
+     "(ev: LevelEvent)"
+    ],
+    [
+     "edit_started",
+     ""
+    ],
+    [
+     "edit_changed",
+     ""
+    ],
+    [
+     "delete_requested",
+     "(ev: LevelEvent)"
+    ],
+    [
+     "cursor_info",
+     "(text: String)"
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "set_level",
+    "set_selected",
+    "set_tool",
+    "fit_all",
+    "show_distance",
+    "_view_w",
+    "_x",
+    "_dist",
+    "_snap",
+    "_lane_h",
+    "_lane_y",
+    "_lane_at",
+    "_max_start",
+    "_rect_of",
+    "_event_at",
+    "_on_resize_handle",
+    "_gui_input",
+    "_on_button",
+    "_left_press",
+    "_on_motion",
+    "_draw",
+    "_draw_grid",
+    "_draw_gutter",
+    "_draw_event"
+   ]
+  },
+  "editor/level_editor.gd": {
+   "class": "LevelEditor",
+   "extends": "Control",
+   "lines": 833,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_panel_style",
+    "_btn_style",
+    "_style_button",
+    "_button",
+    "_panel",
+    "_label",
+    "_build_ui",
+    "_build_palette",
+    "_tool_button",
+    "_build_inspector",
+    "_slug",
+    "_set_tool",
+    "_select",
+    "_on_track_place",
+    "_on_beat_place",
+    "_on_drag_changed",
+    "_delete_event",
+    "_duplicate_selected",
+    "_rebuild_inspector",
+    "_add_number",
+    "_add_param",
+    "_update_inspector_values",
+    "_after_inspector_edit",
+    "_list_charts",
+    "_refresh_chart_option",
+    "_on_chart_selected",
+    "_load_chart_info",
+    "_apply_level",
+    "_new_level",
+    "_refresh_counts",
+    "_snapshot",
+    "_push_undo",
+    "_restore",
+    "_do_undo",
+    "_do_redo",
+    "_mark_dirty",
+    "_update_status",
+    "_confirm_discard",
+    "_on_menu",
+    "_on_new",
+    "_file_dialog",
+    "_on_open",
+    "_open_path",
+    "_on_save",
+    "_on_save_as",
+    "_save_to",
+    "_on_validate",
+    "_show_message",
+    "_unhandled_key_input"
+   ]
+  },
   "editor/models/chart_data.gd": {
    "class": "ChartData",
    "extends": "Resource",
-   "lines": 218,
+   "lines": 239,
    "signals": [],
    "funcs": [
     "_init",
@@ -1096,6 +1375,8 @@
     "to_dict",
     "from_dict",
     "validate",
+    "get_clip_end_sec",
+    "has_clip",
     "update_song_length_beats",
     "duplicate_chart"
    ]
@@ -1247,7 +1528,7 @@
   "editor/services/editor_audio_player.gd": {
    "class": "EditorAudioPlayer",
    "extends": "Node",
-   "lines": 285,
+   "lines": 291,
    "signals": [
     [
      "playback_started",
@@ -1316,6 +1597,22 @@
     "analyze_with_ffmpeg",
     "save_waveform_data",
     "load_waveform_data"
+   ]
+  },
+  "tools/clock_test.gd": {
+   "class": null,
+   "extends": "SceneTree",
+   "lines": 139,
+   "signals": [],
+   "funcs": [
+    "_check",
+    "_initialize",
+    "_wall",
+    "_begin_phase",
+    "_end_phase",
+    "_process",
+    "_hold_state",
+    "_finish"
    ]
   },
   "tools/editor_test.gd": {
@@ -1506,6 +1803,13 @@
    "SignalSystem",
    "died",
    "_on_signal_died"
+  ],
+  [
+   "src/core/game_manager.gd",
+   "conductor",
+   null,
+   "clip_ended",
+   "_on_clip_ended"
   ],
   [
    "src/core/rhythm_judge.gd",
@@ -1716,6 +2020,13 @@
    "Button",
    "pressed",
    "_on_editor_pressed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "btn_level_editor",
+   "Button",
+   "pressed",
+   "_on_level_editor_pressed"
   ],
   [
    "src/ui/menus/main_menu.gd",
@@ -2125,6 +2436,55 @@
   ],
   [
    "editor/chart_editor.gd",
+   "timeline",
+   "Timeline",
+   "clip_dragged",
+   "_commit_clip"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "clip_controls",
+   "ClipControls",
+   "start_changed",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "clip_controls",
+   "ClipControls",
+   "end_changed",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "clip_controls",
+   "ClipControls",
+   "set_start_here_requested",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "clip_controls",
+   "ClipControls",
+   "set_end_here_requested",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "clip_controls",
+   "ClipControls",
+   "reset_requested",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "clip_controls",
+   "ClipControls",
+   "play_clip_requested",
+   "_play_clip"
+  ],
+  [
+   "editor/chart_editor.gd",
    "bpm_controls",
    "BPMControls",
    "bpm_changed",
@@ -2238,51 +2598,86 @@
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "confirmed",
    "func"
   ],
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "canceled",
    "dialog.queue_free"
   ],
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "file_selected",
    "handler"
   ],
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "file_selected",
    "dialog.queue_free"
   ],
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "canceled",
    "func"
   ],
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "confirmed",
    "dialog.queue_free"
   ],
   [
    "editor/chart_editor.gd",
    "dialog",
-   "AcceptDialog",
+   "ConfirmationDialog",
    "canceled",
    "dialog.queue_free"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "list",
+   "ItemList",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "list",
+   "ItemList",
+   "item_activated",
+   "choose"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "ConfirmationDialog",
+   "confirmed",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "ConfirmationDialog",
+   "canceled",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "dialog",
+   "ConfirmationDialog",
+   "custom_action",
+   "func"
   ],
   [
    "editor/components/audio_controls.gd",
@@ -2388,6 +2783,48 @@
    "OptionButton",
    "item_selected",
    "func"
+  ],
+  [
+   "editor/components/clip_controls.gd",
+   "spin_start",
+   "SpinBox",
+   "value_changed",
+   "func"
+  ],
+  [
+   "editor/components/clip_controls.gd",
+   "spin_end",
+   "SpinBox",
+   "value_changed",
+   "_on_end_spin_changed"
+  ],
+  [
+   "editor/components/clip_controls.gd",
+   "btn_start_here",
+   "Button",
+   "pressed",
+   "set_start_here_requested.emit"
+  ],
+  [
+   "editor/components/clip_controls.gd",
+   "btn_end_here",
+   "Button",
+   "pressed",
+   "set_end_here_requested.emit"
+  ],
+  [
+   "editor/components/clip_controls.gd",
+   "btn_reset",
+   "Button",
+   "pressed",
+   "reset_requested.emit"
+  ],
+  [
+   "editor/components/clip_controls.gd",
+   "btn_play_clip",
+   "Button",
+   "pressed",
+   "play_clip_requested.emit"
   ],
   [
    "editor/components/editor_toolbar.gd",
@@ -2516,11 +2953,221 @@
    "func"
   ],
   [
+   "editor/level_editor.gd",
+   "b",
+   "Button",
+   "pressed",
+   "handler"
+  ],
+  [
+   "editor/level_editor.gd",
+   "snap_option",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_snap_option",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "place_requested",
+   "_on_track_place"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "event_selected",
+   "_select"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "edit_started",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "edit_changed",
+   "_on_drag_changed"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "delete_requested",
+   "_delete_event"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "cursor_info",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_strip",
+   "LevelBeatStrip",
+   "place_requested",
+   "_on_beat_place"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_strip",
+   "LevelBeatStrip",
+   "event_selected",
+   "_select"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_strip",
+   "LevelBeatStrip",
+   "edit_started",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_strip",
+   "LevelBeatStrip",
+   "edit_changed",
+   "_on_drag_changed"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_strip",
+   "LevelBeatStrip",
+   "delete_requested",
+   "_delete_event"
+  ],
+  [
+   "editor/level_editor.gd",
+   "b",
+   "Button",
+   "toggled",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "name_edit",
+   "LineEdit",
+   "text_changed",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "chart_option",
+   "OptionButton",
+   "item_selected",
+   "_on_chart_selected"
+  ],
+  [
+   "editor/level_editor.gd",
+   "env_option",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_spin",
+   "SpinBox",
+   "value_changed",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "lane_opt",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "spin",
+   "SpinBox",
+   "value_changed",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "opt",
+   "OptionButton",
+   "item_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "spin",
+   "SpinBox",
+   "value_changed",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "confirmed",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "canceled",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/level_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "file_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "canceled",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/level_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "confirmed",
+   "dialog.queue_free"
+  ],
+  [
+   "editor/level_editor.gd",
+   "dialog",
+   "AcceptDialog",
+   "canceled",
+   "dialog.queue_free"
+  ],
+  [
    "editor/services/editor_audio_player.gd",
    "_player",
    "AudioStreamPlayer",
    "finished",
    "_on_finished"
+  ],
+  [
+   "tools/clock_test.gd",
+   "judge",
+   null,
+   "note_spawned",
+   "func"
   ],
   [
    "tools/phase2_test.gd",
@@ -2662,6 +3309,7 @@
    "ChartEditorState",
    "ChartNote",
    "ChartSerializer",
+   "ClipControls",
    "EditorAudioPlayer",
    "EditorToolbar",
    "NoteInspector",
@@ -2682,6 +3330,32 @@
    "ChartNote",
    "WaveformData"
   ],
+  "editor/level/beat_strip.gd": [
+   "LevelData",
+   "LevelEvent",
+   "LevelEventSchema"
+  ],
+  "editor/level/level_data.gd": [
+   "LevelEvent",
+   "LevelEventSchema"
+  ],
+  "editor/level/level_event.gd": [
+   "LevelEventSchema"
+  ],
+  "editor/level/track_view.gd": [
+   "LevelData",
+   "LevelEvent",
+   "LevelEventSchema"
+  ],
+  "editor/level_editor.gd": [
+   "ChartData",
+   "ChartSerializer",
+   "LevelBeatStrip",
+   "LevelData",
+   "LevelEvent",
+   "LevelEventSchema",
+   "LevelTrackView"
+  ],
   "editor/models/chart_data.gd": [
    "ChartNote"
   ],
@@ -2694,6 +3368,11 @@
   ],
   "editor/services/waveform_analyzer.gd": [
    "WaveformData"
+  ],
+  "tools/clock_test.gd": [
+   "Bike",
+   "MusicConductor",
+   "RhythmJudge"
   ],
   "tools/phase1_test.gd": [
    "Bike"
@@ -2844,7 +3523,14 @@
     "res://editor/components/timeline.gd",
     "res://editor/components/audio_controls.gd",
     "res://editor/components/bpm_controls.gd",
-    "res://editor/components/note_inspector.gd"
+    "res://editor/components/note_inspector.gd",
+    "res://editor/components/clip_controls.gd"
+   ],
+   "instances": []
+  },
+  "editor/level_editor.tscn": {
+   "scripts": [
+    "res://editor/level_editor.gd"
    ],
    "instances": []
   }

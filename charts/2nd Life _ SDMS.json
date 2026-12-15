@@ -1,0 +1,299 @@
+{
+	"author": "",
+	"bpm": 120.0,
+	"clip_end_sec": 87.8806065614901,
+	"clip_start_sec": 71.0165737298637,
+	"created_timestamp": 1797343431,
+	"modified_timestamp": 1797344171,
+	"notes": [
+		{
+			"beat": 28.0,
+			"id": 28000,
+			"type": "short"
+		},
+		{
+			"beat": 32.75,
+			"id": 32750,
+			"type": "short"
+		},
+		{
+			"beat": 34.75,
+			"id": 34750,
+			"type": "short"
+		},
+		{
+			"beat": 36.25,
+			"id": 36250,
+			"type": "short"
+		},
+		{
+			"beat": 39.0,
+			"id": 39000,
+			"type": "short"
+		},
+		{
+			"beat": 43.0,
+			"id": 43000,
+			"type": "short"
+		},
+		{
+			"beat": 46.0,
+			"id": 46000,
+			"type": "short"
+		},
+		{
+			"beat": 49.75,
+			"id": 49750,
+			"type": "short"
+		},
+		{
+			"beat": 53.0,
+			"id": 53000,
+			"type": "short"
+		},
+		{
+			"beat": 55.0,
+			"duration": 9.0,
+			"id": 55000,
+			"type": "long"
+		},
+		{
+			"beat": 66.0,
+			"id": 66000,
+			"type": "short"
+		},
+		{
+			"beat": 67.25,
+			"id": 67250,
+			"type": "short"
+		},
+		{
+			"beat": 72.75,
+			"id": 72750,
+			"type": "short"
+		},
+		{
+			"beat": 76.0,
+			"id": 76000,
+			"type": "short"
+		},
+		{
+			"beat": 79.75,
+			"id": 79750,
+			"type": "short"
+		},
+		{
+			"beat": 81.25,
+			"duration": 0.75,
+			"id": 81250,
+			"type": "long"
+		},
+		{
+			"beat": 84.5,
+			"id": 84500,
+			"type": "short"
+		},
+		{
+			"beat": 87.75,
+			"id": 87750,
+			"type": "short"
+		},
+		{
+			"beat": 89.5,
+			"id": 89500,
+			"type": "short"
+		},
+		{
+			"beat": 91.0,
+			"id": 91000,
+			"type": "short"
+		},
+		{
+			"beat": 92.5,
+			"id": 92500,
+			"type": "short"
+		},
+		{
+			"beat": 94.5,
+			"id": 94500,
+			"type": "short"
+		},
+		{
+			"beat": 96.0,
+			"id": 96000,
+			"type": "short"
+		},
+		{
+			"beat": 97.75,
+			"id": 97750,
+			"spacing": 0.5,
+			"type": "double"
+		},
+		{
+			"beat": 99.25,
+			"id": 99250,
+			"type": "short"
+		},
+		{
+			"beat": 100.75,
+			"duration": 6.75,
+			"id": 100750,
+			"type": "long"
+		},
+		{
+			"beat": 107.75,
+			"id": 107750,
+			"type": "short"
+		},
+		{
+			"beat": 110.0,
+			"id": 111000,
+			"type": "short"
+		},
+		{
+			"beat": 112.0,
+			"id": 112000,
+			"type": "short"
+		},
+		{
+			"beat": 114.25,
+			"id": 114250,
+			"type": "short"
+		},
+		{
+			"beat": 116.75,
+			"id": 116750,
+			"type": "short"
+		},
+		{
+			"beat": 118.25,
+			"id": 118250,
+			"type": "short"
+		},
+		{
+			"beat": 120.75,
+			"id": 120750,
+			"type": "short"
+		},
+		{
+			"beat": 123.5,
+			"id": 123500,
+			"type": "short"
+		},
+		{
+			"beat": 125.25,
+			"id": 125250,
+			"type": "short"
+		},
+		{
+			"beat": 127.75,
+			"id": 127750,
+			"spacing": 0.5,
+			"type": "double"
+		},
+		{
+			"beat": 130.0,
+			"id": 130000,
+			"type": "short"
+		},
+		{
+			"beat": 132.0,
+			"id": 132000,
+			"type": "short"
+		},
+		{
+			"beat": 134.0,
+			"id": 134000,
+			"spacing": 0.5,
+			"type": "double"
+		},
+		{
+			"beat": 136.0,
+			"id": 136000,
+			"type": "short"
+		},
+		{
+			"beat": 137.75,
+			"id": 137750,
+			"type": "short"
+		},
+		{
+			"beat": 140.0,
+			"id": 140500,
+			"type": "short"
+		},
+		{
+			"beat": 142.75,
+			"id": 142750,
+			"spacing": 0.5,
+			"type": "double"
+		},
+		{
+			"beat": 147.5,
+			"id": 147500,
+			"type": "short"
+		},
+		{
+			"beat": 149.75,
+			"id": 149750,
+			"type": "short"
+		},
+		{
+			"beat": 151.25,
+			"id": 151250,
+			"type": "short"
+		},
+		{
+			"beat": 153.0,
+			"id": 153000,
+			"type": "short"
+		},
+		{
+			"beat": 154.0,
+			"id": 154000,
+			"type": "short"
+		},
+		{
+			"beat": 155.0,
+			"id": 155000,
+			"type": "short"
+		},
+		{
+			"beat": 155.5,
+			"id": 155500,
+			"type": "short"
+		},
+		{
+			"beat": 155.75,
+			"id": 155750,
+			"type": "short"
+		},
+		{
+			"beat": 156.5,
+			"id": 156500,
+			"type": "short"
+		},
+		{
+			"beat": 158.25,
+			"id": 158250,
+			"spacing": 0.5,
+			"type": "double"
+		},
+		{
+			"beat": 160.5,
+			"duration": 12.5,
+			"id": 160500,
+			"type": "long"
+		}
+	],
+	"offset_sec": 0.0,
+	"song": "2nd Life _ SDMS.ogg",
+	"song_length_beats": 365.401947021484,
+	"song_length_sec": 182.700973510742,
+	"song_path": "res://src/music/2nd Life _ SDMS.ogg",
+	"time_signature": [
+		4.0,
+		4.0
+	],
+	"version": 1
+}
