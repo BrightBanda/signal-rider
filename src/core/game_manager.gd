@@ -12,6 +12,8 @@ signal game_over(stats: Dictionary)
 signal restart_requested
 signal main_menu_requested
 
+const ChartSerializerScript = preload("res://editor/services/chart_serializer.gd")
+
 @onready var bike: CharacterBody3D = _find_bike()
 
 var signal_system: Node = null
@@ -66,6 +68,95 @@ func _ready() -> void:
 			print("Bike speed: %f" % bike.get_speed())
 	else:
 		print("WARNING: Bike node not found — GameManager cannot reference it.")
+
+	# Configure the authored chart after MusicConductor and RhythmJudge have
+	# finished their own _ready calls.
+	call_deferred("_load_session_chart")
+
+## Load the chart chosen in level select, or the saved chart launched by the
+## editor's Preview button. A plain gameplay launch keeps the practice loop.
+func _load_session_chart() -> void:
+	var preview_path := String(ProjectSettings.get_setting("signal_rider/preview_chart", ""))
+	var chart_path := preview_path
+	if chart_path.is_empty():
+		chart_path = String(ProjectSettings.get_setting("signal_rider/selected_chart", ""))
+	if chart_path.is_empty():
+		return
+
+	if not FileAccess.file_exists(chart_path):
+		push_warning("GameManager: chart file not found: %s" % chart_path)
+		if not preview_path.is_empty():
+			_clear_preview_settings()
+		return
+
+	var serializer = ChartSerializerScript.new()
+	var chart: ChartData = serializer.load_chart(chart_path)
+	if chart == null:
+		return
+
+	_apply_chart(chart, not preview_path.is_empty())
+
+func _apply_chart(chart: ChartData, is_preview: bool) -> void:
+	var entries: Array = []
+	for i in range(chart.notes.size()):
+		var entry: Dictionary = chart.notes[i].to_dict()
+		entry["index"] = i
+		entries.append(entry)
+
+	var judge = get_node_or_null("../RhythmJudge")
+	if judge != null and judge.has_method("load_linear_chart"):
+		judge.load_linear_chart(entries)
+	else:
+		push_warning("GameManager: RhythmJudge cannot load an authored chart.")
+
+	if music != null and music is MusicConductor:
+		var conductor := music as MusicConductor
+		var stream: AudioStream = null
+		var audio_path := _resolve_audio_path(chart.song_path)
+		if not audio_path.is_empty():
+			stream = ResourceLoader.load(audio_path) as AudioStream
+		if stream != null:
+			conductor.stop()
+			conductor.use_generated_track = false
+			conductor.stream = stream
+			conductor.volume_db = -8.0
+		else:
+			push_warning("GameManager: chart audio missing, keeping generated music: %s" % chart.song_path)
+			conductor.use_generated_track = true
+		conductor.chart_offset_sec = chart.offset_sec
+		conductor.beats_per_bar = maxi(int(chart.time_signature[0]) if chart.time_signature.size() > 0 else 4, 1)
+		conductor.auto_start = true
+		conductor.set_bpm(maxf(chart.bpm, 1.0))
+		if not conductor.playing:
+			conductor.play()
+
+	var hud = get_node_or_null("../HUD")
+	if hud != null and hud.has_method("show_message"):
+		var label := "Preview" if is_preview else "Chart"
+		hud.show_message("%s: %s" % [label, chart.song_path.get_file()], 2.0)
+
+	print("Loaded authored chart: %s (%d notes, %.1f BPM)" % [
+		chart.song_path.get_file(),
+		chart.notes.size(),
+		chart.bpm,
+	])
+
+func _resolve_audio_path(path: String) -> String:
+	if path.is_empty():
+		return path
+	if FileAccess.file_exists(path):
+		return path
+	# Older charts stored only the audio filename.
+	var folders: Array[String] = ["res://assets/music/", "res://src/music/"]
+	for folder in folders:
+		var candidate: String = folder.path_join(path.get_file())
+		if FileAccess.file_exists(candidate):
+			return candidate
+	return path
+
+func _clear_preview_settings() -> void:
+	ProjectSettings.set_setting("signal_rider/preview_chart", "")
+	ProjectSettings.set_setting("signal_rider/preview_from_editor", false)
 
 func _process(_delta: float) -> void:
 	# Phase 6 owns the Signal Orb; run flow stays here for later phases.
@@ -125,4 +216,6 @@ func restart() -> void:
 
 func go_to_main_menu() -> void:
 	get_tree().paused = false
+	if bool(ProjectSettings.get_setting("signal_rider/preview_from_editor", false)):
+		_clear_preview_settings()
 	get_tree().change_scene_to_file("res://src/ui/menus/main_menu.tscn")

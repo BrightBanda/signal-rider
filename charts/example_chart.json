@@ -1,90 +1,17 @@
 {
-	"version": 1,
-	"song": "Inst.ogg",
-	"song_path": "res://src/music/Inst.ogg",
-	"song_length_sec": 88.79,
-	"song_length_beats": 177.58,
+	"author": "",
 	"bpm": 120.0,
-	"time_signature": [4, 4],
+	"created_timestamp": 1797319809,
+	"modified_timestamp": 1797319820,
+	"notes": [],
 	"offset_sec": 0.0,
-	"notes": [
-		{
-			"id": 4000,
-			"beat": 4.0,
-			"type": "short"
-		},
-		{
-			"id": 5000,
-			"beat": 5.0,
-			"type": "short"
-		},
-		{
-			"id": 6000,
-			"beat": 6.0,
-			"type": "long",
-			"duration": 2.0
-		},
-		{
-			"id": 8000,
-			"beat": 8.0,
-			"type": "short"
-		},
-		{
-			"id": 9500,
-			"beat": 9.5,
-			"type": "double",
-			"spacing": 0.5
-		},
-		{
-			"id": 10000,
-			"beat": 10.0,
-			"type": "short"
-		},
-		{
-			"id": 12000,
-			"beat": 12.0,
-			"type": "long",
-			"duration": 1.0
-		},
-		{
-			"id": 13000,
-			"beat": 13.0,
-			"type": "short"
-		},
-		{
-			"id": 14500,
-			"beat": 14.5,
-			"type": "short"
-		},
-		{
-			"id": 16000,
-			"beat": 16.0,
-			"type": "short"
-		},
-		{
-			"id": 17000,
-			"beat": 17.0,
-			"type": "short"
-		},
-		{
-			"id": 18000,
-			"beat": 18.0,
-			"type": "long",
-			"duration": 4.0
-		},
-		{
-			"id": 20000,
-			"beat": 20.0,
-			"type": "double",
-			"spacing": 0.25
-		},
-		{
-			"id": 22000,
-			"beat": 22.0,
-			"type": "short"
-		}
+	"song": "Inst.ogg",
+	"song_length_beats": 177.583312988281,
+	"song_length_sec": 88.7916564941406,
+	"song_path": "res://assets/music/Inst.ogg",
+	"time_signature": [
+		4,
+		4
 	],
-	"author": "Signal Rider Team",
-	"created_timestamp": 1700000000,
-	"modified_timestamp": 1700000000
+	"version": 1
 }

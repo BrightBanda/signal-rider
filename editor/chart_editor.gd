@@ -14,15 +14,25 @@ class_name ChartEditor
 @onready var editor_state: ChartEditorState = $Services/ChartEditorState
 
 @onready var toolbar: EditorToolbar = $UI/TopPanel/Toolbar
-@onready var timeline: Timeline = $UI/TimelineArea/Timeline
+@onready var timeline: Timeline = $UI/Content/TimelinePanel/Margin/TimelineLayout/TimelineFrame/Timeline
 @onready var audio_controls: AudioControls = $UI/BottomPanel/AudioControls
 @onready var bpm_controls: BPMControls = $UI/BottomPanel/BPMControls
-@onready var note_inspector: NoteInspector = $UI/BottomPanel/RightPanel/NoteInspector
-@onready var song_info: SongInfoPanel = $UI/TopPanel/SongInfoPanel
+@onready var note_inspector: NoteInspector = $UI/Content/SidePanel/InspectorSection/Margin/NoteInspector
+@onready var song_info: SongInfoPanel = $UI/Content/SidePanel/SongSection/SongInfoPanel
+
+@onready var select_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/SelectTool
+@onready var short_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/ShortTool
+@onready var long_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/LongTool
+@onready var double_tool: Button = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/DoubleTool
+@onready var snap_check: CheckBox = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/SnapCheck
+@onready var snap_option: OptionButton = $UI/Content/TimelinePanel/Margin/TimelineLayout/ToolsRow/SnapOption
 
 var _current_chart: ChartData = null
+var _current_chart_path: String = ""
 var _current_audio_path: String = ""
 var _waveform_data: WaveformData = null
+var _tool_group: ButtonGroup = null
+var _pending_preview: bool = false
 
 func _ready() -> void:
 	# Connect audio player signals
@@ -33,8 +43,9 @@ func _ready() -> void:
 	audio_player.duration_changed.connect(_on_duration_changed)
 	audio_player.audio_loaded.connect(_on_audio_loaded)
 	audio_player.error_occurred.connect(_on_audio_error)
-	
+
 	# Connect toolbar signals
+	toolbar.menu_requested.connect(_on_menu_requested)
 	toolbar.new_chart_requested.connect(_on_new_chart)
 	toolbar.open_chart_requested.connect(_on_open_chart)
 	toolbar.save_chart_requested.connect(_on_save_chart)
@@ -43,16 +54,17 @@ func _ready() -> void:
 	toolbar.undo_requested.connect(_on_undo)
 	toolbar.redo_requested.connect(_on_redo)
 	toolbar.preview_requested.connect(_on_preview)
-	
+
 	# Connect timeline signals
 	timeline.note_created.connect(_on_note_created)
 	timeline.note_moved.connect(_on_note_moved)
 	timeline.note_deleted.connect(_on_note_deleted)
 	timeline.note_selected.connect(_on_note_selected)
-	timeline.selection_changed.connect(_on_selection_changed)
+	timeline.range_selected.connect(_on_range_selected)
+	timeline.note_resized.connect(_on_note_resized)
 	timeline.seek_requested.connect(_on_seek_requested)
 	timeline.viewport_changed.connect(_on_timeline_viewport_changed)
-	
+
 	# Connect audio controls
 	audio_controls.play_pause_requested.connect(_on_play_pause)
 	audio_controls.stop_requested.connect(_on_stop)
@@ -60,37 +72,87 @@ func _ready() -> void:
 	audio_controls.speed_changed.connect(_on_speed_changed)
 	audio_controls.zoom_in_requested.connect(_on_zoom_in)
 	audio_controls.zoom_out_requested.connect(_on_zoom_out)
-	
+
 	# Connect BPM controls
 	bpm_controls.bpm_changed.connect(_on_bpm_changed)
 	bpm_controls.tap_tempo.connect(_on_tap_tempo)
 	bpm_controls.tap_reset.connect(_on_tap_reset)
 	bpm_controls.offset_changed.connect(_on_offset_changed)
 	bpm_controls.detect_bpm_requested.connect(_on_detect_bpm_requested)
-	
+
 	# Connect note inspector
 	note_inspector.note_updated.connect(_on_note_updated)
 	note_inspector.note_delete_requested.connect(_on_inspector_delete_note)
-	
+
 	# Connect editor state
 	editor_state.selection_changed.connect(_on_selection_changed)
 	editor_state.undo_stack_changed.connect(_on_undo_stack_changed)
 	editor_state.snap_settings_changed.connect(_on_snap_settings_changed)
 	editor_state.viewport_changed.connect(_on_viewport_changed)
 	editor_state.dirty_changed.connect(_on_dirty_changed)
-	
-	# Initialize editor state
-	editor_state.set_chart(null)
-	
-	# Load default track for testing
-	var default_track = "res://src/music/Inst.ogg"
+
+	_setup_editor_tools()
+	_setup_snap_controls()
+
+	# Start with a real, editable chart and the bundled practice track.
+	_create_new_chart()
+	var default_track = "res://assets/music/Inst.ogg"
+	if not FileAccess.file_exists(default_track):
+		default_track = "res://src/music/Inst.ogg"
 	if FileAccess.file_exists(default_track):
 		_on_audio_file_selected(default_track)
-	
+
 	# Set up input handling
 	_set_up_shortcuts()
-	
+
 	print("Chart Editor ready")
+
+func _setup_editor_tools() -> void:
+	_tool_group = ButtonGroup.new()
+	for button in [select_tool, short_tool, long_tool, double_tool]:
+		button.toggle_mode = true
+		button.button_group = _tool_group
+	select_tool.pressed.connect(_set_tool.bind("select"))
+	short_tool.pressed.connect(_set_tool.bind("short"))
+	long_tool.pressed.connect(_set_tool.bind("long"))
+	double_tool.pressed.connect(_set_tool.bind("double"))
+	short_tool.set_pressed_no_signal(true)
+	timeline.set_tool_mode("short")
+
+func _set_tool(mode: String) -> void:
+	timeline.set_tool_mode(mode)
+	match mode:
+		"select": select_tool.set_pressed_no_signal(true)
+		"short": short_tool.set_pressed_no_signal(true)
+		"long": long_tool.set_pressed_no_signal(true)
+		"double": double_tool.set_pressed_no_signal(true)
+
+func _setup_snap_controls() -> void:
+	snap_option.clear()
+	var divisions = [1, 2, 4, 8, 16, 32, 0]
+	var labels = ["1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "Free"]
+	for i in range(divisions.size()):
+		snap_option.add_item(labels[i], divisions[i])
+	snap_check.button_pressed = editor_state.snap_enabled
+	snap_check.toggled.connect(_on_snap_toggled)
+	snap_option.item_selected.connect(_on_snap_division_selected)
+	_sync_snap_controls()
+
+func _sync_snap_controls() -> void:
+	snap_check.set_pressed_no_signal(editor_state.snap_enabled)
+	var index = 0
+	for i in range(snap_option.item_count):
+		if snap_option.get_item_id(i) == editor_state.snap_division:
+			index = i
+			break
+	snap_option.select(index)
+	timeline.set_snap_settings(editor_state.snap_enabled, editor_state.snap_division)
+
+func _on_snap_toggled(enabled: bool) -> void:
+	editor_state.set_snap_enabled(enabled)
+
+func _on_snap_division_selected(index: int) -> void:
+	editor_state.set_snap_division(snap_option.get_item_id(index))
 
 func _set_up_shortcuts() -> void:
 	# Shortcuts are handled via InputMap actions
@@ -98,6 +160,8 @@ func _set_up_shortcuts() -> void:
 	var actions = [
 		["editor_play_pause", KEY_SPACE],
 		["editor_stop", KEY_ESCAPE],
+		["editor_new", KEY_N, true],  # Ctrl+N
+		["editor_open", KEY_O, true],  # Ctrl+O
 		["editor_undo", KEY_Z, true],  # Ctrl+Z
 		["editor_redo", KEY_Y, true],  # Ctrl+Y
 		["editor_save", KEY_S, true],  # Ctrl+S
@@ -122,7 +186,13 @@ func _set_up_shortcuts() -> void:
 		event.physical_keycode = key
 		if ctrl:
 			event.ctrl_pressed = true
-		InputMap.action_add_event(name, event)
+		var already_registered := false
+		for existing in InputMap.action_get_events(name):
+			if existing is InputEventKey and existing.keycode == event.keycode and existing.ctrl_pressed == event.ctrl_pressed:
+				already_registered = true
+				break
+		if not already_registered:
+			InputMap.action_add_event(name, event)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -133,6 +203,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_play_pause()
 		elif event.is_action_pressed("editor_stop", false, true):
 			_on_stop()
+		elif event.is_action_pressed("editor_new", false, true):
+			_on_new_chart()
+		elif event.is_action_pressed("editor_open", false, true):
+			_on_open_chart()
 		elif event.is_action_pressed("editor_undo", false, true):
 			_on_undo()
 		elif event.is_action_pressed("editor_redo", false, true):
@@ -153,6 +227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			editor_state.select_all()
 
 func _on_add_note_shortcut(note_type: String) -> void:
+	_set_tool(note_type)
 	if audio_player.is_playing():
 		var beat = _time_to_beat(audio_player.get_playback_position())
 		beat = editor_state.snap_beat(beat)
@@ -166,7 +241,11 @@ func _on_add_note_shortcut(note_type: String) -> void:
 func _create_note_at_beat(beat: float, note_type: String) -> void:
 	if _current_chart == null:
 		return
-	
+
+	beat = editor_state.snap_beat(maxf(0.0, beat))
+	if _current_chart.song_length_beats > 0.0:
+		beat = minf(beat, _current_chart.song_length_beats)
+
 	var note = ChartNote.new(beat, note_type)
 	if note_type == "long":
 		note.duration = 2.0  # Default 2 beats
@@ -181,8 +260,9 @@ func _create_note_at_beat(beat: float, note_type: String) -> void:
 	cmd.execute.call()
 	
 	timeline.add_note(note)
-	note_inspector.set_note(note)
 	editor_state.select_note(note)
+	note_inspector.set_note(note)
+	_refresh_chart_views()
 
 func _time_to_beat(time_sec: float) -> float:
 	if _current_chart == null or _current_chart.bpm <= 0.0:
@@ -198,45 +278,85 @@ func _beat_to_time(beat: float) -> float:
 # Toolbar Callbacks
 # ---------------------------------------------------------------------------
 
+func _on_menu_requested() -> void:
+	_with_discard_confirmation(_go_to_main_menu)
+
+func _go_to_main_menu() -> void:
+	get_tree().change_scene_to_file("res://src/ui/menus/main_menu.tscn")
+
 func _on_new_chart() -> void:
-	if _confirm_discard_changes():
-		_create_new_chart()
+	_with_discard_confirmation(_new_chart_flow)
+
+func _new_chart_flow() -> void:
+	_create_new_chart()
+	# A chart is only saveable once it has audio; ask for it right away.
+	_on_load_audio()
 
 func _create_new_chart() -> void:
 	_current_chart = ChartData.new()
+	_current_chart_path = ""
 	_current_audio_path = ""
 	_waveform_data = null
-	
+
 	editor_state.set_chart(_current_chart)
 	timeline.set_chart(_current_chart)
-	song_info.set_chart(_current_chart)
+	timeline.set_waveform_data(null)
+	timeline.reset_view()
+	timeline.set_playhead_position(0.0)
+	editor_state.set_viewport(0.0, 32.0)
 	note_inspector.set_note(null)
-	
+
 	audio_player.load_audio(null)
-	
 	_sync_music_controls()
+	_refresh_chart_views()
 	toolbar.set_chart_saved(true)
 	editor_state.mark_clean()
 	print("New chart created")
 
-func _make_file_dialog(handler: Callable) -> FileDialog:
+## Show a discard confirmation only when the chart has unsaved changes. The
+## action is called after the dialog is dismissed; this keeps the signal
+## callbacks synchronous and avoids leaking a dialog that was never awaited.
+func _with_discard_confirmation(action: Callable) -> void:
+	if not editor_state.is_dirty():
+		action.call()
+		return
+
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Unsaved Changes"
+	dialog.dialog_text = "Discard the unsaved changes in this chart?"
+	dialog.ok_button_text = "Discard"
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		dialog.hide()
+		dialog.queue_free()
+		action.call_deferred()
+	)
+	if dialog.has_signal("canceled"):
+		dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
+
+func _make_file_dialog(handler: Callable, cancel_handler: Callable = Callable()) -> FileDialog:
 	var dialog = FileDialog.new()
 	add_child(dialog)
 	dialog.file_selected.connect(handler)
-	# Free the dialog once it is done with so dialogs don't accumulate
+	# Free the dialog once it is done with so dialogs don't accumulate.
 	dialog.file_selected.connect(dialog.queue_free)
 	if dialog.has_signal("canceled"):
-		dialog.canceled.connect(dialog.queue_free)
+		dialog.canceled.connect(func():
+			if cancel_handler.is_valid():
+				cancel_handler.call()
+			dialog.queue_free()
+		)
 	return dialog
 
 
 func _on_open_chart() -> void:
-	if not _confirm_discard_changes():
-		return
-	
+	_with_discard_confirmation(_open_chart_dialog)
+
+func _open_chart_dialog() -> void:
 	var dialog = _make_file_dialog(_on_chart_file_selected)
 	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	dialog.filters = ["*.json"]
+	dialog.filters = ["*.json ; Signal Rider charts"]
 	dialog.current_dir = ChartSerializer.get_charts_dir()
 	dialog.popup_centered()
 
@@ -244,15 +364,26 @@ func _on_chart_file_selected(file_path: String) -> void:
 	var chart = chart_serializer.load_chart(file_path)
 	if chart == null:
 		return
-	
+
 	_current_chart = chart
+	_current_chart_path = file_path
 	_current_audio_path = chart.song_path
-	
+
+	# Old charts may store only a filename. Resolve it to the project music
+	# folder so opening a chart still loads its audio.
+	if not _current_audio_path.is_empty() and not FileAccess.file_exists(_current_audio_path):
+		var fallback = "res://assets/music/".path_join(_current_audio_path.get_file())
+		if FileAccess.file_exists(fallback):
+			_current_audio_path = fallback
+			_current_chart.song_path = fallback
+
 	editor_state.set_chart(_current_chart)
 	timeline.set_chart(_current_chart)
-	song_info.set_chart(_current_chart)
+	timeline.reset_view()
+	timeline.set_playhead_position(0.0)
+	editor_state.set_viewport(0.0, 32.0)
 	note_inspector.set_note(null)
-	
+
 	# Load audio
 	if not _current_audio_path.is_empty() and FileAccess.file_exists(_current_audio_path):
 		audio_player.load_audio_from_path(_current_audio_path)
@@ -261,8 +392,10 @@ func _on_chart_file_selected(file_path: String) -> void:
 		audio_player.load_audio(null)
 		_waveform_data = null
 		timeline.set_waveform_data(null)
-	
+		timeline.set_duration(_current_chart.song_length_sec)
+
 	_sync_music_controls()
+	_refresh_chart_views()
 	toolbar.set_chart_saved(true)
 	editor_state.mark_clean()
 	print("Loaded chart: %s" % file_path)
@@ -270,82 +403,113 @@ func _on_chart_file_selected(file_path: String) -> void:
 func _on_save_chart() -> void:
 	if _current_chart == null:
 		return
-	
+
 	if _current_chart.song_path.is_empty() and not _current_audio_path.is_empty():
 		_current_chart.song_path = _current_audio_path
-	
-	# Validate chart before saving
-	var errors = _current_chart.validate()
-	if errors.size() > 0:
-		var error_msg = "Chart validation failed:\n"
-		for err in errors:
-			error_msg += "  - " + err + "\n"
-		push_error(error_msg)
-		return
-	
-	var file_path = _current_chart.song_path.get_base_dir().path_join(_current_chart.song_path.get_file().get_basename() + ".json")
-	if not FileAccess.file_exists(file_path):
+
+	if _current_chart_path.is_empty():
 		_on_save_as_chart()
 		return
-	
-	var err = chart_serializer.save_chart(_current_chart, file_path)
-	if err == OK:
-		toolbar.set_chart_saved(true)
-		editor_state.mark_clean()
-		print("Chart saved: %s" % file_path)
-	else:
-		push_error("Failed to save chart: %s" % file_path)
+
+	_save_chart_to_path(_current_chart_path)
 
 func _on_save_as_chart() -> void:
 	if _current_chart == null:
 		return
-	
-	var dialog = _make_file_dialog(_on_save_as_file_selected)
+
+	var dialog = _make_file_dialog(_on_save_as_file_selected, func(): _pending_preview = false)
 	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
-	dialog.filters = ["*.json"]
+	dialog.filters = ["*.json ; Signal Rider charts"]
 	dialog.current_dir = ChartSerializer.get_charts_dir()
+	if not _current_chart_path.is_empty():
+		dialog.current_file = _current_chart_path.get_file()
+	elif not _current_chart.song_path.is_empty():
+		dialog.current_file = _current_chart.song_path.get_file().get_basename() + ".json"
 	dialog.popup_centered()
 
 func _on_save_as_file_selected(file_path: String) -> void:
 	if _current_chart == null:
 		return
-	
+	file_path = _normalise_chart_path(file_path)
+	_current_chart_path = file_path
+	var saved := _save_chart_to_path(file_path)
+	var should_preview := _pending_preview
+	_pending_preview = false
+	if saved and should_preview:
+		_launch_preview(true)
+
+func _normalise_chart_path(file_path: String) -> String:
+	var path = file_path.strip_edges()
+	if path.is_empty():
+		return path
+	if not path.ends_with(".json"):
+		path += ".json"
+	return path
+
+func _save_chart_to_path(file_path: String) -> bool:
+	if _current_chart == null:
+		return false
 	if not _current_audio_path.is_empty():
 		_current_chart.song_path = _current_audio_path
-	
-	# Validate chart before saving
-	var errors = _current_chart.validate()
-	if errors.size() > 0:
-		var error_msg = "Chart validation failed:\n"
-		for err in errors:
-			error_msg += "  - " + err + "\n"
-		push_error(error_msg)
-		return
-	
+
+	if not _validate_chart():
+		return false
+
+	_current_chart.modified_timestamp = int(Time.get_unix_time_from_system())
 	var err = chart_serializer.save_chart(_current_chart, file_path)
-	if err == OK:
-		toolbar.set_chart_saved(true)
-		editor_state.mark_clean()
-		print("Chart saved as: %s" % file_path)
-	else:
+	if err != OK:
 		push_error("Failed to save chart: %s" % file_path)
+		_show_error("Could not save the chart to:\n%s" % file_path)
+		return false
+
+	_current_chart_path = _normalise_chart_path(file_path)
+	toolbar.set_chart_saved(true)
+	editor_state.mark_clean()
+	_refresh_chart_views()
+	print("Chart saved: %s" % _current_chart_path)
+	return true
+
+func _validate_chart() -> bool:
+	var errors = _current_chart.validate()
+	if errors.is_empty():
+		return true
+	var error_msg = "Chart validation failed:\n"
+	for err in errors:
+		error_msg += "  - " + err + "\n"
+	push_error(error_msg)
+	_show_error(error_msg.strip_edges())
+	return false
+
+func _show_error(message: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Chart Editor"
+	dialog.dialog_text = message
+	add_child(dialog)
+	if dialog.has_signal("confirmed"):
+		dialog.confirmed.connect(dialog.queue_free)
+	if dialog.has_signal("canceled"):
+		dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()
 
 func _on_load_audio() -> void:
 	var dialog = _make_file_dialog(_on_audio_file_selected)
 	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	dialog.filters = ["*.wav", "*.ogg", "*.mp3"]
+	dialog.filters = ["*.wav ; WAV audio", "*.ogg ; OGG audio", "*.mp3 ; MP3 audio"]
 	dialog.current_dir = "res://assets/music/"
 	dialog.popup_centered()
 
 func _on_audio_file_selected(file_path: String) -> void:
-	# Copy audio to assets/music/ if not already there
+	# A chart is needed before an audio file can be attached.
+	if _current_chart == null:
+		_create_new_chart()
+
+	# Copy audio to assets/music/ if it lives elsewhere.
 	var project_music_dir = "res://assets/music/"
 	var audio_file_name = file_path.get_file()
-	
+
 	if not file_path.begins_with(project_music_dir):
 		var dest_path = project_music_dir.path_join(audio_file_name)
 		if not FileAccess.file_exists(dest_path):
-			# Ensure directory exists
 			var mkdir_err = DirAccess.make_dir_recursive_absolute(project_music_dir)
 			if mkdir_err != OK:
 				push_warning("Could not create music directory")
@@ -358,19 +522,18 @@ func _on_audio_file_selected(file_path: String) -> void:
 			print("Audio copied to: %s" % file_path)
 		else:
 			file_path = dest_path
-	
+
 	_current_audio_path = file_path
 	audio_player.load_audio_from_path(file_path)
 	_load_waveform_data()
-	
-	if _current_chart:
-		_current_chart.song_path = file_path
-		_current_chart.song_length_sec = audio_player.get_duration()
-		_current_chart.update_song_length_beats()
-		song_info.set_chart(_current_chart)
-		timeline.set_chart(_current_chart)
-	
+
+	_current_chart.song_path = file_path
+	_current_chart.song_length_sec = audio_player.get_duration()
+	_current_chart.update_song_length_beats()
+	_refresh_chart_views()
+	timeline.set_chart(_current_chart)
 	toolbar.set_chart_saved(false)
+	editor_state.set_dirty(true)
 
 func _load_waveform_data() -> void:
 	if _current_audio_path.is_empty():
@@ -424,55 +587,46 @@ func _refresh_views_after_history_change() -> void:
 	var selection = editor_state.get_selection()
 	if selection.size() == 1:
 		note_inspector.set_note(selection[0])
+	elif selection.size() > 1:
+		note_inspector.set_multi_selection(selection.size())
 	else:
 		note_inspector.set_note(null)
-	song_info.set_chart(_current_chart)
+	_refresh_chart_views()
 
 func _on_preview() -> void:
 	if _current_chart == null:
 		return
-	
-	# Validate chart before preview
-	var errors = _current_chart.validate()
-	if errors.size() > 0:
-		var error_msg = "Chart validation failed:\n"
-		for err in errors:
-			error_msg += "  - " + err + "\n"
-		push_error(error_msg)
+
+	# Validate chart before preview.
+	if not _validate_chart():
 		return
-	
-	# Save chart to temp file for preview
-	var temp_path = chart_serializer.save_temp_chart(_current_chart)
-	if temp_path.is_empty():
+
+	# Preview runs from a saved chart so leaving the editor never discards
+	# unsaved work. Ask for a path first when this chart has never been saved.
+	if _current_chart_path.is_empty():
+		_pending_preview = true
+		_on_save_as_chart()
 		return
-	
-	# Write preview chart path to a well-known location for gameplay to read
-	var preview_info_path = OS.get_cache_dir().path_join("signal_rider_editor").path_join("preview_chart_path.txt")
-	var preview_dir = OS.get_cache_dir().path_join("signal_rider_editor")
-	DirAccess.make_dir_recursive_absolute(preview_dir)
-	var file = FileAccess.open(preview_info_path, FileAccess.WRITE)
-	if file:
-		file.store_string(temp_path)
-		file.close()
-	
-	# Mark editor as clean (preview doesn't count as a save, but changes are preserved)
-	# _dirty state is preserved so user can return and continue editing
-	
-	# Launch gameplay scene
-	print("Preview chart saved to: %s" % temp_path)
-	print("Preview chart path written to: %s" % preview_info_path)
-	print("Switching to gameplay scene: res://src/main.tscn")
-	
-	# Change to gameplay scene
-	# NOTE: Gameplay side needs to:
-	#   1. Read chart path from preview_info_path
-	#   2. Load chart using ChartSerializer
-	#   3. Load the referenced audio file
-	#   4. Initialize MusicConductor with chart BPM and offset
-	#   5. Load chart notes into RhythmJudge (needs linear_mode support)
-	#   6. Provide "Return to Editor" to change scene back to chart_editor.tscn
+
+	_launch_preview()
+
+func _launch_preview(already_saved: bool = false) -> void:
+	if _current_chart == null or _current_chart_path.is_empty():
+		return
+	if not already_saved and not _save_chart_to_path(_current_chart_path):
+		return
+
+	# The path is session state only and is cleared when returning to the
+	# main menu. GameManager consumes it when the gameplay scene starts.
+	ProjectSettings.set_setting("signal_rider/preview_chart", _current_chart_path)
+	ProjectSettings.set_setting("signal_rider/preview_from_editor", true)
+
+	print("Previewing chart: %s" % _current_chart_path)
 	var scene_change_err = get_tree().change_scene_to_file("res://src/main.tscn")
 	if scene_change_err != OK:
+		_pending_preview = false
+		ProjectSettings.set_setting("signal_rider/preview_chart", "")
+		ProjectSettings.set_setting("signal_rider/preview_from_editor", false)
 		push_error("Failed to change to gameplay scene: %s" % scene_change_err)
 
 # ---------------------------------------------------------------------------
@@ -498,12 +652,16 @@ func _on_position_changed(position_sec: float) -> void:
 
 func _on_duration_changed(duration_sec: float) -> void:
 	audio_controls.set_duration(duration_sec)
-	timeline.set_duration(duration_sec)
+	var effective_duration = duration_sec
 	if _current_chart:
-		_current_chart.song_length_sec = duration_sec
-		_current_chart.update_song_length_beats()
-		song_info.set_chart(_current_chart)
-		timeline.set_chart(_current_chart)
+		if duration_sec > 0.0:
+			_current_chart.song_length_sec = duration_sec
+			_current_chart.update_song_length_beats()
+		else:
+			# Keep the chart's known length when audio is unavailable.
+			effective_duration = _current_chart.song_length_sec
+		_refresh_chart_views()
+	timeline.set_duration(effective_duration)
 
 func _on_audio_loaded(stream: AudioStream) -> void:
 	if stream:
@@ -525,32 +683,47 @@ func _on_note_moved(note: ChartNote, old_beat: float, new_beat: float) -> void:
 	new_beat = editor_state.snap_beat(new_beat)
 	if abs(new_beat - old_beat) < 0.001:
 		return
-	
+
 	var cmd = editor_state.create_move_note_command(note, old_beat, new_beat)
 	editor_state.record_command(cmd)
 	cmd.execute.call()
-	
+
 	timeline.update_note(note)
-	note_inspector.set_note(note)
+	_refresh_chart_views()
+	if note.selected:
+		note_inspector.set_note(note)
 
 func _on_note_deleted(note: ChartNote) -> void:
+	if _current_chart == null or note == null:
+		return
 	var cmd = editor_state.create_remove_note_command(note)
 	editor_state.record_command(cmd)
 	cmd.execute.call()
-	
+
 	timeline.remove_note(note)
 	note_inspector.set_note(null)
+	_refresh_chart_views()
 
 func _on_note_selected(note: ChartNote) -> void:
 	editor_state.select_note(note)
 	note_inspector.set_note(note)
+	_refresh_chart_views()
+
+func _on_range_selected(start_beat: float, end_beat: float, additive: bool) -> void:
+	if abs(end_beat - start_beat) < 0.001:
+		if not additive:
+			editor_state.clear_selection()
+		return
+	editor_state.select_range(start_beat, end_beat, additive)
 
 func _on_selection_changed() -> void:
 	var selection = editor_state.get_selection()
 	timeline.set_selection(selection)
-	
+
 	if selection.size() == 1:
 		note_inspector.set_note(selection[0])
+	elif selection.size() > 1:
+		note_inspector.set_multi_selection(selection.size())
 	else:
 		note_inspector.set_note(null)
 
@@ -559,21 +732,58 @@ func _on_seek_requested(position_sec: float) -> void:
 
 func _on_delete_selected() -> void:
 	var selection = editor_state.get_selection()
-	for note in selection:
+	if selection.is_empty():
+		return
+	for note in selection.duplicate():
 		_on_note_deleted(note)
+	editor_state.clear_selection()
+	note_inspector.set_note(null)
+	_refresh_chart_views()
 
 func _on_duplicate_selected() -> void:
+	if _current_chart == null:
+		return
 	var selection = editor_state.get_selection()
+	if selection.is_empty():
+		return
+
+	editor_state.clear_selection()
+	var duplicated: Array[ChartNote] = []
 	for note in selection:
 		var new_note = note.duplicate()
+		new_note.selected = false
 		new_note.beat = editor_state.snap_beat(note.beat + 1.0)  # Duplicate 1 beat later
+		if _current_chart.song_length_beats > 0.0:
+			new_note.beat = minf(new_note.beat, _current_chart.song_length_beats)
 		_current_chart.ensure_unique_note_id(new_note)
-		
+
 		var cmd = editor_state.create_add_note_command(new_note)
 		editor_state.record_command(cmd)
 		cmd.execute.call()
-		
 		timeline.add_note(new_note)
+		duplicated.append(new_note)
+
+	for new_note in duplicated:
+		editor_state.select_note(new_note, true)
+	_refresh_chart_views()
+
+func _on_note_resized(note: ChartNote, old_duration: float, new_duration: float) -> void:
+	if note == null:
+		return
+	# The timeline applies the drag live; apply it again here so the command
+	# snapshot is correct even if this callback is invoked directly.
+	note.duration = new_duration
+	if abs(new_duration - old_duration) < 0.001:
+		return
+	var new_data = note.to_dict()
+	var old_data = new_data.duplicate()
+	old_data["duration"] = old_duration
+	var cmd = editor_state.create_change_note_command(note, old_data, new_data)
+	editor_state.record_command(cmd)
+	timeline.update_note(note)
+	_refresh_chart_views()
+	if note.selected:
+		note_inspector.set_note(note)
 
 # ---------------------------------------------------------------------------
 # Audio Controls Callbacks
@@ -604,15 +814,14 @@ func _on_zoom_out() -> void:
 func _on_bpm_changed(bpm: float) -> void:
 	if _current_chart == null:
 		return
-	
-	var old_bpm = _current_chart.bpm
+
 	_current_chart.bpm = bpm
 	_current_chart.update_song_length_beats()
-	
-	song_info.set_chart(_current_chart)
-	timeline.set_chart(_current_chart)
-	
+
+	_refresh_chart_views()
+	timeline.queue_redraw()
 	toolbar.set_chart_saved(false)
+	editor_state.set_dirty(true)
 
 func _on_tap_tempo() -> void:
 	bpm_detector.tap()
@@ -630,10 +839,12 @@ func _on_tap_reset() -> void:
 func _on_offset_changed(offset_sec: float) -> void:
 	if _current_chart == null:
 		return
-	
+
 	_current_chart.offset_sec = offset_sec
-	timeline.set_chart(_current_chart)
+	_refresh_chart_views()
+	timeline.queue_redraw()
 	toolbar.set_chart_saved(false)
+	editor_state.set_dirty(true)
 
 func _on_detect_bpm_requested() -> void:
 	if _waveform_data == null or _waveform_data.peaks.is_empty():
@@ -679,15 +890,17 @@ func _on_note_updated(note: ChartNote, property_name: String, old_value: Variant
 			old_data["spacing"] = old_value
 		"type":
 			old_data["type"] = old_value
-	
+
 	var cmd = editor_state.create_change_note_command(note, old_data, new_data)
 	editor_state.record_command(cmd)
 	# Execute already happened in the inspector
-	
+
 	if property_name == "beat" and _current_chart:
 		_current_chart.sort_notes()
-	
+
 	timeline.update_note(note)
+	_refresh_chart_views()
+	note_inspector.set_note(note)
 	toolbar.set_chart_saved(false)
 
 func _on_inspector_delete_note(note: ChartNote) -> void:
@@ -704,7 +917,7 @@ func _on_undo_stack_changed(can_undo: bool, can_redo: bool) -> void:
 	toolbar.set_undo_redo_enabled(can_undo, can_redo)
 
 func _on_snap_settings_changed() -> void:
-	timeline.set_snap_settings(editor_state.snap_enabled, editor_state.snap_division)
+	_sync_snap_controls()
 
 func _on_viewport_changed() -> void:
 	timeline.set_viewport(editor_state.viewport_start_beat, editor_state.viewport_beats_visible)
@@ -727,8 +940,9 @@ func _sync_music_controls() -> void:
 	bpm_controls.set_bpm(_current_chart.bpm)
 	bpm_controls.set_audio_offset(_current_chart.offset_sec)
 
-func _confirm_discard_changes() -> bool:
-	# TODO: Show a real confirmation dialog and wait for the answer.
-	# Creating an AcceptDialog here without adding it to the tree (or
-	# awaiting it) only leaked an orphan node, so just proceed for now.
-	return true
+func _refresh_chart_views() -> void:
+	song_info.set_chart(_current_chart)
+	if _current_chart == null or _current_chart.song_path.is_empty():
+		toolbar.set_song_name("No song loaded")
+	else:
+		toolbar.set_song_name(_current_chart.song_path.get_file())

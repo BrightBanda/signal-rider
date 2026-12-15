@@ -65,6 +65,9 @@ var _pattern_beats: float = 16.0
 var _active: Array = []
 var _spawned_ids: Dictionary = {}
 var _last_bpm: float = -1.0
+# Authored charts are one-shot: notes occur at their absolute beat and do not
+# repeat. The default practice chart keeps the original looping pattern.
+var _linear: bool = false
 
 func _ready() -> void:
 	add_to_group("rhythm_judge")
@@ -241,6 +244,23 @@ func get_chart_entries() -> Array:
 func get_pattern_beats() -> float:
 	return _pattern_beats
 
+## Replace the looping practice pattern with an authored chart. Entries use
+## the editor's dictionary shape: beat, type, duration (long) and spacing
+## (double). The chart is one-shot, so notes do not wrap around at the end.
+func load_linear_chart(entries: Array) -> void:
+	_chart = entries.duplicate(true)
+	_linear = true
+	_pattern_beats = 16.0
+	for entry in _chart:
+		var end_beat := float(entry.get("beat", 0.0))
+		if String(entry.get("type", "short")) == "long":
+			end_beat += float(entry.get("duration", 0.0))
+		elif String(entry.get("type", "short")) == "double":
+			end_beat += float(entry.get("spacing", 0.5))
+		_pattern_beats = maxf(_pattern_beats, end_beat)
+	reset_notes()
+	_last_bpm = _bpm()
+
 ## Current hit window in milliseconds (the outer capture window).
 func get_hit_window_ms() -> float:
 	return _window_ms()
@@ -272,6 +292,8 @@ func _expand(entry: Dictionary) -> Array:
 	return [entry]
 
 func _next_occurrence(note_beat: float, min_beat: float) -> float:
+	if _linear:
+		return note_beat
 	var occ := note_beat
 	if occ < min_beat:
 		var loops := ceilf((min_beat - occ) / _pattern_beats)

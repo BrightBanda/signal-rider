@@ -7,6 +7,7 @@ class_name EditorToolbar
 # Top toolbar with file operations, undo/redo, and preview.
 # ---------------------------------------------------------------------------
 
+signal menu_requested
 signal new_chart_requested
 signal open_chart_requested
 signal save_chart_requested
@@ -16,6 +17,7 @@ signal undo_requested
 signal redo_requested
 signal preview_requested
 
+@onready var btn_menu: Button = $Menu
 @onready var btn_new: Button = $New
 @onready var btn_open: Button = $Open
 @onready var btn_save: Button = $Save
@@ -30,6 +32,7 @@ signal preview_requested
 var _chart_saved: bool = true
 
 func _ready() -> void:
+	btn_menu.pressed.connect(menu_requested.emit)
 	btn_new.pressed.connect(new_chart_requested.emit)
 	btn_open.pressed.connect(open_chart_requested.emit)
 	btn_save.pressed.connect(save_chart_requested.emit)

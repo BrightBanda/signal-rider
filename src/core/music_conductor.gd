@@ -29,6 +29,10 @@ extends AudioStreamPlayer
 ## early/late-feeling setups line up. Clamped to ±200 ms per the GDD.
 @export_range(-200.0, 200.0, 1.0) var calibration_offset_ms: float = 0.0
 
+## Chart lead-in in seconds: beat 0 occurs this far into the audio file. This
+## is chart metadata, separate from the player's calibration offset.
+@export var chart_offset_sec: float = 0.0
+
 ## Timing window (ms) for a pedal press to count as "on beat" (input buffer).
 ## 100 ms was the original GDD value; 150 ms is the shipped playtest tuning so
 ## steering/dodging does not make taps feel unfairly tight.
@@ -147,11 +151,11 @@ func get_loop_length() -> float:
 ## Fractional beat position at the given song time (defaults to now).
 func get_beat_position(position_sec: float = -1.0) -> float:
 	var pos := position_sec if position_sec >= 0.0 else get_absolute_song_position()
-	return pos * bpm / 60.0
+	return (pos - chart_offset_sec) * bpm / 60.0
 
 ## Absolute time (seconds) at which a given beat occurs.
 func get_beat_time(beat_index: int) -> float:
-	return beat_index * 60.0 / bpm
+	return beat_index * 60.0 / bpm + chart_offset_sec
 
 ## The integral index of the next beat after the current position.
 func get_next_beat_index() -> int:
@@ -165,7 +169,7 @@ func time_until_next_beat() -> float:
 
 ## Nearest whole beat to the given song time.
 func get_nearest_beat(position_sec: float) -> int:
-	return int(round(position_sec * bpm / 60.0))
+	return int(round((position_sec - chart_offset_sec) * bpm / 60.0))
 
 # ---------------------------------------------------------------------------
 # Input evaluation
@@ -183,7 +187,7 @@ func evaluate_position(position_sec: float) -> Dictionary:
 	# consistently-early player's input onto the beat. Clamp to the GDD range.
 	var calib := clampf(calibration_offset_ms, -200.0, 200.0)
 	var window := clampf(input_buffer_ms, 0.0, 300.0)
-	var adjusted := position_sec + calib / 1000.0
+	var adjusted := position_sec + calib / 1000.0 - chart_offset_sec
 	var beat_pos := adjusted * bpm / 60.0
 	var nearest := int(round(beat_pos))
 	var offset_beats := beat_pos - float(nearest)
@@ -213,7 +217,7 @@ func register_tap() -> Dictionary:
 func _update_beats(position_sec: float) -> void:
 	if bpm <= 0.0:
 		return
-	var beat_index := int(floor(position_sec * bpm / 60.0))
+	var beat_index := int(floor((position_sec - chart_offset_sec) * bpm / 60.0))
 	if beat_index <= _beat_emitted:
 		return
 	for b in range(_beat_emitted + 1, beat_index + 1):
