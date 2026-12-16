@@ -42,10 +42,20 @@ extends Camera3D
 
 # The ideal local offset from the bike.
 var target_offset: Vector3 = Vector3.ZERO
+var _follow_pos: Vector3 = Vector3.ZERO
 var _base_fov: float = 0.0
 var _kick: float = 0.0
 var _kick_target: float = 0.0
 var _kick_hold: float = 0.0
+
+# Temporary, purely visual impulses layered on top of the follow position.
+var _shake_time: float = 0.0
+var _shake_duration: float = 0.0
+var _shake_strength: float = 0.0
+var _dip_time: float = 0.0
+var _dip_duration: float = 0.0
+var _dip_amount: float = 0.0
+var _nudge_x: float = 0.0
 
 ## Widen the field of view for a moment (take-off, sprint). Purely visual.
 func kick_fov(extra_degrees: float, hold_seconds: float = 0.6) -> void:
@@ -57,10 +67,27 @@ func set_fov_boost(extra_degrees: float) -> void:
 	_kick_target = extra_degrees
 	_kick_hold = INF if extra_degrees > 0.0 else 0.0
 
+## Quick camera shake on impact (crash / stumble). Purely visual.
+func shake(amount: float = 0.24, duration: float = 0.4) -> void:
+	_shake_strength = maxf(_shake_strength, amount)
+	_shake_duration = maxf(duration, 0.01)
+	_shake_time = _shake_duration
+
+## Brief downward dip after landing.
+func dip(amount: float = 0.22, duration: float = 0.28) -> void:
+	_dip_amount = maxf(_dip_amount, amount)
+	_dip_duration = maxf(duration, 0.01)
+	_dip_time = _dip_duration
+
+## Sideways camera bump when wind shoves the bike (+1 right, -1 left).
+func nudge(direction: int) -> void:
+	_nudge_x += float(direction) * 0.35
+
 func _ready() -> void:
 	_base_fov = fov
 	target_offset = Vector3(side_offset, height, distance)
 	# Start at the target offset so there's no initial pop.
+	_follow_pos = target_offset
 	position = target_offset
 	if not look_at_bike:
 		rotation_degrees = Vector3(pitch_degrees, 0.0, 0.0)
@@ -80,7 +107,8 @@ func _process(delta: float) -> void:
 	# Smoothly follow the ideal offset. Frame-rate independent smoothing.
 	target_offset = Vector3(side_offset, height, distance)
 	var weight := 1.0 - exp(-follow_speed * delta)
-	position = position.lerp(target_offset, weight)
+	_follow_pos = _follow_pos.lerp(target_offset, weight)
+	position = _follow_pos
 
 	if look_at_bike:
 		# Aim at a point ahead of and slightly above the bike (centred on X).
@@ -90,3 +118,28 @@ func _process(delta: float) -> void:
 		look_at(aim_point, Vector3.UP)
 	else:
 		rotation_degrees = Vector3(pitch_degrees, 0.0, 0.0)
+
+	# Impulses are applied on top of the follow position without feeding back
+	# into the smoothing, so the camera always settles cleanly.
+	var offset := Vector3.ZERO
+	var roll := 0.0
+	if _shake_time > 0.0:
+		_shake_time = maxf(0.0, _shake_time - delta)
+		var k := _shake_time / _shake_duration
+		var amp := _shake_strength * k * k
+		offset += Vector3(sin(_shake_time * 73.0) * amp, cos(_shake_time * 59.0) * amp, 0.0)
+		roll = sin(_shake_time * 91.0) * amp * 0.3
+		if _shake_time <= 0.0:
+			_shake_strength = 0.0
+	if _dip_time > 0.0:
+		_dip_time = maxf(0.0, _dip_time - delta)
+		var progress := 1.0 - _dip_time / _dip_duration
+		offset.y -= _dip_amount * sin(progress * PI)
+		if _dip_time <= 0.0:
+			_dip_amount = 0.0
+	if absf(_nudge_x) > 0.0001:
+		offset.x += _nudge_x
+		_nudge_x = move_toward(_nudge_x, 0.0, delta * 1.2)
+	position += offset
+	if absf(roll) > 0.0001:
+		rotate_object_local(Vector3.FORWARD, roll)

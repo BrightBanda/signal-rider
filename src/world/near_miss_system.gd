@@ -44,6 +44,9 @@ var _candidate: Node3D
 var _candidate_from_lane: int = -1
 var _candidate_to_lane: int = -1
 
+## Direction of the most recent dodge (+1 right, -1 left), for visual effects.
+var last_dodge_dir: int = 0
+
 func _ready() -> void:
 	bike = get_node_or_null(bike_path)
 	_resolve_obstacles_root()
@@ -238,6 +241,9 @@ func _hazard_size(node: Node) -> Vector3:
 
 func _award_candidate() -> void:
 	var obstacle := _candidate
+	last_dodge_dir = 0
+	if _candidate_from_lane >= 0 and _candidate_to_lane >= 0:
+		last_dodge_dir = signi(_candidate_to_lane - _candidate_from_lane)
 	_clear_candidate()
 	if obstacle == null or not is_instance_valid(obstacle):
 		return
@@ -260,3 +266,6 @@ func has_candidate() -> bool:
 
 func get_candidate() -> Node3D:
 	return _candidate
+
+func get_last_dodge_direction() -> int:
+	return last_dodge_dir

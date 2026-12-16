@@ -53,6 +53,7 @@ var _fragments: Array[Dictionary] = []
 var _time: float = 0.0
 var _dead: bool = false
 var _has_started: bool = false
+var _near_miss_pulse: float = 0.0
 
 func _ready() -> void:
 	add_to_group("signal_orb_view")
@@ -66,6 +67,10 @@ func _ready() -> void:
 	_build_visuals()
 	if signal_system != null and signal_system.has_signal("died"):
 		signal_system.died.connect(_on_signal_died)
+	if bike != null:
+		var near = bike.get_node_or_null("NearMissSystem")
+		if near != null and near.has_signal("near_miss"):
+			near.connect("near_miss", _on_near_miss)
 
 	if bike != null:
 		global_position = _desired_position()
@@ -77,6 +82,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_near_miss_pulse = move_toward(_near_miss_pulse, 0.0, delta * 2.6)
 
 	if not _dead and bike != null:
 		var target := _desired_position()
@@ -169,13 +175,15 @@ func _apply_visuals(_value: float, state: String, _delta: float) -> void:
 		flicker = 0.62 + 0.38 * absf(sin(_time * 19.0))
 
 	var pulse := 1.0 + sin(_time * pulse_rate) * pulse_amount
-	_orb.scale = Vector3.ONE * pulse
-	_orb_material.albedo_color = Color(color.r, color.g, color.b, 1.0)
-	_orb_material.emission = color
-	_orb_material.emission_energy_multiplier = energy * flicker
+	var near_pulse := _near_miss_pulse * _near_miss_pulse
+	var orb_color := color.lerp(Color(1.0, 0.98, 0.85), near_pulse * 0.7)
+	_orb.scale = Vector3.ONE * (pulse + near_pulse * 0.3)
+	_orb_material.albedo_color = Color(orb_color.r, orb_color.g, orb_color.b, 1.0)
+	_orb_material.emission = orb_color
+	_orb_material.emission_energy_multiplier = energy * flicker * (1.0 + near_pulse * 1.4)
 
-	_light.light_color = color
-	_light.light_energy = (1.8 if state != "dead" else 0.0) * flicker
+	_light.light_color = orb_color
+	_light.light_energy = (1.8 if state != "dead" else 0.0) * flicker * (1.0 + near_pulse)
 
 	_tether_material.albedo_color = Color(color.r, color.g, color.b, 0.45)
 	_tether_material.emission = color
@@ -336,8 +344,14 @@ func _update_fragments(delta: float) -> void:
 # Test / documentation helpers
 # ---------------------------------------------------------------------------
 
+func _on_near_miss(_obstacle: Node = null) -> void:
+	_near_miss_pulse = 1.0
+
 func get_fragment_count() -> int:
 	return _fragments.size()
+
+func get_near_miss_pulse() -> float:
+	return _near_miss_pulse
 
 func get_visual_state_color() -> Color:
 	if _orb_material == null:

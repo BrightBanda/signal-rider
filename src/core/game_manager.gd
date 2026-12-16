@@ -23,6 +23,7 @@ var level_runtime: LevelRuntime = null
 
 var _game_over: bool = false
 var _run_start_time: float = 0.0
+var _last_music_cut_msec: int = -1000
 
 func _find_bike() -> CharacterBody3D:
 	var b = get_node("../Bike")
@@ -57,6 +58,14 @@ func _ready() -> void:
 		signal_system.died.connect(_on_signal_died)
 	else:
 		push_warning("GameManager: SignalSystem not found; run-end flow is inactive.")
+
+	# Crash/stumble briefly ducks the music (visual-only impact feedback).
+	var rider := bike as Bike
+	if rider != null:
+		if not rider.crashed.is_connected(_on_bike_crashed):
+			rider.crashed.connect(_on_bike_crashed)
+		if not rider.stunned.is_connected(_on_bike_stunned):
+			rider.stunned.connect(_on_bike_stunned)
 	
 	_run_start_time = Time.get_ticks_msec() / 1000.0
 
@@ -203,6 +212,21 @@ func _process(_delta: float) -> void:
 
 func _on_signal_died() -> void:
 	_end_run(false)
+
+func _on_bike_crashed(_collider: Node) -> void:
+	_cut_music_for_crash()
+
+func _on_bike_stunned(_seconds: float) -> void:
+	_cut_music_for_crash()
+
+## A crash emits both crashed and stunned in the same frame; only cut once.
+func _cut_music_for_crash() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_music_cut_msec < 100:
+		return
+	_last_music_cut_msec = now
+	if music != null and music is MusicConductor:
+		(music as MusicConductor).cut_for(0.5)
 
 ## The chart's clip reached its end: the song is finished.
 func _on_clip_ended() -> void:
