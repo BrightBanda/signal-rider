@@ -403,10 +403,12 @@
   "src/player/rider_animator.gd": {
    "class": "RiderAnimator",
    "extends": "Node",
-   "lines": 124,
+   "lines": 173,
    "signals": [],
    "funcs": [
     "_ready",
+    "_setup_bike",
+    "_update_cranks",
     "_on_pedal",
     "_on_tuck_changed",
     "play_hit",
@@ -2148,6 +2150,13 @@
    "_on_pedal"
   ],
   [
+   "src/player/rider_animator.gd",
+   "skeleton",
+   null,
+   "skeleton_updated",
+   "_update_cranks"
+  ],
+  [
    "src/ui/beat_circle.gd",
    "judge",
    "RhythmJudge",
@@ -3840,7 +3849,8 @@
     "res://src/player/rider_animator.gd"
    ],
    "instances": [
-    "res://assets/riders/rider.glb"
+    "res://assets/riders/rider.glb",
+    "res://assets/riders/bike.glb"
    ]
   },
   "src/ui/hud/hud.tscn": {

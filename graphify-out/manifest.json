@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "editor/README.md": {
-    "mtime": 1797225016.8611536,
-    "seen": 1797337755.8777058,
-    "ast_hash": "6869c878f90b444796bfec801ea84c84",
+    "mtime": 1797342519.2493267,
+    "seen": 1797411343.3122044,
+    "ast_hash": "23753bf95b2862ed79c77a72202bf49a",
     "semantic_hash": ""
   },
   "icon.svg": {
@@ -69,6 +69,108 @@
     "mtime": 1786564426.0,
     "seen": 1797337755.877713,
     "ast_hash": "0f8390ea4222d4400d52538a7276bb53",
+    "semantic_hash": ""
+  },
+  "charts/2nd Life _ SDMS.json": {
+    "mtime": 1797344171.3454187,
+    "seen": 1797411343.31216,
+    "ast_hash": "ea68162e2ef0b2bc2b3d637e73c1a41e",
+    "semantic_hash": ""
+  },
+  "charts/Inst.json": {
+    "mtime": 1797340540.3090758,
+    "seen": 1797411343.312165,
+    "ast_hash": "cf0c440d4678b3455946471a430c603c",
+    "semantic_hash": ""
+  },
+  "levels/new_level.json": {
+    "mtime": 1797345329.3939302,
+    "seen": 1797411343.3121736,
+    "ast_hash": "2cad8a3fa2b9dc9ea4a1122737c4fdfd",
+    "semantic_hash": ""
+  },
+  "levels/playtest.json": {
+    "mtime": 1797346298.7735198,
+    "seen": 1797411343.312176,
+    "ast_hash": "0e53949528682095ddafbabac5712028",
+    "semantic_hash": ""
+  },
+  "tools/codemap.py": {
+    "mtime": 1797338028.065666,
+    "seen": 1797411343.312185,
+    "ast_hash": "7136d16001b03ad39ef3568799fee887",
+    "semantic_hash": ""
+  },
+  "docs/GAMEPLAY_EVENTS_PHASE_1_AUDIT.md": {
+    "mtime": 1797344554.8985116,
+    "seen": 1797411343.3121927,
+    "ast_hash": "03eb92ae37cf1f9aa3df9ddd6df4fb12",
+    "semantic_hash": ""
+  },
+  "docs/signal_rider_gameplay_events_level_editor_plan.txt": {
+    "mtime": 1797344413.4595273,
+    "seen": 1797411343.3122013,
+    "ast_hash": "619c86d0e154ac04dd88a5980d67ada2",
+    "semantic_hash": ""
+  },
+  "src/props/Autumn pine by Kay Lousberg - 8wkRed6jU9_halloweenbits_texture.png": {
+    "mtime": 1797407660.9797409,
+    "seen": 1797411343.3122091,
+    "ast_hash": "2a93315dd052c609e071d5d627bed1b2",
+    "semantic_hash": ""
+  },
+  "src/props/Dead Trees by Quaternius - F5I0Q7TwO5_MapleTree_Bark.png": {
+    "mtime": 1797407661.973896,
+    "seen": 1797411343.3122115,
+    "ast_hash": "df21a080d2f92e050bfc3c802d4ad9fe",
+    "semantic_hash": ""
+  },
+  "src/props/Dead Trees by Quaternius - F5I0Q7TwO5_MapleTree_Bark_Normal.png": {
+    "mtime": 1797407661.2123563,
+    "seen": 1797411343.3122137,
+    "ast_hash": "c53e64f953fbc84e86f4f3f464cb6949",
+    "semantic_hash": ""
+  },
+  "src/props/Pine by Quaternius - 79gmlLnweB_Bark_NormalTree.png": {
+    "mtime": 1797407663.6036994,
+    "seen": 1797411343.3122165,
+    "ast_hash": "f723fca6922b1f312beca25d997f4c50",
+    "semantic_hash": ""
+  },
+  "src/props/Pine by Quaternius - 79gmlLnweB_Bark_NormalTree_Normal.png": {
+    "mtime": 1797407662.9126785,
+    "seen": 1797411343.312219,
+    "ast_hash": "e2d3625f9663227e9d2aa31df8fdf365",
+    "semantic_hash": ""
+  },
+  "src/props/Pine by Quaternius - 79gmlLnweB_Leaf_Pine_C.png": {
+    "mtime": 1797407664.2477622,
+    "seen": 1797411343.3122208,
+    "ast_hash": "b8041550790e9cf8a669a6eddcd6910e",
+    "semantic_hash": ""
+  },
+  "src/props/Rock Large by Quaternius - 54jZKTAt5p_Atlas.png": {
+    "mtime": 1797407664.7421842,
+    "seen": 1797411343.312223,
+    "ast_hash": "fce9ca453d67e2dae65fde10d86addb9",
+    "semantic_hash": ""
+  },
+  "src/props/Rock by Poly by Google - dmRuyy1VXEv_PUSHILIN_rock.png": {
+    "mtime": 1797407664.5235708,
+    "seen": 1797411343.3122253,
+    "ast_hash": "ee3f1e09e5690cf6ec4e6f6b0bde6eeb",
+    "semantic_hash": ""
+  },
+  "src/props/Wood by Quaternius - ajBNpMsQ8z_Atlas_Pirate.png": {
+    "mtime": 1797407664.798982,
+    "seen": 1797411343.3122272,
+    "ast_hash": "8abe838f07afb0eb277cce2d7849367d",
+    "semantic_hash": ""
+  },
+  "src/music/2nd Life _ SDMS.ogg": {
+    "mtime": 1797341934.2812176,
+    "seen": 1797411343.3122325,
+    "ast_hash": "643b125398af094a978a0fd4f41fa685",
     "semantic_hash": ""
   },
   "package-lock.json": {

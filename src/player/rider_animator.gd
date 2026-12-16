@@ -6,6 +6,7 @@ class_name RiderAnimator
 # ---------------------------------------------------------------------------
 # A pure view: it watches the bike and animates the rider and bike model. It
 # never changes speed, steering or collisions.
+#   Bike        wheels spin with speed; cranks and pedals follow the feet
 #   Pedal       baked clip; slow while rolling, a burst on each pedal press
 #   Tuck        baked clip, cross-faded while S is held
 #   Lane switch upper body leans and looks into the turn (the bike model
@@ -18,6 +19,9 @@ class_name RiderAnimator
 const BLEND := 0.15
 const HIT_TIME := 0.8
 const LAND_TIME := 0.3
+const WHEEL_RADIUS := 0.289
+const ANKLE_TO_PEDAL := Vector3(0.0, -0.064, -0.012)
+const PEDAL_X := 0.12
 
 @export var rider_path: NodePath = ^"../BikeModel/Rider"
 @export var coast_cadence: float = 0.55    # crank turns per second at cruise speed
@@ -36,6 +40,9 @@ var _air: float = 0.0        # 0 on the road .. 1 fully in the jump pose
 var _flash: StandardMaterial3D = null
 var _meshes: Array[MeshInstance3D] = []
 var _rest: Vector3 = Vector3.ZERO
+var _skeleton: Skeleton3D = null
+var _wheels: Array[Node3D] = []
+var _cranks: Array[Dictionary] = []   # {bone, side, crank, pedal, rest_angle, length}
 
 func _ready() -> void:
 	bike = get_parent() as Bike
@@ -53,6 +60,8 @@ func _ready() -> void:
 	pose = RiderPoseModifier.new()
 	skeleton.add_child(pose)
 
+	_setup_bike(skeleton)
+
 	_flash = StandardMaterial3D.new()
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -67,6 +76,44 @@ func _ready() -> void:
 	var input := bike.get_node_or_null("PedalInput") as PedalInput
 	if input != null:
 		input.pedal_pressed.connect(_on_pedal)
+
+func _setup_bike(skeleton: Skeleton3D) -> void:
+	_skeleton = skeleton
+	var mesh := rider.get_parent().get_node_or_null("BikeMesh")
+	if mesh == null:
+		return
+	for wheel_name in ["WheelFront", "WheelRear"]:
+		var wheel := mesh.find_child(wheel_name, true, false) as Node3D
+		if wheel != null:
+			_wheels.append(wheel)
+	for pair in [["Foot.L", -1.0, "CrankA", "PedalA"], ["Foot.R", 1.0, "CrankB", "PedalB"]]:
+		var crank := mesh.find_child(pair[2], true, false) as Node3D
+		var pedal := mesh.find_child(pair[3], true, false) as Node3D
+		if crank == null or pedal == null:
+			continue
+		var arm := pedal.position - crank.position
+		_cranks.append({
+			"bone": skeleton.find_bone(pair[0]), "side": float(pair[1]),
+			"crank": crank, "pedal": pedal,
+			"rest_angle": atan2(arm.z, arm.y), "length": Vector2(arm.y, arm.z).length(),
+		})
+	skeleton.skeleton_updated.connect(_update_cranks)
+
+## Keep each pedal under its foot and point the crank arm at it. Uses the
+## rider's resting transform, so the pedals stay on the bike when the rider
+## lifts off them in a jump.
+func _update_cranks() -> void:
+	var to_bike := Transform3D(rider.transform.basis, _rest)
+	for c in _cranks:
+		var foot := _skeleton.global_transform * _skeleton.get_bone_global_pose(c["bone"]).origin
+		var target: Vector3 = to_bike * rider.to_local(foot) + ANKLE_TO_PEDAL
+		target.x = PEDAL_X * float(c["side"])
+		var crank: Node3D = c["crank"]
+		var arm := target - crank.position
+		var stretch := Vector2(arm.y, arm.z).length() / float(c["length"])
+		crank.basis = Basis(Vector3.RIGHT, atan2(arm.z, arm.y) - float(c["rest_angle"]))
+		crank.scale = Vector3(1.0, stretch, stretch)
+		(c["pedal"] as Node3D).position = target
 
 func _on_pedal() -> void:
 	if not bike.is_stunned() and not bike.is_airborne():
@@ -97,6 +144,8 @@ func _process(delta: float) -> void:
 	if airborne or _hit > HIT_TIME * 0.4:
 		cadence = 0.0
 	player.speed_scale = cadence
+	for wheel in _wheels:
+		wheel.rotate_x(-bike.speed / WHEEL_RADIUS * delta)
 
 	# Hit: a fast jolt that rings down.
 	var h := _hit / HIT_TIME

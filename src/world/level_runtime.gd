@@ -89,6 +89,13 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	add_child(wind)
 	wind.setup(bike, get_tree().current_scene.get_node_or_null("HUD"), obstacles_root)
 	register_handler("wind_zone", wind.handle)
+	if bike != null:
+		var lines := bike.get_node_or_null("WindLines") as WindLines
+		if lines == null:
+			lines = WindLines.new()
+			lines.name = "WindLines"
+			bike.add_child(lines)
+		lines.setup(bike, wind)
 	var scene := get_tree().current_scene
 	animals = AnimalSystem.new()
 	animals.name = "AnimalSystem"
