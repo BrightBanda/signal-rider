@@ -46,12 +46,27 @@ var track_spin: SpinBox
 var snap_option: OptionButton
 var beat_snap_option: OptionButton
 var tool_buttons: Dictionary = {}
+var track_scroll: HScrollBar
+var beat_scroll: HScrollBar
+var btn_play: Button
+var lbl_time: Label
+
+# --- song playback ---
+var _player: AudioStreamPlayer
+var _song_pos: float = 0.0       # where playback is, or will resume from
+var _clip := Vector2(0.0, 0.0)   # playable seconds of the song
 
 func _ready() -> void:
 	if ResourceLoader.exists(THEME_PATH):
 		theme = load(THEME_PATH)
+	_player = AudioStreamPlayer.new()
+	add_child(_player)
+	_player.finished.connect(_stop_song)
 	_build_ui()
-	_new_level()
+	if LevelPreview.is_active():
+		_restore_session(LevelPreview.take_session())
+	else:
+		_new_level()
 
 # ---------------------------------------------------------------------------
 # UI construction
@@ -158,6 +173,9 @@ func _build_ui() -> void:
 	bar.add_child(VSeparator.new())
 	bar.add_child(_button("Validate", "Check the level for problems", _on_validate))
 	bar.add_child(_button("Fit Track", "Show the whole track", func(): track_view.fit_all()))
+	var preview_btn := _button("▶ Preview", "Play this level in the game (F5). Esc comes back here.", _on_preview)
+	preview_btn.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
+	bar.add_child(preview_btn)
 	bar.add_child(VSeparator.new())
 	bar.add_child(_label("Grid:"))
 	snap_option = OptionButton.new()
@@ -202,15 +220,31 @@ func _build_ui() -> void:
 	track_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	track_view.custom_minimum_size = Vector2(300, 220)
 	track_box.add_child(track_view)
+	track_scroll = _scrollbar()
+	track_scroll.value_changed.connect(func(v: float): track_view.set_start(v))
+	track_box.add_child(track_scroll)
 
 	var beat_panel := _panel()
 	center.add_child(beat_panel)
 	var beat_box := VBoxContainer.new()
 	beat_panel.add_child(beat_box)
-	beat_box.add_child(_label("Song  —  music-timed events by beat", 13, Color(0.6, 0.7, 0.9)))
+	var song_bar := HBoxContainer.new()
+	song_bar.add_theme_constant_override("separation", 8)
+	beat_box.add_child(song_bar)
+	btn_play = _button("▶ Play", "Play / pause the song (Space)", _toggle_song)
+	btn_play.custom_minimum_size = Vector2(96, 0)
+	song_bar.add_child(btn_play)
+	song_bar.add_child(_button("■ Stop", "Stop and go back to the start", _stop_song))
+	lbl_time = _label("0:00.0", 13, Color(0.0, 0.9, 1.0))
+	lbl_time.custom_minimum_size = Vector2(150, 0)
+	song_bar.add_child(lbl_time)
+	song_bar.add_child(_label("Song  —  music-timed events and chart notes by beat (click the bar numbers to seek)", 13, Color(0.6, 0.7, 0.9)))
 	beat_strip = LevelBeatStrip.new()
 	beat_strip.custom_minimum_size = Vector2(300, 120)
 	beat_box.add_child(beat_strip)
+	beat_scroll = _scrollbar()
+	beat_scroll.value_changed.connect(func(v: float): beat_strip.set_start(v))
+	beat_box.add_child(beat_scroll)
 
 	content.add_child(_build_inspector())
 
@@ -240,7 +274,148 @@ func _build_ui() -> void:
 	beat_strip.edit_started.connect(func(): _push_undo("drag"))
 	beat_strip.edit_changed.connect(_on_drag_changed)
 	beat_strip.delete_requested.connect(_delete_event)
+	beat_strip.seek_requested.connect(_seek_beat)
 	_set_tool("select")
+
+## A thick, easy-to-grab horizontal scrollbar.
+func _scrollbar() -> HScrollBar:
+	var bar := HScrollBar.new()
+	bar.custom_minimum_size = Vector2(0, 18)
+	bar.step = 0.0
+	var groove := StyleBoxFlat.new()
+	groove.bg_color = Color(0.03, 0.045, 0.08)
+	groove.set_corner_radius_all(8)
+	groove.content_margin_top = 9
+	groove.content_margin_bottom = 9
+	bar.add_theme_stylebox_override("scroll", groove)
+	for pair in [["grabber", 0.7], ["grabber_highlight", 0.9], ["grabber_pressed", 1.0]]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.0, 0.75, 0.95, pair[1])
+		sb.set_corner_radius_all(8)
+		bar.add_theme_stylebox_override(pair[0], sb)
+	return bar
+
+func _sync_scrollbar(bar: HScrollBar, view: Vector2, total: float) -> void:
+	bar.max_value = maxf(total, view.y)
+	bar.page = view.y
+	bar.set_value_no_signal(view.x)
+
+func _process(_delta: float) -> void:
+	_sync_scrollbar(track_scroll, track_view.get_view(), level.track_length)
+	_sync_scrollbar(beat_scroll, beat_strip.get_view(), beat_strip.total_beats)
+	if _player.playing:
+		_song_pos = maxf(0.0, _player.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency())
+		if _clip.y > 0.0 and _song_pos >= _clip.y:
+			_stop_song()
+			return
+		_show_song_position(true)
+
+# ---------------------------------------------------------------------------
+# Song playback
+# ---------------------------------------------------------------------------
+
+func _load_song() -> void:
+	_player.stop()
+	_player.stream = null
+	_clip = Vector2.ZERO
+	if chart != null:
+		var path := chart.song_path
+		if not FileAccess.file_exists(path):
+			for folder in ["res://assets/music", "res://src/music"]:
+				if FileAccess.file_exists(folder.path_join(path.get_file())):
+					path = folder.path_join(path.get_file())
+					break
+		if FileAccess.file_exists(path):
+			_player.stream = load(path) as AudioStream
+		_clip = Vector2(chart.clip_start_sec, chart.clip_end_sec)
+		beat_strip.notes = chart.notes
+		beat_strip.clip_beats = Vector2(_sec_to_beat(_clip.x), _sec_to_beat(_clip.y) if _clip.y > 0.0 else -1.0)
+	else:
+		beat_strip.notes = []
+		beat_strip.clip_beats = Vector2(0.0, -1.0)
+	btn_play.disabled = _player.stream == null
+	_stop_song()
+
+func _sec_to_beat(sec: float) -> float:
+	if chart == null:
+		return 0.0
+	return (sec - chart.offset_sec) * chart.bpm / 60.0
+
+func _beat_to_sec(beat: float) -> float:
+	if chart == null:
+		return 0.0
+	return beat * 60.0 / chart.bpm + chart.offset_sec
+
+func _toggle_song() -> void:
+	if _player.stream == null:
+		lbl_hint.text = "Choose a chart in the Level panel to hear its song."
+		return
+	if _player.playing:
+		_player.stop()      # _song_pos keeps the place
+	else:
+		_player.play(_song_pos)
+	_update_play_button()
+
+func _stop_song() -> void:
+	_player.stop()
+	_song_pos = _clip.x
+	_update_play_button()
+	_show_song_position(false)
+
+func _seek_beat(beat: float) -> void:
+	if _player.stream == null:
+		return
+	_song_pos = clampf(_beat_to_sec(beat), 0.0, maxf(0.0, _player.stream.get_length() - 0.05))
+	if _player.playing:
+		_player.play(_song_pos)
+	_show_song_position(false)
+
+func _update_play_button() -> void:
+	btn_play.text = "Pause" if _player.playing else "▶ Play"
+
+func _show_song_position(follow: bool) -> void:
+	var beat := _sec_to_beat(_song_pos)
+	beat_strip.set_playhead(beat, follow)
+	lbl_time.text = "%d:%04.1f   beat %.1f" % [int(_song_pos) / 60, fmod(_song_pos, 60.0), beat]
+
+# ---------------------------------------------------------------------------
+# Preview
+# ---------------------------------------------------------------------------
+
+func _on_preview() -> void:
+	var errors := level.validate()
+	if not errors.is_empty():
+		_show_message("Fix these problems before previewing:\n\n- " + "\n- ".join(errors))
+		return
+	_player.stop()
+	LevelPreview.start(get_tree(), {
+		"level": level.to_dict(),
+		"path": level_path,
+		"dirty": _dirty,
+		"undo": _undo.duplicate(),
+		"redo": _redo.duplicate(),
+		"selected": selected.id if selected != null else -1,
+		"track_view": track_view.get_view(),
+		"beat_view": beat_strip.get_view(),
+		"song_pos": _song_pos,
+	})
+
+func _restore_session(state: Dictionary) -> void:
+	level = LevelData.from_dict(state["level"])
+	level_path = state["path"]
+	_undo.assign(state["undo"])
+	_redo.assign(state["redo"])
+	_apply_level()
+	_select(level.find_event(state["selected"]))
+	_song_pos = state["song_pos"]
+	_show_song_position(false)
+	_dirty = state["dirty"]
+	_update_status()
+	# The views have no size yet on the first frame.
+	var tv: Vector2 = state["track_view"]
+	var bv: Vector2 = state["beat_view"]
+	track_view.set_view(tv.x, tv.y)
+	beat_strip.set_view(bv.x, bv.y)
 
 func _build_palette() -> Control:
 	var panel := _panel(190)
@@ -590,6 +765,7 @@ func _load_chart_info() -> void:
 	else:
 		level.song_path = ""
 		beat_strip.set_song(120.0, 128.0, 4)
+	_load_song()
 
 func _apply_level() -> void:
 	selected = null
@@ -823,6 +999,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	match e.keycode:
+		KEY_SPACE:
+			_toggle_song()
+		KEY_F5:
+			_on_preview()
 		KEY_DELETE, KEY_BACKSPACE:
 			_delete_event(selected)
 		KEY_ESCAPE:

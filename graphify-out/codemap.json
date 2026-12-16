@@ -31,7 +31,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 262,
+   "lines": 272,
    "signals": [
     [
      "game_over",
@@ -51,6 +51,7 @@
     "_ready",
     "_load_session_chart",
     "_load_session_level",
+    "_start_level",
     "_apply_chart",
     "_resolve_audio_path",
     "_clear_preview_settings",
@@ -298,7 +299,7 @@
   "src/player/bike.gd": {
    "class": "Bike",
    "extends": "CharacterBody3D",
-   "lines": 536,
+   "lines": 538,
    "signals": [
     [
      "crashed",
@@ -315,6 +316,10 @@
     [
      "landed",
      ""
+    ],
+    [
+     "stunned",
+     "(seconds: float)"
     ],
     [
      "lane_shift_started",
@@ -393,6 +398,29 @@
     "get_last_release_time_msec",
     "get_last_hold_duration",
     "was_last_tap"
+   ]
+  },
+  "src/player/rider_animator.gd": {
+   "class": "RiderAnimator",
+   "extends": "Node",
+   "lines": 124,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_on_pedal",
+    "_on_tuck_changed",
+    "play_hit",
+    "_process"
+   ]
+  },
+  "src/player/rider_pose_modifier.gd": {
+   "class": "RiderPoseModifier",
+   "extends": "SkeletonModifier3D",
+   "lines": 34,
+   "signals": [],
+   "funcs": [
+    "_process_modification",
+    "_bend"
    ]
   },
   "src/tracks/grade_test_track.gd": {
@@ -1330,7 +1358,7 @@
   "editor/level/beat_strip.gd": {
    "class": "LevelBeatStrip",
    "extends": "Control",
-   "lines": 212,
+   "lines": 274,
    "signals": [
     [
      "place_requested",
@@ -1351,6 +1379,10 @@
     [
      "delete_requested",
      "(ev: LevelEvent)"
+    ],
+    [
+     "seek_requested",
+     "(beat: float)"
     ]
    ],
    "funcs": [
@@ -1359,6 +1391,10 @@
     "set_selected",
     "set_tool",
     "set_song",
+    "get_view",
+    "set_view",
+    "set_start",
+    "set_playhead",
     "_view_w",
     "_x",
     "_beat",
@@ -1368,6 +1404,7 @@
     "_event_at",
     "_gui_input",
     "_draw",
+    "_draw_notes",
     "_draw_marker"
    ]
   },
@@ -1423,10 +1460,24 @@
     "default_params"
    ]
   },
+  "editor/level/level_preview.gd": {
+   "class": "LevelPreview",
+   "extends": "CanvasLayer",
+   "lines": 56,
+   "signals": [],
+   "funcs": [
+    "is_active",
+    "start",
+    "back_to_editor",
+    "take_session",
+    "_ready",
+    "_input"
+   ]
+  },
   "editor/level/track_view.gd": {
    "class": "LevelTrackView",
    "extends": "Control",
-   "lines": 350,
+   "lines": 363,
    "signals": [
     [
      "place_requested",
@@ -1460,6 +1511,9 @@
     "set_tool",
     "fit_all",
     "show_distance",
+    "get_view",
+    "set_view",
+    "set_start",
     "_view_w",
     "_x",
     "_dist",
@@ -1484,7 +1538,7 @@
   "editor/level_editor.gd": {
    "class": "LevelEditor",
    "extends": "Control",
-   "lines": 833,
+   "lines": 1013,
    "signals": [],
    "funcs": [
     "_ready",
@@ -1495,6 +1549,19 @@
     "_panel",
     "_label",
     "_build_ui",
+    "_scrollbar",
+    "_sync_scrollbar",
+    "_process",
+    "_load_song",
+    "_sec_to_beat",
+    "_beat_to_sec",
+    "_toggle_song",
+    "_stop_song",
+    "_seek_beat",
+    "_update_play_button",
+    "_show_song_position",
+    "_on_preview",
+    "_restore_session",
     "_build_palette",
     "_tool_button",
     "_build_inspector",
@@ -2044,6 +2111,41 @@
    "PedalInput",
    "pedal_pressed",
    "_on_pedal_pressed"
+  ],
+  [
+   "src/player/rider_animator.gd",
+   "bike",
+   "Bike",
+   "tuck_changed",
+   "_on_tuck_changed"
+  ],
+  [
+   "src/player/rider_animator.gd",
+   "bike",
+   "Bike",
+   "crashed",
+   "func"
+  ],
+  [
+   "src/player/rider_animator.gd",
+   "bike",
+   "Bike",
+   "stunned",
+   "func"
+  ],
+  [
+   "src/player/rider_animator.gd",
+   "bike",
+   "Bike",
+   "landed",
+   "func"
+  ],
+  [
+   "src/player/rider_animator.gd",
+   "input",
+   null,
+   "pedal_pressed",
+   "_on_pedal"
   ],
   [
    "src/ui/beat_circle.gd",
@@ -3146,6 +3248,13 @@
   ],
   [
    "editor/level_editor.gd",
+   "_player",
+   "AudioStreamPlayer",
+   "finished",
+   "_stop_song"
+  ],
+  [
+   "editor/level_editor.gd",
    "b",
    "Button",
    "pressed",
@@ -3163,6 +3272,20 @@
    "beat_snap_option",
    "OptionButton",
    "item_selected",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_scroll",
+   "HScrollBar",
+   "value_changed",
+   "func"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_scroll",
+   "HScrollBar",
+   "value_changed",
    "func"
   ],
   [
@@ -3241,6 +3364,13 @@
    "LevelBeatStrip",
    "delete_requested",
    "_delete_event"
+  ],
+  [
+   "editor/level_editor.gd",
+   "beat_strip",
+   "LevelBeatStrip",
+   "seek_requested",
+   "_seek_beat"
   ],
   [
    "editor/level_editor.gd",
@@ -3445,6 +3575,7 @@
    "ChartData",
    "HUD",
    "LevelData",
+   "LevelPreview",
    "LevelRuntime",
    "MusicConductor",
    "RhythmJudge",
@@ -3466,6 +3597,11 @@
   ],
   "src/player/bike.gd": [
    "PedalInput"
+  ],
+  "src/player/rider_animator.gd": [
+   "Bike",
+   "PedalInput",
+   "RiderPoseModifier"
   ],
   "src/tracks/track_test.gd": [
    "HUD"
@@ -3587,6 +3723,7 @@
    "LevelData",
    "LevelEvent",
    "LevelEventSchema",
+   "LevelPreview",
    "LevelTrackView"
   ],
   "editor/models/chart_data.gd": [
@@ -3699,9 +3836,12 @@
     "res://src/player/bike.gd",
     "res://src/core/chase_camera.gd",
     "res://src/player/pedal_input.gd",
-    "res://src/world/near_miss_system.gd"
+    "res://src/world/near_miss_system.gd",
+    "res://src/player/rider_animator.gd"
    ],
-   "instances": []
+   "instances": [
+    "res://assets/riders/rider.glb"
+   ]
   },
   "src/ui/hud/hud.tscn": {
    "scripts": [

@@ -10,6 +10,8 @@ signal tuck_changed(tucking: bool)
 ## Fired when a jump starts and when the bike lands again.
 signal jumped(strength: float)
 signal landed
+## Fired when controls lock after a crash or a failed jump.
+signal stunned(seconds: float)
 signal lane_shift_started(from_lane: int, to_lane: int)
 
 # ---------------------------------------------------------------------------
@@ -276,8 +278,6 @@ func _update_tuck() -> void:
 	if want == _tucking:
 		return
 	_tucking = want
-	if bike_model:
-		bike_model.scale.y = 0.82 if _tucking else 1.0
 	tuck_changed.emit(_tucking)
 
 func is_tucking() -> bool:
@@ -527,6 +527,8 @@ func is_moving() -> bool:
 ## remain simulated, so the bike coasts through the stun instead of clipping.
 func stun(seconds: float) -> void:
 	_stun_remaining = maxf(_stun_remaining, maxf(seconds, 0.0))
+	if seconds > 0.0:
+		stunned.emit(seconds)
 
 func is_stunned() -> bool:
 	return _stun_remaining > 0.0

@@ -5,6 +5,9 @@
 [ext_resource type="Script" uid="uid://ber5mo5hrw7jp" path="res://src/player/pedal_input.gd" id="3"]
 [ext_resource type="Script" path="res://src/world/near_miss_system.gd" id="4"]
 
+[ext_resource type="PackedScene" path="res://assets/riders/rider.glb" id="5"]
+[ext_resource type="Script" path="res://src/player/rider_animator.gd" id="6"]
+
 [sub_resource type="BoxShape3D" id="4"]
 size = Vector3(0.5, 1.05, 1.8)
 
@@ -96,6 +99,12 @@ surface_material_override/0 = SubResource("handlebar_material")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -0.55)
 mesh = SubResource("handlebar_mesh")
 surface_material_override/0 = SubResource("handlebar_material")
+
+[node name="Rider" parent="BikeModel" instance=ExtResource("5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="RiderAnimator" type="Node" parent="."]
+script = ExtResource("6")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1006]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 5)

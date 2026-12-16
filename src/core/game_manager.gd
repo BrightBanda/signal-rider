@@ -77,6 +77,10 @@ func _ready() -> void:
 ## Load the chart chosen in level select, or the saved chart launched by the
 ## editor's Preview button. A plain gameplay launch keeps the practice loop.
 func _load_session_chart() -> void:
+	if LevelPreview.is_active():
+		_start_level(LevelData.from_dict(LevelPreview.session["level"]))
+		add_child(LevelPreview.new())
+		return
 	var level_path := String(ProjectSettings.get_setting("signal_rider/selected_level", ""))
 	if not level_path.is_empty():
 		_load_session_level(level_path)
@@ -108,6 +112,9 @@ func _load_session_level(level_path: String) -> void:
 	if level == null:
 		push_warning("GameManager: could not load level %s" % level_path)
 		return
+	_start_level(level)
+
+func _start_level(level: LevelData) -> void:
 	var errors := level.validate()
 	if not errors.is_empty():
 		push_warning("GameManager: level has problems: %s" % "; ".join(errors))
@@ -256,6 +263,9 @@ func restart() -> void:
 
 func go_to_main_menu() -> void:
 	get_tree().paused = false
+	if LevelPreview.is_active():
+		LevelPreview.back_to_editor(get_tree())
+		return
 	if bool(ProjectSettings.get_setting("signal_rider/preview_from_editor", false)):
 		_clear_preview_settings()
 	get_tree().change_scene_to_file("res://src/ui/menus/main_menu.tscn")

@@ -80,6 +80,19 @@ func show_distance(d: float) -> void:
 		_start = clampf(d - _visible * 0.5, 0.0, maxf(0.0, _max_start()))
 		queue_redraw()
 
+# --- scrolling (used by the editor's scrollbar) ------------------------------
+
+func get_view() -> Vector2:
+	return Vector2(_start, _visible)
+
+func set_view(start: float, visible_m: float) -> void:
+	_visible = maxf(visible_m, 20.0)
+	set_start(start)
+
+func set_start(start: float) -> void:
+	_start = clampf(start, 0.0, maxf(0.0, _max_start()))
+	queue_redraw()
+
 # --- coordinates -----------------------------------------------------------
 
 func _view_w() -> float:

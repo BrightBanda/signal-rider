@@ -14,6 +14,7 @@ signal event_selected(ev: LevelEvent)
 signal edit_started
 signal edit_changed
 signal delete_requested(ev: LevelEvent)
+signal seek_requested(beat: float)
 
 const GUTTER: float = 70.0
 const RULER_H: float = 26.0
@@ -31,6 +32,9 @@ var bpm: float = 120.0
 var total_beats: float = 128.0
 var beats_per_bar: int = 4
 var snap_beats: float = 1.0
+var notes: Array = []          # chart notes, drawn for reference
+var playhead: float = -1.0     # song beat being heard
+var clip_beats := Vector2(0.0, -1.0)   # playable part of the song; y < 0 = to the end
 
 var _start: float = 0.0
 var _visible: float = 64.0
@@ -38,6 +42,7 @@ var _drag: LevelEvent = null
 var _drag_started: bool = false
 var _hover: LevelEvent = null
 var _panning: bool = false
+var _scrubbing: bool = false
 var _pan_x: float = 0.0
 var _pan_start: float = 0.0
 
@@ -63,6 +68,24 @@ func set_song(p_bpm: float, p_total_beats: float, p_beats_per_bar: int) -> void:
 	total_beats = maxf(p_total_beats, 16.0)
 	beats_per_bar = maxi(p_beats_per_bar, 1)
 	_visible = clampf(_visible, 8.0, total_beats)
+	queue_redraw()
+
+func get_view() -> Vector2:
+	return Vector2(_start, _visible)
+
+func set_view(start: float, visible_beats: float) -> void:
+	_visible = clampf(visible_beats, 8.0, total_beats)
+	set_start(start)
+
+func set_start(start: float) -> void:
+	_start = _clamp_start(start)
+	queue_redraw()
+
+## Move the playhead, paging the view along while the song plays.
+func set_playhead(beat: float, follow: bool) -> void:
+	playhead = beat
+	if follow and (beat < _start or beat > _start + _visible * 0.9):
+		_start = _clamp_start(beat - _visible * 0.1)
 	queue_redraw()
 
 func _view_w() -> float:
@@ -104,7 +127,10 @@ func _gui_input(event: InputEvent) -> void:
 					if e.position.x < GUTTER:
 						return
 					var hit := _event_at(e.position)
-					if hit != null:
+					if e.position.y < RULER_H:
+						_scrubbing = true
+						seek_requested.emit(maxf(0.0, _beat(e.position.x)))
+					elif hit != null:
 						event_selected.emit(hit)
 						_drag = hit
 						_drag_started = false
@@ -114,6 +140,7 @@ func _gui_input(event: InputEvent) -> void:
 						event_selected.emit(null)
 				else:
 					_drag = null
+					_scrubbing = false
 			MOUSE_BUTTON_RIGHT:
 				if e.pressed:
 					var ev := _event_at(e.position)
@@ -137,7 +164,9 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event is InputEventMouseMotion:
 		var m := event as InputEventMouseMotion
-		if _panning:
+		if _scrubbing:
+			seek_requested.emit(maxf(0.0, _beat(m.position.x)))
+		elif _panning:
 			_start = _clamp_start(_pan_start - (m.position.x - _pan_x) / _view_w() * _visible)
 			queue_redraw()
 		elif _drag != null:
@@ -176,16 +205,49 @@ func _draw() -> void:
 	var end_x := _x(total_beats)
 	if end_x < size.x:
 		draw_rect(Rect2(end_x, RULER_H, size.x - end_x, size.y - RULER_H), Color(0, 0, 0, 0.5))
+	# Outside the playable clip.
+	var dim := Color(0, 0, 0, 0.45)
+	if clip_beats.x > _start:
+		draw_rect(Rect2(GUTTER, RULER_H, minf(_x(clip_beats.x), size.x) - GUTTER, size.y - RULER_H), dim)
+	if clip_beats.y >= 0.0 and _x(clip_beats.y) < size.x:
+		var from_x := maxf(_x(clip_beats.y), GUTTER)
+		draw_rect(Rect2(from_x, RULER_H, size.x - from_x, size.y - RULER_H), dim)
+	_draw_notes()
 	# Events.
 	for ev in level.events:
 		if ev.is_music_event():
 			_draw_marker(ev, font)
+	if playhead >= _start and playhead <= _start + _visible:
+		var px := _x(playhead)
+		draw_line(Vector2(px, 0), Vector2(px, size.y), Color(0.0, 0.9, 1.0), 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(px - 6, 0), Vector2(px + 6, 0), Vector2(px, 9)]), Color(0.0, 0.9, 1.0))
 	# Gutter.
 	draw_rect(Rect2(0, 0, GUTTER, size.y), Color(0.043, 0.067, 0.114))
 	draw_line(Vector2(GUTTER, 0), Vector2(GUTTER, size.y), Color(0.2, 0.28, 0.42, 0.8), 1.0)
 	draw_string(font, Vector2(8, RULER_H + 34), "Song", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 1.0))
 	draw_string(font, Vector2(8, RULER_H + 52), "beats", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.5, 0.6, 0.8))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.28, 0.42, 0.8), false, 1.0)
+
+## Chart notes along the bottom: white taps, gold holds. A note lights up as
+## the playhead passes it.
+func _draw_notes() -> void:
+	var y := size.y - 12.0
+	for n in notes:
+		var b := float(n.beat)
+		var type := String(n.note_type)
+		var length := float(n.duration) if type == "long" else 0.0
+		if b + length < _start or b > _start + _visible:
+			continue
+		var hit := playhead >= b - 0.02 and playhead <= b + maxf(length, 0.35)
+		var col := Color(1.0, 0.82, 0.22) if type == "long" else Color(0.9, 0.95, 1.0)
+		if hit:
+			col = Color(0.2, 1.0, 0.6)
+		if type == "long":
+			draw_line(Vector2(maxf(_x(b), GUTTER), y), Vector2(maxf(_x(b + length), GUTTER), y), col, 5.0)
+		var beats := [b, b + float(n.spacing)] if type == "double" else [b]
+		for nb in beats:
+			if _x(nb) >= GUTTER:
+				draw_circle(Vector2(_x(nb), y), 6.0 if hit else 4.0, col)
 
 func _draw_marker(ev: LevelEvent, font: Font) -> void:
 	var col: Color = PRESET_COLORS.get(String(ev.params.get("preset", "neon")), LevelEventSchema.get_color(ev.type))
