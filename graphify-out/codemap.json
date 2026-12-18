@@ -540,10 +540,12 @@
   "src/ui/components/menu_backdrop.gd": {
    "class": null,
    "extends": "Control",
-   "lines": 42,
+   "lines": 54,
    "signals": [],
    "funcs": [
     "_ready",
+    "_use_3d_scene",
+    "_build_flat_backdrop",
     "_update_resolution"
    ]
   },
@@ -576,6 +578,20 @@
     "_ready",
     "_process",
     "_draw"
+   ]
+  },
+  "src/ui/components/menu_scene.gd": {
+   "class": "MenuScene",
+   "extends": "SubViewportContainer",
+   "lines": 133,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_exit_tree",
+    "_build_environment",
+    "_build_world",
+    "_build_rider"
    ]
   },
   "src/ui/hud/hud.gd": {
@@ -4050,6 +4066,14 @@
   "src/ui/beat_circle.gd": [
    "MusicConductor",
    "RhythmJudge"
+  ],
+  "src/ui/components/menu_backdrop.gd": [
+   "MenuScene"
+  ],
+  "src/ui/components/menu_scene.gd": [
+   "LowPolyProps",
+   "Scenery",
+   "StylizedSky"
   ],
   "src/ui/hud/hud.gd": [
    "BeatCircle",

@@ -14,6 +14,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	if not _use_3d_scene():
+		_build_flat_backdrop()
+		return
+	var scene := MenuScene.new()
+	scene.name = "Scene3D"
+	add_child(scene)
+
+## The 3D scene needs a real renderer; headless runs keep the flat drawing.
+func _use_3d_scene() -> bool:
+	return DisplayServer.get_name() != "headless"
+
+func _build_flat_backdrop() -> void:
 	_sky = ColorRect.new()
 	_sky.name = "Sky"
 	_sky.color = Color.BLACK
