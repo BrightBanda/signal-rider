@@ -23,10 +23,10 @@ extends Node3D
 # collisions or the separate world-distance / music-beat clocks.
 # ---------------------------------------------------------------------------
 
-const CROSS_COUNT: int = 30
+const CROSS_COUNT: int = 10
 const SPEED_COUNT: int = 36
-const BURST_COUNT: int = 18
-const LEAF_COUNT: int = 14
+const BURST_COUNT: int = 8
+const LEAF_COUNT: int = 4
 const DUST_COUNT: int = 22
 const DEBRIS_COUNT: int = 16
 const STREAM_COUNT: int = 10
@@ -45,7 +45,7 @@ const LEAF_Z_MIN: float = -12.0
 const LEAF_Z_MAX: float = 2.5
 const STREAM_Z_MIN: float = -0.9
 const STREAM_Z_MAX: float = 0.9
-const THICKNESS: float = 0.035
+const THICKNESS: float = 0.02
 const FADE_RATE: float = 7.0
 const BURST_DURATION: float = 0.32
 const LEAF_COLORS := [
@@ -150,7 +150,7 @@ func _on_wind_ended(_ev: LevelEvent) -> void:
 		_cross_target = 0.0
 
 func _on_wind_pushed(direction: int) -> void:
-	_start_burst(float(direction), 1.25)
+	_start_burst(float(direction), 0.8)
 	var cam := _camera()
 	if cam != null:
 		cam.nudge(direction)
@@ -256,7 +256,7 @@ func _update_leaves(delta: float) -> void:
 		node.rotation.x = _clock * float(leaf["spin"]) + float(leaf["phase"])
 		node.rotation.z = _clock * float(leaf["spin"]) * 0.7
 		var mat: StandardMaterial3D = leaf["mat"]
-		mat.albedo_color.a = 0.85 * _cross
+		mat.albedo_color.a = 0.35 * _cross
 
 func _update_speed(delta: float) -> void:
 	# Faster bikes make faster streaks, so the effect always reads as speed.
@@ -279,7 +279,7 @@ func _update_burst(delta: float) -> void:
 		elif node.position.x < -BURST_X:
 			_place_burst(streak, BURST_X)
 		var mat: StandardMaterial3D = streak["mat"]
-		mat.albedo_color.a = clampf(float(streak["alpha"]) * fade, 0.0, 0.95)
+		mat.albedo_color.a = clampf(float(streak["alpha"]) * fade, 0.0, 0.45)
 
 func _update_streams(delta: float) -> void:
 	var travel := (float(bike.speed) if bike != null else 20.0) * 1.5 + 5.0
@@ -415,9 +415,9 @@ func _build_pools() -> void:
 		var streak := {
 			"node": node,
 			"mat": node.material_override,
-			"speed": _rng.randf_range(7.0, 16.0),
+			"speed": _rng.randf_range(5.0, 10.0),
 			"length": _rng.randf_range(1.0, 3.0),
-			"alpha": _rng.randf_range(0.4, 0.8),
+			"alpha": _rng.randf_range(0.08, 0.2),
 		}
 		_cross_streaks.append(streak)
 		_place_cross(streak, _rng.randf_range(-CROSS_X, CROSS_X))
@@ -440,7 +440,7 @@ func _build_pools() -> void:
 			"mat": node.material_override,
 			"speed": _rng.randf_range(16.0, 30.0),
 			"length": _rng.randf_range(1.4, 3.2),
-			"alpha": _rng.randf_range(0.65, 0.95),
+			"alpha": _rng.randf_range(0.2, 0.4),
 		}
 		_burst_streaks.append(streak)
 		_place_burst(streak, _rng.randf_range(-BURST_X, BURST_X))

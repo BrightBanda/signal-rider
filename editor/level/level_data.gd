@@ -20,6 +20,8 @@ var song_path: String = ""
 var chart_path: String = ""
 var environment: String = "natural"   # starting environment preset
 var track_length: float = 1000.0      # metres
+## Scenery along the track: [{"distance": m, "biome": name}, ...].
+var regions: Array = []
 var events: Array[LevelEvent] = []
 
 var _next_id: int = 1
@@ -62,7 +64,7 @@ func to_dict() -> Dictionary:
 	var list: Array = []
 	for ev in events:
 		list.append(ev.to_dict())
-	return {
+	var out := {
 		"version": version,
 		"id": level_id,
 		"name": level_name,
@@ -72,6 +74,9 @@ func to_dict() -> Dictionary:
 		"track_length": track_length,
 		"events": list,
 	}
+	if not regions.is_empty():
+		out["regions"] = regions.duplicate(true)
+	return out
 
 static func from_dict(d: Dictionary) -> LevelData:
 	var level := LevelData.new()
@@ -82,6 +87,9 @@ static func from_dict(d: Dictionary) -> LevelData:
 	level.chart_path = String(d.get("chart_path", ""))
 	level.environment = String(d.get("environment", "natural"))
 	level.track_length = float(d.get("track_length", 1000.0))
+	var raw_regions = d.get("regions", [])
+	if raw_regions is Array:
+		level.regions = (raw_regions as Array).duplicate(true)
 	var raw = d.get("events", [])
 	if raw is Array:
 		for entry in raw:
@@ -103,6 +111,10 @@ func validate() -> Array[String]:
 		errors.append("Track length must be between 50 and %d m" % int(MAX_TRACK_LENGTH))
 	if not LevelEventSchema.has_type("environment_shift") or not ["natural", "sunset", "neon", "night"].has(environment):
 		errors.append("Unknown starting environment: %s" % environment)
+
+	for r in regions:
+		if not (r is Dictionary) or not Scenery.is_biome(String(r.get("biome", ""))):
+			errors.append("Unknown scenery region: %s" % str(r))
 
 	var seen: Dictionary = {}
 	for ev in events:
@@ -163,6 +175,8 @@ func _validate_params(ev: LevelEvent, tag: String, errors: Array[String]) -> voi
 			errors.append("%s: required effort cannot exceed max effort" % tag)
 		if float(ev.params.get("min_launch", 0)) > float(ev.params.get("max_launch", 0)):
 			errors.append("%s: min launch cannot exceed max launch" % tag)
+		if float(ev.params["trigger_offset"]) < float(ev.params["sprint_zone_length"]) + 40.0:
+			errors.append("%s: the warning must cover the climb to the crest (zone + 40 m)" % tag)
 		if ev.distance - float(ev.params["trigger_offset"]) < 0.0:
 			errors.append("%s: the warning starts before the beginning of the track" % tag)
 

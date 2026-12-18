@@ -31,8 +31,10 @@ signal takeoff(ev: LevelEvent, success: bool, effort: int, launch_strength: floa
 enum Phase { IDLE, WARNING, SPRINT, DONE }
 
 const MIN_PRESS_GAP: float = 0.07   # presses closer than this are not "valid" (key bounce / held repeat)
-const RAMP_LENGTH: float = 6.0
-const RAMP_HEIGHT: float = 0.7
+const SLOPE_GRADE: float = 0.05    # metres of drop per metre along the sprint zone
+const LEAD_IN: float = 40.0        # gentle rise before the sprint zone, up to the crest
+const KICK_LENGTH: float = 10.0    # the steeper take-off ramp at the end of the downhill
+const KICK_HEIGHT: float = 1.2
 
 var bike: Bike = null
 var conductor: MusicConductor = null
@@ -67,7 +69,7 @@ func handle(ev: LevelEvent, phase_name: String) -> void:
 		event = ev
 		effort = 0
 		phase = Phase.WARNING
-		_message("Sprint jump ahead!", 2.0)
+		_message("Ramp ahead - get ready to sprint!", 3.0)
 	else:
 		# The ramp was reached: if the check has not run yet, run it now.
 		if event == ev and phase in [Phase.WARNING, Phase.SPRINT]:
@@ -103,7 +105,7 @@ func _begin_sprint() -> void:
 		circle.set_sprint_mode(true)
 		circle.set_sprint_effort(0.0, _required_fraction())
 	_camera_boost(6.0)
-	_message("SPRINT!  Mash P", 1.5)
+	_message("DOWNHILL!  Mash P", 2.0)
 	sprint_started.emit(event)
 
 func _on_pedal() -> void:
@@ -143,6 +145,7 @@ func _takeoff() -> void:
 		bike.set_speed(bike.speed * (1.0 - penalty / 100.0))
 		if String(ev.params.get("fail_outcome", "hop")) == "stumble":
 			bike.stun(0.8)
+			bike.launch(0.5, _rest_y)
 			_message("Stumble! Too slow", 1.5)
 		else:
 			strength = float(ev.params.get("min_launch", 4.0)) * 0.45
@@ -166,34 +169,118 @@ func add_ramp(ev: LevelEvent) -> void:
 	if ramp_root == null:
 		return
 	_ramps.append(ev)
-	var prism := PrismMesh.new()
-	prism.left_to_right = 1.0
 	var width: float = bike.lane_width * bike.lane_count + 1.0
-	prism.size = Vector3(RAMP_LENGTH, RAMP_HEIGHT, width)
+	var half := width * 0.5
+	var profile := _profile(ev)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var edges := SurfaceTool.new()
+	edges.begin(Mesh.PRIMITIVE_TRIANGLES)
+	edges.set_smooth_group(-1)
+	for i in range(profile.size() - 1):
+		var p: Vector2 = profile[i]
+		var q: Vector2 = profile[i + 1]
+		_quad(st, Vector3(-half, p.y, p.x), Vector3(half, p.y, p.x), Vector3(half, q.y, q.x), Vector3(-half, q.y, q.x))
+		for side in [-half, half]:
+			_tri(st, Vector3(side, 0.0, p.x), Vector3(side, p.y, p.x), Vector3(side, q.y, q.x))
+			_tri(st, Vector3(side, 0.0, p.x), Vector3(side, q.y, q.x), Vector3(side, 0.0, q.x))
+		# Neon edge strips along both sides of the surface.
+		for side in [-1.0, 1.0]:
+			var x0: float = side * (half - 0.45)
+			var x1: float = side * (half - 0.15)
+			_quad(edges, Vector3(x0, p.y + 0.03, p.x), Vector3(x1, p.y + 0.03, p.x), Vector3(x1, q.y + 0.03, q.x), Vector3(x0, q.y + 0.03, q.x))
+	var top: Vector2 = profile[profile.size() - 1]
+	_quad(st, Vector3(-half, 0.0, 0.0), Vector3(half, 0.0, 0.0), Vector3(half, top.y, 0.0), Vector3(-half, top.y, 0.0))
+	st.generate_normals()
 	var m := MeshInstance3D.new()
 	m.name = "Ramp_%d" % ev.id
-	m.mesh = prism
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.35, 0.75)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.2, 0.6)
-	mat.emission_energy_multiplier = 0.6
+	m.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://src/world/dirt_road.gdshader")
 	m.material_override = mat
+	m.add_to_group("dirt_ramp")
 	add_child(m)
-	m.rotation.y = PI * 0.5   # slope rises toward -Z, the direction of travel
-	m.global_position = Vector3(bike.lane_origin_x, 0.5 + RAMP_HEIGHT * 0.5, -(ev.distance - RAMP_LENGTH * 0.5))
+	m.global_position = Vector3(bike.lane_origin_x, 0.5, -ev.distance)
 
-## The ramp is not solid. The bike is lifted along it so it does not sink into
-## the wedge, and put back on the road afterwards if it is not airborne.
+	var edge := MeshInstance3D.new()
+	edge.name = "NeonEdge"
+	edge.mesh = edges.commit()
+	var emat := StandardMaterial3D.new()
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.emission_enabled = true
+	emat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	edge.material_override = emat
+	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	edge.visible = false
+	edge.add_to_group("neon_edge")
+	m.add_child(edge)
+
+	# Bright take-off lip so the end of the ramp is easy to see.
+	var lip := MeshInstance3D.new()
+	var lip_mesh := BoxMesh.new()
+	lip_mesh.size = Vector3(width, 0.06, 0.5)
+	lip.mesh = lip_mesh
+	var lip_mat := StandardMaterial3D.new()
+	lip_mat.albedo_color = Color(1.0, 0.35, 0.75)
+	lip_mat.emission_enabled = true
+	lip_mat.emission = Color(1.0, 0.2, 0.6)
+	lip_mat.emission_energy_multiplier = 0.8
+	lip.material_override = lip_mat
+	m.add_child(lip)
+	lip.position = Vector3(0.0, top.y, 0.25)
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	_tri(st, a, b, c)
+	_tri(st, a, c, d)
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
+
+func _zone_length(ev: LevelEvent) -> float:
+	return maxf(float(ev.params.get("sprint_zone_length", 30.0)), KICK_LENGTH + 10.0)
+
+## Side profile as (metres before the take-off line, height) from back to
+## front: a gentle rise to a crest, a long downhill (the sprint zone), then
+## the steeper ramp that launches the rider.
+func _profile(ev: LevelEvent) -> Array[Vector2]:
+	var zone := _zone_length(ev)
+	var drop := (zone - KICK_LENGTH) * SLOPE_GRADE
+	return [
+		Vector2(zone + LEAD_IN, 0.0),
+		Vector2(zone, drop),
+		Vector2(KICK_LENGTH, 0.0),
+		Vector2(0.0, KICK_HEIGHT),
+	]
+
+## Height of the surface at a track position (0 off the slope).
+func slope_height(ev: LevelEvent, track_pos: float) -> float:
+	var behind := ev.distance - track_pos
+	var profile := _profile(ev)
+	if behind >= profile[0].x or behind <= 0.0:
+		return 0.0
+	for i in range(profile.size() - 1):
+		var p: Vector2 = profile[i]
+		var q: Vector2 = profile[i + 1]
+		if behind <= p.x and behind >= q.x:
+			return lerpf(p.y, q.y, (p.x - behind) / (p.x - q.x))
+	return 0.0
+
+## The slope is not solid. The bike is lifted along it so it rides the hill,
+## and eased back to the road afterwards if it is not airborne.
 func _lift_on_ramp(track_pos: float) -> void:
 	if _ramps.is_empty() or bike.is_airborne():
 		return
 	var lift := 0.0
 	for ev in _ramps:
-		var t := (track_pos - (ev.distance - RAMP_LENGTH)) / RAMP_LENGTH
-		if t > 0.0 and t <= 1.0:
-			lift = maxf(lift, RAMP_HEIGHT * t)
-	bike.global_position.y = _rest_y + lift
+		lift = maxf(lift, slope_height(ev, track_pos))
+	var target := _rest_y + lift
+	if bike.global_position.y > target + 0.02:
+		bike.global_position.y = maxf(target, bike.global_position.y - 6.0 * get_physics_process_delta_time())
+	else:
+		bike.global_position.y = target
 
 # --- helpers -------------------------------------------------------------------
 

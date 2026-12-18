@@ -16,9 +16,10 @@ signal crossing_started(ev: LevelEvent)
 signal crossing_finished(ev: LevelEvent)
 
 const ANIMALS := {
-	"goat": {"size": Vector3(0.7, 0.9, 1.3), "color": Color(0.85, 0.82, 0.74)},
+	"goat": {"size": Vector3(0.9, 1.5, 2.2), "color": Color(0.85, 0.82, 0.74)},
 	"chicken": {"size": Vector3(0.45, 0.5, 0.5), "color": Color(0.9, 0.5, 0.2)},
 }
+const STAG_MODEL := "res://src/props/Stag by Quaternius - tQdzbZ1Cmw.glb"
 const MARGIN: float = 3.0   # how far past the road edge the animal starts/ends
 
 var bike: Bike = null
@@ -49,15 +50,20 @@ func _spawn(ev: LevelEvent) -> void:
 	box.size = size
 	shape.shape = box
 	body.add_child(shape)
-	var mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mesh.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = def["color"]
-	mesh.material_override = mat
-	body.add_child(mesh)
-	add_child(body)
+	add_child(body)   # in the tree before the model is measured
+	var visual: Node3D = _make_stag(size) if kind == "goat" else null
+	if visual != null:
+		body.add_child(visual)
+	else:
+		var mesh := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mesh.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = def["color"]
+		mesh.material_override = mat
+		body.add_child(mesh)
+	NeonRim.apply_to(body)
 	var start_x: float = bike.lane_origin_x + (-half if ltr else half)
 	body.global_position = Vector3(start_x, 0.5 + size.y * 0.5, -ev.distance)
 	# Face the walking direction.
@@ -68,6 +74,42 @@ func _spawn(ev: LevelEvent) -> void:
 		"travelled": 0.0, "span": half * 2.0,
 	})
 	crossing_started.emit(ev)
+
+## The goat is the stag model, galloping. The model is measured so it fits the
+## collision box and is turned to face its own -Z (the way the body walks).
+func _make_stag(size: Vector3) -> Node3D:
+	var packed := load(STAG_MODEL) as PackedScene
+	if packed == null:
+		return null
+	var holder := Node3D.new()
+	holder.name = "Stag"
+	var model := packed.instantiate() as Node3D
+	holder.add_child(model)
+	add_child(holder)    # temporary parent so global transforms are valid
+	var whole := AABB()
+	var horns := AABB()
+	var first := true
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+		whole = box if first else whole.merge(box)
+		first = false
+		if String(m.name).contains("Horn"):
+			horns = box
+	var to_head := horns.get_center() - whole.get_center()
+	var yaw := atan2(to_head.x, -to_head.z)
+	var scale_factor := size.z / maxf(maxf(whole.size.x, whole.size.z), 0.001)
+	remove_child(holder)
+	holder.rotation.y = yaw
+	holder.scale = Vector3.ONE * scale_factor
+	# Stand on the ground: the box is centred, so drop the feet to its bottom.
+	var feet := whole.position.y * scale_factor
+	holder.position = Vector3(0.0, -size.y * 0.5 - feet, 0.0)
+	for ap in model.find_children("*", "AnimationPlayer", true, false):
+		var player := ap as AnimationPlayer
+		if player.has_animation("Gallop"):
+			player.get_animation("Gallop").loop_mode = Animation.LOOP_LINEAR
+			player.play("Gallop")
+	return holder
 
 func _physics_process(delta: float) -> void:
 	step(delta)

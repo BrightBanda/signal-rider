@@ -53,7 +53,7 @@ const TYPES: Dictionary = {
 			{"key": "animal", "label": "Animal", "kind": "enum", "options": ["goat", "chicken"], "default": "goat"},
 			{"key": "direction", "label": "Crosses", "kind": "enum", "options": ["left_to_right", "right_to_left"], "default": "left_to_right"},
 			{"key": "trigger_lead", "label": "Starts moving before line (m)", "kind": "float", "min": 5.0, "max": 150.0, "step": 1.0, "default": 40.0},
-			{"key": "crossing_speed", "label": "Crossing speed (m/s)", "kind": "float", "min": 0.5, "max": 12.0, "step": 0.1, "default": 3.0},
+			{"key": "crossing_speed", "label": "Crossing speed (m/s)", "kind": "float", "min": 0.5, "max": 12.0, "step": 0.1, "default": 6.0},
 		],
 	},
 	"sprint_jump": {
@@ -63,10 +63,10 @@ const TYPES: Dictionary = {
 		"lane": false,
 		"length": false,
 		"params": [
-			{"key": "trigger_offset", "label": "Warning before ramp (m)", "kind": "float", "min": 10.0, "max": 200.0, "step": 1.0, "default": 60.0},
-			{"key": "sprint_zone_length", "label": "Sprint zone length (m)", "kind": "float", "min": 5.0, "max": 100.0, "step": 1.0, "default": 30.0},
-			{"key": "required_effort", "label": "Required effort (taps)", "kind": "int", "min": 1, "max": 80, "step": 1, "default": 12},
-			{"key": "max_effort", "label": "Max effort (taps)", "kind": "int", "min": 1, "max": 120, "step": 1, "default": 20},
+			{"key": "trigger_offset", "label": "Warning before ramp (m)", "kind": "float", "min": 30.0, "max": 300.0, "step": 1.0, "default": 150.0},
+			{"key": "sprint_zone_length", "label": "Climb length (m)", "kind": "float", "min": 20.0, "max": 200.0, "step": 1.0, "default": 70.0},
+			{"key": "required_effort", "label": "Required effort (taps)", "kind": "int", "min": 1, "max": 80, "step": 1, "default": 16},
+			{"key": "max_effort", "label": "Max effort (taps)", "kind": "int", "min": 1, "max": 120, "step": 1, "default": 28},
 			{"key": "min_launch", "label": "Min launch strength", "kind": "float", "min": 0.5, "max": 20.0, "step": 0.5, "default": 4.0},
 			{"key": "max_launch", "label": "Max launch strength", "kind": "float", "min": 0.5, "max": 30.0, "step": 0.5, "default": 9.0},
 			{"key": "fail_outcome", "label": "If too slow", "kind": "enum", "options": ["hop", "stumble"], "default": "hop"},

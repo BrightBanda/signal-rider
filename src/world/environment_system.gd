@@ -27,9 +27,12 @@ var level: LevelData = null
 var conductor: MusicConductor = null
 var world_env: WorldEnvironment = null
 var sun: DirectionalLight3D = null
-var road_mat: StandardMaterial3D = null
+var road_mat: ShaderMaterial = null
+var scenery: Scenery = null
 var lane_mats: Array[StandardMaterial3D] = []
+var _extra_lines: Array[MeshInstance3D] = []
 var sky_mat: ProceduralSkyMaterial = null
+var pattern: AfricanPattern = null
 var current_look: Dictionary = {}
 var _shifts: Array[LevelEvent] = []
 var _base: Dictionary = {}
@@ -59,10 +62,14 @@ func _bind_scene(scene: Node) -> void:
 	sun = scene.get_node_or_null("Sun") as DirectionalLight3D
 	var mesh := scene.get_node_or_null("Track/TrackMesh") as MeshInstance3D
 	if mesh != null:
-		var m := mesh.get_surface_override_material(0) as StandardMaterial3D
+		var m := mesh.get_surface_override_material(0) as ShaderMaterial
 		if m != null:
 			road_mat = m.duplicate()
 			mesh.set_surface_override_material(0, road_mat)
+	# Neon African pattern: a faint backdrop ring on the horizon, not the road.
+	pattern = AfricanPattern.new()
+	pattern.name = "AfricanPattern"
+	add_child(pattern)
 	for lane_line in ["LeftLaneLine", "RightLaneLine"]:
 		var lm := scene.get_node_or_null("Track/LaneGuides/" + lane_line) as MeshInstance3D
 		if lm != null:
@@ -72,6 +79,29 @@ func _bind_scene(scene: Node) -> void:
 				own.emission_enabled = true
 				lm.set_surface_override_material(0, own)
 				lane_mats.append(own)
+	_add_lane_lights(scene)
+
+## Neon mode outlines the road: a glowing line on each edge, next to the two
+## lane dividers that already exist. Nothing glows down the middle of a lane.
+func _add_lane_lights(scene: Node) -> void:
+	var template := scene.get_node_or_null("Track/LaneGuides/LeftLaneLine") as MeshInstance3D
+	if template == null:
+		return
+	for side in [-1.0, 1.0]:
+		var line := MeshInstance3D.new()
+		line.mesh = template.mesh
+		line.transform = template.transform
+		line.position.x = side * 5.1
+		line.scale.x = 1.5
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.emission_enabled = true
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		line.material_override = mat
+		line.visible = false
+		template.get_parent().add_child(line)
+		_extra_lines.append(line)
+		lane_mats.append(mat)
 
 # --- evaluation ----------------------------------------------------------------
 
@@ -126,9 +156,26 @@ func apply_look(look: Dictionary) -> void:
 		sun.light_color = look["sun_color"]
 		sun.light_energy = look["sun_energy"]
 	if road_mat != null:
-		road_mat.albedo_color = look["road_color"]
+		road_mat.set_shader_parameter("tint", look["ground_tint"])
+	if scenery != null:
+		scenery.set_tint(look["ground_tint"])
 	for m in lane_mats:
 		m.albedo_color = look["lane_color"]
 		m.emission = look["lane_color"]
 		m.emission_energy_multiplier = look["lane_glow"]
+	for line in _extra_lines:
+		line.visible = float(look["lane_glow"]) > 0.05
+	NeonRim.set_intensity(float(look["hazard_glow"]))
+	var glow := float(look["lane_glow"])
+	for node in get_tree().get_nodes_in_group("dirt_ramp"):
+		((node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("tint", look["ground_tint"])
+	for node in get_tree().get_nodes_in_group("neon_edge"):
+		var edge := node as MeshInstance3D
+		edge.visible = glow > 0.05
+		var emat := edge.material_override as StandardMaterial3D
+		emat.albedo_color = look["lane_color"]
+		emat.emission = look["lane_color"]
+		emat.emission_energy_multiplier = glow
+	if pattern != null:
+		pattern.set_strength(float(look.get("pattern", 0.0)))
 	look_changed.emit(look)

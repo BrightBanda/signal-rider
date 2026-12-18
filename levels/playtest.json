@@ -58,7 +58,7 @@
 				"animal": "goat",
 				"direction": "left_to_right",
 				"trigger_lead": 45,
-				"crossing_speed": 3.0
+				"crossing_speed": 6.0
 			}
 		},
 		{
@@ -67,10 +67,10 @@
 			"trigger": "WORLD_DISTANCE",
 			"distance": 500,
 			"params": {
-				"trigger_offset": 70,
-				"sprint_zone_length": 40,
-				"required_effort": 8,
-				"max_effort": 14,
+				"trigger_offset": 150,
+				"sprint_zone_length": 70,
+				"required_effort": 16,
+				"max_effort": 28,
 				"min_launch": 4.0,
 				"max_launch": 9.0,
 				"fail_outcome": "hop",
@@ -157,10 +157,10 @@
 			"trigger": "WORLD_DISTANCE",
 			"distance": 1000,
 			"params": {
-				"trigger_offset": 70,
-				"sprint_zone_length": 40,
-				"required_effort": 10,
-				"max_effort": 16,
+				"trigger_offset": 150,
+				"sprint_zone_length": 70,
+				"required_effort": 16,
+				"max_effort": 28,
 				"min_launch": 4.0,
 				"max_launch": 9.0,
 				"fail_outcome": "stumble",
@@ -188,7 +188,7 @@
 				"animal": "goat",
 				"direction": "right_to_left",
 				"trigger_lead": 45,
-				"crossing_speed": 3.5
+				"crossing_speed": 6.0
 			}
 		},
 		{
@@ -230,7 +230,7 @@
 				"animal": "goat",
 				"direction": "left_to_right",
 				"trigger_lead": 50,
-				"crossing_speed": 4.0
+				"crossing_speed": 6.0
 			}
 		},
 		{
@@ -239,10 +239,10 @@
 			"trigger": "WORLD_DISTANCE",
 			"distance": 1480,
 			"params": {
-				"trigger_offset": 70,
-				"sprint_zone_length": 40,
-				"required_effort": 12,
-				"max_effort": 18,
+				"trigger_offset": 150,
+				"sprint_zone_length": 70,
+				"required_effort": 16,
+				"max_effort": 28,
 				"min_launch": 4.0,
 				"max_launch": 9.0,
 				"fail_outcome": "hop",

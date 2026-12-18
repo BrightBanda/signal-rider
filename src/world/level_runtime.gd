@@ -48,6 +48,7 @@ var wind: WindSystem = null
 var animals: AnimalSystem = null
 var sprint: SprintJumpSystem = null
 var environment: EnvironmentSystem = null
+var scenery: Scenery = null
 
 var _world_events: Array[LevelEvent] = []   # sorted by distance
 var _music_events: Array[LevelEvent] = []   # sorted by beat
@@ -84,6 +85,10 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	_world_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return start_distance(a) < start_distance(b))
 	_music_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return a.beat < b.beat)
 	_prepare_world()
+	scenery = Scenery.new()
+	scenery.name = "Scenery"
+	add_child(scenery)
+	scenery.build(level.regions, level.track_length, hash(level.level_id))
 	wind = WindSystem.new()
 	wind.name = "WindSystem"
 	add_child(wind)
@@ -113,6 +118,7 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	environment = EnvironmentSystem.new()
 	environment.name = "EnvironmentSystem"
 	add_child(environment)
+	environment.scenery = scenery
 	environment.setup(level, conductor, scene)
 	register_handler("environment_shift", environment.handle)
 	if debug_print:
@@ -244,6 +250,9 @@ func _spawn_obstacle(ev: LevelEvent) -> void:
 		return
 	var kind := String(ev.params.get("kind", "rock"))
 	var size: Vector3 = OBSTACLE_SIZES.get(kind, OBSTACLE_SIZES["rock"])
+	if kind == "rock" and scenery != null:
+		_spawn_rock(ev, size)
+		return
 	var box := CSGBox3D.new()
 	box.name = "Level_%s_%d" % [kind, ev.id]
 	box.size = size
@@ -255,7 +264,42 @@ func _spawn_obstacle(ev: LevelEvent) -> void:
 	# Sits on the ground (ground top is y = 0.5 in main.tscn).
 	obstacles_root.add_child(box)
 	box.global_position = Vector3(_lane_x(ev.lane), 0.5 + size.y * 0.5, -ev.distance)
+	# Neon outline (visible only in neon looks).
+	var glow := MeshInstance3D.new()
+	var glow_mesh := BoxMesh.new()
+	glow_mesh.size = size * 1.02
+	glow.mesh = glow_mesh
+	glow.material_override = NeonRim.get_material()
+	box.add_child(glow)
 	_spawned[ev.id] = box
+
+## A rock is a real rock model on a box collider that matches its size.
+func _spawn_rock(ev: LevelEvent, size: Vector3) -> void:
+	var meshes := scenery.get_prop_meshes("boulder" if ev.id % 2 == 0 else "rock")
+	if meshes.is_empty():
+		return
+	var mesh := meshes[0] as ArrayMesh
+	var box := mesh.get_aabb()
+	var height := size.y * (1.0 + 0.15 * float(ev.id % 3))
+	var s := minf(height / maxf(box.size.y, 0.001), 2.3 / maxf(maxf(box.size.x, box.size.z), 0.001))
+	var dims := box.size * s
+	var body := StaticBody3D.new()
+	body.name = "Level_rock_%d" % ev.id
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(maxf(dims.x, 1.0), dims.y, maxf(dims.z, 1.0))
+	shape.shape = bs
+	body.add_child(shape)
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.scale = Vector3.ONE * s
+	visual.rotation.y = PI * float(ev.id % 2)
+	visual.position.y = -dims.y * 0.5 - 0.04
+	visual.material_overlay = NeonRim.get_material()
+	body.add_child(visual)
+	obstacles_root.add_child(body)
+	body.global_position = Vector3(_lane_x(ev.lane), 0.5 + dims.y * 0.5, -ev.distance)
+	_spawned[ev.id] = body
 
 # Obstacles are physical and always present; the start/end hooks just mark
 # when the bike passes them (useful for debug and scoring later).

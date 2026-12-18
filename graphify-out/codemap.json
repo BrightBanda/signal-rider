@@ -19,11 +19,14 @@
   "src/core/chase_camera.gd": {
    "class": "ChaseCamera",
    "extends": "Camera3D",
-   "lines": 93,
+   "lines": 146,
    "signals": [],
    "funcs": [
     "kick_fov",
     "set_fov_boost",
+    "shake",
+    "dip",
+    "nudge",
     "_ready",
     "_process"
    ]
@@ -31,7 +34,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 272,
+   "lines": 304,
    "signals": [
     [
      "game_over",
@@ -50,6 +53,7 @@
     "_find_bike",
     "_ready",
     "_load_session_chart",
+    "_add_default_scenery",
     "_load_session_level",
     "_start_level",
     "_apply_chart",
@@ -57,6 +61,9 @@
     "_clear_preview_settings",
     "_process",
     "_on_signal_died",
+    "_on_bike_crashed",
+    "_on_bike_stunned",
+    "_cut_music_for_crash",
     "_on_clip_ended",
     "_end_run",
     "is_game_over",
@@ -497,7 +504,7 @@
   "src/ui/hud/hud.gd": {
    "class": "HUD",
    "extends": "CanvasLayer",
-   "lines": 177,
+   "lines": 327,
    "signals": [
     [
      "pause_requested",
@@ -530,6 +537,15 @@
     "_on_signal_spawned",
     "_update_signal_display",
     "_update_speed",
+    "_build_feedback_ui",
+    "_make_vignette_texture",
+    "_update_feedback",
+    "_on_bike_crashed",
+    "_on_bike_stunned",
+    "_flash_hit",
+    "_on_tuck_changed",
+    "_on_near_miss",
+    "show_popup",
     "show_message",
     "_format_number",
     "get_max_combo",
@@ -669,10 +685,21 @@
     "_on_close_pressed"
    ]
   },
+  "src/world/african_pattern.gd": {
+   "class": "AfricanPattern",
+   "extends": "MeshInstance3D",
+   "lines": 138,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "set_strength"
+   ]
+  },
   "src/world/animal_system.gd": {
    "class": "AnimalSystem",
    "extends": "Node",
-   "lines": 93,
+   "lines": 135,
    "signals": [
     [
      "crossing_started",
@@ -688,6 +715,7 @@
     "handle",
     "_road_half",
     "_spawn",
+    "_make_stag",
     "_physics_process",
     "step",
     "active_count"
@@ -706,7 +734,7 @@
   "src/world/environment_system.gd": {
    "class": "EnvironmentSystem",
    "extends": "Node",
-   "lines": 135,
+   "lines": 182,
    "signals": [
     [
      "look_changed",
@@ -716,6 +744,7 @@
    "funcs": [
     "setup",
     "_bind_scene",
+    "_add_lane_lights",
     "handle",
     "_process",
     "look_at_beat",
@@ -725,7 +754,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 258,
+   "lines": 309,
    "signals": [
     [
      "event_started",
@@ -757,13 +786,14 @@
     "_spawn_if_near",
     "_lane_x",
     "_spawn_obstacle",
+    "_spawn_rock",
     "_handle_obstacle"
    ]
   },
   "src/world/near_miss_system.gd": {
    "class": "NearMissSystem",
    "extends": "Node",
-   "lines": 263,
+   "lines": 272,
    "signals": [
     [
      "near_miss",
@@ -787,7 +817,39 @@
     "_award_candidate",
     "_clear_candidate",
     "has_candidate",
-    "get_candidate"
+    "get_candidate",
+    "get_last_dodge_direction"
+   ]
+  },
+  "src/world/neon_rim.gd": {
+   "class": "NeonRim",
+   "extends": "RefCounted",
+   "lines": 22,
+   "signals": [],
+   "funcs": [
+    "get_material",
+    "set_intensity",
+    "apply_to"
+   ]
+  },
+  "src/world/scenery.gd": {
+   "class": "Scenery",
+   "extends": "Node3D",
+   "lines": 261,
+   "signals": [],
+   "funcs": [
+    "is_biome",
+    "build",
+    "set_tint",
+    "_build_ground",
+    "_biome_at",
+    "_scatter",
+    "_add_multimesh",
+    "_flat_material",
+    "get_prop_meshes",
+    "_get_meshes",
+    "_collect",
+    "_merge"
    ]
   },
   "src/world/signal_fragment.gd": {
@@ -806,7 +868,7 @@
   "src/world/signal_orb_view.gd": {
    "class": "SignalOrbView",
    "extends": "Node3D",
-   "lines": 353,
+   "lines": 367,
    "signals": [],
    "funcs": [
     "_ready",
@@ -820,7 +882,9 @@
     "_on_signal_died",
     "_spawn_fragments",
     "_update_fragments",
+    "_on_near_miss",
     "get_fragment_count",
+    "get_near_miss_pulse",
     "get_visual_state_color",
     "get_trail_count"
    ]
@@ -828,7 +892,7 @@
   "src/world/sprint_jump_system.gd": {
    "class": "SprintJumpSystem",
    "extends": "Node",
-   "lines": 226,
+   "lines": 313,
    "signals": [
     [
      "sprint_started",
@@ -853,6 +917,11 @@
     "add_effort",
     "_takeoff",
     "add_ramp",
+    "_quad",
+    "_tri",
+    "_zone_length",
+    "_profile",
+    "slope_height",
     "_lift_on_ramp",
     "_required_fraction",
     "_beat",
@@ -863,10 +932,50 @@
     "_message"
    ]
   },
+  "src/world/wind_lines.gd": {
+   "class": "WindLines",
+   "extends": "Node3D",
+   "lines": 573,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "setup",
+    "_on_wind_started",
+    "_on_wind_ended",
+    "_on_wind_pushed",
+    "_on_jumped",
+    "_on_landed",
+    "_on_near_miss",
+    "_on_bike_crashed",
+    "_on_bike_stunned",
+    "_trigger_hit",
+    "_process",
+    "_update_cross",
+    "_update_leaves",
+    "_update_speed",
+    "_update_burst",
+    "_update_streams",
+    "_update_dust",
+    "_update_debris",
+    "_start_burst",
+    "_spawn_dust",
+    "_spawn_debris",
+    "_build_pools",
+    "_make_visual",
+    "_set_pool_visible",
+    "_set_streak_alpha",
+    "_place_cross",
+    "_place_speed",
+    "_place_burst",
+    "_place_leaf",
+    "_place_stream",
+    "_camera"
+   ]
+  },
   "src/world/wind_system.gd": {
    "class": "WindSystem",
    "extends": "Node",
-   "lines": 107,
+   "lines": 222,
    "signals": [
     [
      "wind_started",
@@ -891,7 +1000,11 @@
     "handle",
     "_physics_process",
     "step",
-    "_show_marker"
+    "_process",
+    "_show_marker",
+    "_build_marker",
+    "_make_chevron",
+    "_make_marker_material"
    ]
   },
   "editor/chart_editor.gd": {
@@ -1413,7 +1526,7 @@
   "editor/level/level_data.gd": {
    "class": "LevelData",
    "extends": "RefCounted",
-   "lines": 203,
+   "lines": 217,
    "signals": [],
    "funcs": [
     "new_event",
@@ -2060,6 +2173,20 @@
   ],
   [
    "src/core/game_manager.gd",
+   "rider",
+   null,
+   "crashed",
+   "_on_bike_crashed"
+  ],
+  [
+   "src/core/game_manager.gd",
+   "rider",
+   null,
+   "stunned",
+   "_on_bike_stunned"
+  ],
+  [
+   "src/core/game_manager.gd",
    "conductor",
    null,
    "clip_ended",
@@ -2207,17 +2334,45 @@
   ],
   [
    "src/ui/hud/hud.gd",
-   "signal_system",
-   null,
+   "_signal_system",
+   "Node",
    "signal_collected",
    "_on_signal_collected"
   ],
   [
    "src/ui/hud/hud.gd",
-   "signal_system",
-   null,
+   "_signal_system",
+   "Node",
    "signal_spawned",
    "_on_signal_spawned"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_signal_system",
+   "Node",
+   "near_miss",
+   "_on_near_miss"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_bike",
+   "Node",
+   "crashed",
+   "_on_bike_crashed"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_bike",
+   "Node",
+   "stunned",
+   "_on_bike_stunned"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_bike",
+   "Node",
+   "tuck_changed",
+   "_on_tuck_changed"
   ],
   [
    "src/ui/hud/hud.gd",
@@ -2486,11 +2641,74 @@
    "_on_signal_died"
   ],
   [
+   "src/world/signal_orb_view.gd",
+   "near",
+   null,
+   "near_miss",
+   "_on_near_miss"
+  ],
+  [
    "src/world/sprint_jump_system.gd",
    "bike.pedal_input",
    "Bike",
    "pedal_pressed",
    "_on_pedal"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "wind",
+   "WindSystem",
+   "wind_started",
+   "_on_wind_started"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "wind",
+   "WindSystem",
+   "wind_ended",
+   "_on_wind_ended"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "wind",
+   "WindSystem",
+   "pushed",
+   "_on_wind_pushed"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "bike",
+   "Bike",
+   "jumped",
+   "_on_jumped"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "bike",
+   "Bike",
+   "landed",
+   "_on_landed"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "bike",
+   "Bike",
+   "crashed",
+   "_on_bike_crashed"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "bike",
+   "Bike",
+   "stunned",
+   "_on_bike_stunned"
+  ],
+  [
+   "src/world/wind_lines.gd",
+   "near",
+   null,
+   "near_miss",
+   "_on_near_miss"
   ],
   [
    "editor/chart_editor.gd",
@@ -3589,6 +3807,7 @@
    "MusicConductor",
    "RhythmJudge",
    "RhythmRewards",
+   "Scenery",
    "SignalSystem"
   ],
   "src/core/rhythm_judge.gd": [
@@ -3637,15 +3856,22 @@
   "src/ui/menus/settings_menu.gd": [
    "SettingsStore"
   ],
+  "src/world/african_pattern.gd": [
+   "EnvironmentSystem"
+  ],
   "src/world/animal_system.gd": [
    "Bike",
-   "LevelEvent"
+   "LevelEvent",
+   "NeonRim"
   ],
   "src/world/environment_system.gd": [
+   "AfricanPattern",
    "EnvironmentPresets",
    "LevelData",
    "LevelEvent",
-   "MusicConductor"
+   "MusicConductor",
+   "NeonRim",
+   "Scenery"
   ],
   "src/world/level_runtime.gd": [
    "AnimalSystem",
@@ -3656,8 +3882,11 @@
    "LevelEvent",
    "LevelEventSchema",
    "MusicConductor",
+   "NeonRim",
    "RhythmJudge",
+   "Scenery",
    "SprintJumpSystem",
+   "WindLines",
    "WindSystem"
   ],
   "src/world/signal_fragment.gd": [
@@ -3665,6 +3894,7 @@
   ],
   "src/world/signal_orb_view.gd": [
    "Bike",
+   "NearMissSystem",
    "SignalSystem"
   ],
   "src/world/sprint_jump_system.gd": [
@@ -3674,6 +3904,13 @@
    "LevelEvent",
    "MusicConductor",
    "RhythmJudge"
+  ],
+  "src/world/wind_lines.gd": [
+   "Bike",
+   "ChaseCamera",
+   "LevelEvent",
+   "NearMissSystem",
+   "WindSystem"
   ],
   "src/world/wind_system.gd": [
    "Bike",
@@ -3715,7 +3952,8 @@
   ],
   "editor/level/level_data.gd": [
    "LevelEvent",
-   "LevelEventSchema"
+   "LevelEventSchema",
+   "Scenery"
   ],
   "editor/level/level_event.gd": [
    "LevelEventSchema"
@@ -3846,7 +4084,8 @@
     "res://src/core/chase_camera.gd",
     "res://src/player/pedal_input.gd",
     "res://src/world/near_miss_system.gd",
-    "res://src/player/rider_animator.gd"
+    "res://src/player/rider_animator.gd",
+    "res://src/world/wind_lines.gd"
    ],
    "instances": [
     "res://assets/riders/rider.glb",

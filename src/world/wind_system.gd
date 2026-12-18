@@ -7,7 +7,9 @@ class_name WindSystem
 # While the bike is inside a wind zone, wind pressure builds up. When it
 # reaches PUSH_THRESHOLD the bike is shoved one lane in the wind's direction
 # and the pressure resets. Tucking (hold S / Down) reduces how fast pressure
-# builds by the zone's `tuck_reduction` (1.0 = a tucked rider is never moved).
+# builds by the zone's `tuck_reduction` and sheds TUCK_DRAIN per second, so a
+# tucked rider holds their lane. Pressure builds slowly enough to leave about
+# three seconds to tuck.
 # Pressure drains when no wind is active.
 #
 # Wind is a world-position effect: it is driven by the LevelRuntime zone
@@ -19,9 +21,10 @@ signal wind_ended(ev: LevelEvent)
 signal pressure_changed(pressure: float)   # 0..1
 signal pushed(direction: int)
 
-const PUSH_THRESHOLD: float = 0.6   # strength-seconds of wind needed per push
+const PUSH_THRESHOLD: float = 1.6   # strength-seconds of wind needed per push (a ~3 s window to tuck)
+const TUCK_DRAIN: float = 0.5       # pressure a tucked rider sheds per second
 const DRAIN_RATE: float = 1.0
-const MARKER_CHEVRON_ALPHA: float = 0.55
+const MARKER_CHEVRON_ALPHA: float = 0.22
 const CHEVRON_SPACING_Z: float = 7.0
 const CHEVRON_SCROLL_SPEED: float = 2.6
 const CHEVRON_ROW_A := [-3.2, 0.0, 3.2]
@@ -81,7 +84,12 @@ func step(delta: float) -> void:
 			rate += strength
 			if float(ev.params.get("strength", 0.0)) > float(best.params.get("strength", 0.0)):
 				best = ev
-		pressure += rate * delta
+		if tucking:
+			# A tucked rider holds their line: pressure only builds if the wind
+			# is stronger than the tuck can shed.
+			pressure = maxf(0.0, pressure + (rate - TUCK_DRAIN) * delta)
+		else:
+			pressure += rate * delta
 		if pressure >= PUSH_THRESHOLD:
 			pressure = 0.0
 			var dir := 1 if String(best.params.get("direction", "right")) == "right" else -1
@@ -113,7 +121,7 @@ func _process(delta: float) -> void:
 				x += wrap
 			pivot.position.x = x
 			mat.albedo_color.a = MARKER_CHEVRON_ALPHA \
-				+ 0.2 * sin(_pulse * 3.2 + float(entry["phase"]))
+				+ 0.04 * sin(_pulse * 3.2 + float(entry["phase"]))
 
 # Floor telegraph for a wind zone: a faint strip plus chevron arrows that point
 # and slide in the zone's actual push direction, so the direction is readable
@@ -150,7 +158,7 @@ func _build_marker(ev: LevelEvent) -> Node3D:
 	var strip_mesh := BoxMesh.new()
 	strip_mesh.size = Vector3(width, 0.02, length)
 	strip.mesh = strip_mesh
-	strip.material_override = _make_marker_material(Color(0.4, 0.8, 0.9, 0.1))
+	strip.material_override = _make_marker_material(Color(0.4, 0.8, 0.9, 0.04))
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(strip)
 

@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://c8qay2pulhn1w" path="res://src/world/signal_orb_view.gd" id="9"]
 [ext_resource type="Script" uid="uid://cq05ab0tf1gc4" path="res://src/world/signal_fragment.gd" id="10"]
 [ext_resource type="PackedScene" path="res://src/ui/hud/hud.tscn" id="11"]
+[ext_resource type="Shader" path="res://src/world/dirt_road.gdshader" id="12"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.298, 0.478, 0.780392, 1)
@@ -25,13 +26,14 @@ sky_material = SubResource("ProceduralSkyMaterial_1")
 background_mode = 2
 sky = SubResource("Sky_1")
 ambient_light_source = 3
+ambient_light_energy = 0.6
 tonemap_mode = 2
 
 [sub_resource type="PlaneMesh" id="3"]
 size = Vector2(100, 100)
 
-[sub_resource type="StandardMaterial3D" id="GroundMat"]
-albedo_color = Color(0.419608, 0.501961, 0.321569, 1)
+[sub_resource type="ShaderMaterial" id="GroundMat"]
+shader = ExtResource("12")
 
 [sub_resource type="BoxShape3D" id="4"]
 size = Vector3(14, 1, 680)
@@ -52,15 +54,17 @@ roughness = 0.8
 environment = SubResource("Environment_1")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=2007]
-transform = Transform3D(1, 0, 0, 0, 0.5, -0.866025, 0, 0.866025, 0.5, 0, 20, 0)
+transform = Transform3D(0.819152, 0.439385, -0.368688, 0, 0.642788, 0.766044, 0.573576, -0.627507, 0.526541, 0, 20, 0)
 light_color = Color(0.984314, 0.941176, 0.85098, 1)
-light_energy = 1.2
+light_energy = 0.75
 shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 45.0
 
 [node name="Track" type="StaticBody3D" parent="." unique_id=2002]
 
 [node name="TrackMesh" type="MeshInstance3D" parent="Track" unique_id=2003]
-transform = Transform3D(0.12, 0, 0, 0, 1, 0, 0, 0, 6.8, 0, 0, -260)
+transform = Transform3D(0.12, 0, 0, 0, 1, 0, 0, 0, 6.8, 0, 0.5, -260)
 mesh = SubResource("3")
 surface_material_override/0 = SubResource("GroundMat")
 
@@ -71,12 +75,12 @@ shape = SubResource("4")
 [node name="LaneGuides" type="Node3D" parent="Track" unique_id=2014]
 
 [node name="LeftLaneLine" type="MeshInstance3D" parent="Track/LaneGuides" unique_id=2015]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0.02, -260)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0.51, -260)
 mesh = SubResource("LaneLineMesh")
 surface_material_override/0 = SubResource("LaneLineMat")
 
 [node name="RightLaneLine" type="MeshInstance3D" parent="Track/LaneGuides" unique_id=2016]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0.02, -260)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0.51, -260)
 mesh = SubResource("LaneLineMesh")
 surface_material_override/0 = SubResource("LaneLineMat")
 

@@ -94,6 +94,7 @@ func _load_session_chart() -> void:
 	if not level_path.is_empty():
 		_load_session_level(level_path)
 		return
+	_add_default_scenery()
 	var preview_path := String(ProjectSettings.get_setting("signal_rider/preview_chart", ""))
 	var chart_path := preview_path
 	if chart_path.is_empty():
@@ -116,6 +117,13 @@ func _load_session_chart() -> void:
 
 ## Play a level from the Level Editor: its chart supplies the song and notes,
 ## and a LevelRuntime plays its world and music events on top.
+## Plain chart runs have no level, so give them savanna along the whole road.
+func _add_default_scenery() -> void:
+	var scenery := Scenery.new()
+	scenery.name = "Scenery"
+	get_parent().add_child(scenery)
+	scenery.build([], 600.0)
+
 func _load_session_level(level_path: String) -> void:
 	var level := LevelData.load_from(level_path)
 	if level == null:

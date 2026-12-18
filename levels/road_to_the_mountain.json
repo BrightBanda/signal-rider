@@ -1,0 +1,304 @@
+{
+	"version": 1,
+	"id": "road_to_the_mountain",
+	"name": "Road to the Mountain",
+	"song_path": "res://assets/music/Inst.ogg",
+	"chart_path": "res://charts/Inst.json",
+	"environment": "natural",
+	"track_length": 1650.0,
+	"regions": [
+		{
+			"distance": 0,
+			"biome": "savanna"
+		},
+		{
+			"distance": 560,
+			"biome": "forest"
+		},
+		{
+			"distance": 1110,
+			"biome": "mountain"
+		}
+	],
+	"events": [
+		{
+			"id": 1,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 90,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 1
+		},
+		{
+			"id": 2,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 150,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 0
+		},
+		{
+			"id": 3,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 195,
+			"params": {
+				"kind": "pothole"
+			},
+			"lane": 2
+		},
+		{
+			"id": 4,
+			"type": "animal_crossing",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 270,
+			"params": {
+				"animal": "goat",
+				"direction": "left_to_right",
+				"trigger_lead": 45,
+				"crossing_speed": 6.0
+			}
+		},
+		{
+			"id": 5,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 340,
+			"params": {
+				"kind": "cart"
+			},
+			"lane": 1
+		},
+		{
+			"id": 6,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 400,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 0
+		},
+		{
+			"id": 7,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 400,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 1
+		},
+		{
+			"id": 8,
+			"type": "animal_crossing",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 470,
+			"params": {
+				"animal": "chicken",
+				"direction": "right_to_left",
+				"trigger_lead": 40,
+				"crossing_speed": 2.5
+			}
+		},
+		{
+			"id": 9,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 530,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 2
+		},
+		{
+			"id": 10,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 610,
+			"params": {
+				"kind": "pothole"
+			},
+			"lane": 0
+		},
+		{
+			"id": 11,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 650,
+			"params": {
+				"kind": "pothole"
+			},
+			"lane": 2
+		},
+		{
+			"id": 12,
+			"type": "wind_zone",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 700,
+			"params": {
+				"direction": "right",
+				"strength": 0.55,
+				"tuck_reduction": 0.7
+			},
+			"length": 90
+		},
+		{
+			"id": 13,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 830,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 1
+		},
+		{
+			"id": 14,
+			"type": "animal_crossing",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 900,
+			"params": {
+				"animal": "goat",
+				"direction": "right_to_left",
+				"trigger_lead": 45,
+				"crossing_speed": 6.0
+			}
+		},
+		{
+			"id": 15,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 960,
+			"params": {
+				"kind": "cart"
+			},
+			"lane": 0
+		},
+		{
+			"id": 16,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1000,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 2
+		},
+		{
+			"id": 17,
+			"type": "sprint_jump",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1090,
+			"params": {
+				"trigger_offset": 150,
+				"sprint_zone_length": 70,
+				"required_effort": 16,
+				"max_effort": 28,
+				"min_launch": 5,
+				"max_launch": 10,
+				"fail_outcome": "hop",
+				"fail_speed_penalty": 15
+			}
+		},
+		{
+			"id": 18,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1190,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 1
+		},
+		{
+			"id": 19,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1240,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 0
+		},
+		{
+			"id": 20,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1240,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 2
+		},
+		{
+			"id": 21,
+			"type": "wind_zone",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1290,
+			"params": {
+				"direction": "left",
+				"strength": 0.7,
+				"tuck_reduction": 0.7
+			},
+			"length": 100
+		},
+		{
+			"id": 22,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1430,
+			"params": {
+				"kind": "cart"
+			},
+			"lane": 2
+		},
+		{
+			"id": 23,
+			"type": "animal_crossing",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1490,
+			"params": {
+				"animal": "goat",
+				"direction": "left_to_right",
+				"trigger_lead": 45,
+				"crossing_speed": 6.0
+			}
+		},
+		{
+			"id": 24,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1550,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 0
+		},
+		{
+			"id": 25,
+			"type": "obstacle",
+			"trigger": "WORLD_DISTANCE",
+			"distance": 1590,
+			"params": {
+				"kind": "rock"
+			},
+			"lane": 1
+		},
+		{
+			"id": 26,
+			"type": "environment_shift",
+			"trigger": "MUSIC_BEAT",
+			"beat": 104,
+			"params": {
+				"preset": "sunset",
+				"mode": "gradual_after",
+				"transition_beats": 24
+			}
+		}
+	]
+}

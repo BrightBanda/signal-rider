@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "levels/playtest.json": {
-    "mtime": 1797346298.7735198,
-    "seen": 1797411343.312176,
-    "ast_hash": "0e53949528682095ddafbabac5712028",
+    "mtime": 1797560712.2785854,
+    "seen": 1797560766.8855467,
+    "ast_hash": "9ebafe71e77bbeee0519e4acc581d053",
     "semantic_hash": ""
   },
   "tools/codemap.py": {
@@ -171,6 +171,12 @@
     "mtime": 1797341934.2812176,
     "seen": 1797411343.3122325,
     "ast_hash": "643b125398af094a978a0fd4f41fa685",
+    "semantic_hash": ""
+  },
+  "levels/road_to_the_mountain.json": {
+    "mtime": 1797560712.2795672,
+    "seen": 1797560766.8855512,
+    "ast_hash": "0454b00c5216034d6e7c9222c5e4c0f1",
     "semantic_hash": ""
   },
   "package-lock.json": {
