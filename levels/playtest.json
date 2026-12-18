@@ -69,8 +69,8 @@
 			"params": {
 				"trigger_offset": 150,
 				"sprint_zone_length": 70,
-				"required_effort": 16,
-				"max_effort": 28,
+				"required_effort": 8,
+				"max_effort": 14,
 				"min_launch": 4.0,
 				"max_launch": 9.0,
 				"fail_outcome": "hop",
@@ -159,8 +159,8 @@
 			"params": {
 				"trigger_offset": 150,
 				"sprint_zone_length": 70,
-				"required_effort": 16,
-				"max_effort": 28,
+				"required_effort": 8,
+				"max_effort": 14,
 				"min_launch": 4.0,
 				"max_launch": 9.0,
 				"fail_outcome": "stumble",
@@ -241,8 +241,8 @@
 			"params": {
 				"trigger_offset": 150,
 				"sprint_zone_length": 70,
-				"required_effort": 16,
-				"max_effort": 28,
+				"required_effort": 8,
+				"max_effort": 14,
 				"min_launch": 4.0,
 				"max_launch": 9.0,
 				"fail_outcome": "hop",

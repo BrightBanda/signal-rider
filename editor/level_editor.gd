@@ -217,11 +217,19 @@ func _build_ui() -> void:
 	center.add_child(track_panel)
 	var track_box := VBoxContainer.new()
 	track_panel.add_child(track_box)
-	var track_caption := _label("Track  —  world events by distance and lane", 13, Color(0.6, 0.7, 0.9))
+	var track_head := HBoxContainer.new()
+	track_head.add_theme_constant_override("separation", 6)
+	track_box.add_child(track_head)
+	var track_caption := _label("Track  —  distance (m) and run time (teal)  ·  wheel zooms, Shift+wheel pans", 13, Color(0.6, 0.7, 0.9))
 	track_caption.clip_text = true
-	track_box.add_child(track_caption)
+	track_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	track_head.add_child(track_caption)
 	track_view = LevelTrackView.new()
+	track_head.add_child(_button("−", "Zoom out", func(): track_view.zoom(1.4)))
+	track_head.add_child(_button("+", "Zoom in", func(): track_view.zoom(0.7)))
+	track_head.add_child(_button("Fit", "Show the whole track", func(): track_view.fit_all()))
 	track_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	track_view.time_speed = NOTE_GUIDE_SPEED
 	track_view.custom_minimum_size = Vector2(300, 150)
 	track_box.add_child(track_view)
 	track_scroll = _scrollbar()
@@ -284,6 +292,7 @@ func _build_ui() -> void:
 	beat_strip.edit_changed.connect(_on_drag_changed)
 	beat_strip.delete_requested.connect(_delete_event)
 	beat_strip.seek_requested.connect(_seek_beat)
+	track_view.seek_requested.connect(_on_track_seek)
 	_set_tool("select")
 
 ## A thick, easy-to-grab horizontal scrollbar.
@@ -350,7 +359,17 @@ func _load_song() -> void:
 ## The bike cruises at about this speed, so a note at time t is reached near
 ## t * speed metres. Real speed varies a little with pedalling, so the dots
 ## are a guide for placing events, not an exact position.
-const NOTE_GUIDE_SPEED: float = 20.0
+const NOTE_GUIDE_SPEED: float = 20.0   # also the speed behind the track's time lines
+
+## Track distance for a song time, and back (the guide speed again).
+func _song_to_distance(sec: float) -> float:
+	return maxf(sec - maxf(chart.clip_start_sec if chart != null else 0.0, 0.0), 0.0) * NOTE_GUIDE_SPEED
+
+func _on_track_seek(distance: float) -> void:
+	if _player.stream == null:
+		return
+	var origin := maxf(chart.clip_start_sec if chart != null else 0.0, 0.0)
+	_seek_beat(_sec_to_beat(distance / NOTE_GUIDE_SPEED + origin))
 
 func _refresh_note_marks() -> void:
 	var starts := PackedFloat32Array()
@@ -402,6 +421,7 @@ func _update_play_button() -> void:
 func _show_song_position(follow: bool) -> void:
 	var beat := _sec_to_beat(_song_pos)
 	beat_strip.set_playhead(beat, follow)
+	track_view.set_playhead(_song_to_distance(_song_pos), follow)
 	lbl_time.text = "%d:%04.1f   beat %.1f" % [int(_song_pos) / 60, fmod(_song_pos, 60.0), beat]
 
 # ---------------------------------------------------------------------------

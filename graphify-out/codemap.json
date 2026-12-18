@@ -1607,7 +1607,7 @@
   "editor/level/track_view.gd": {
    "class": "LevelTrackView",
    "extends": "Control",
-   "lines": 390,
+   "lines": 454,
    "signals": [
     [
      "place_requested",
@@ -1632,15 +1632,21 @@
     [
      "cursor_info",
      "(text: String)"
+    ],
+    [
+     "seek_requested",
+     "(distance: float)"
     ]
    ],
    "funcs": [
     "_ready",
+    "set_playhead",
     "set_note_marks",
     "set_level",
     "set_selected",
     "set_tool",
     "fit_all",
+    "zoom",
     "show_distance",
     "get_view",
     "set_view",
@@ -1662,6 +1668,8 @@
     "_on_motion",
     "_draw",
     "_draw_note_marks",
+    "_draw_time_lines",
+    "_draw_playhead",
     "_draw_grid",
     "_draw_gutter",
     "_draw_event"
@@ -1670,7 +1678,7 @@
   "editor/level_editor.gd": {
    "class": "LevelEditor",
    "extends": "Control",
-   "lines": 1039,
+   "lines": 1059,
    "signals": [],
    "funcs": [
     "_ready",
@@ -1685,6 +1693,8 @@
     "_sync_scrollbar",
     "_process",
     "_load_song",
+    "_song_to_distance",
+    "_on_track_seek",
     "_refresh_note_marks",
     "_sec_to_beat",
     "_beat_to_sec",
@@ -3616,6 +3626,13 @@
    "LevelBeatStrip",
    "seek_requested",
    "_seek_beat"
+  ],
+  [
+   "editor/level_editor.gd",
+   "track_view",
+   "LevelTrackView",
+   "seek_requested",
+   "_on_track_seek"
   ],
   [
    "editor/level_editor.gd",

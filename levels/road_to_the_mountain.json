@@ -197,8 +197,8 @@
 			"params": {
 				"trigger_offset": 150,
 				"sprint_zone_length": 70,
-				"required_effort": 16,
-				"max_effort": 28,
+				"required_effort": 8,
+				"max_effort": 14,
 				"min_launch": 5,
 				"max_launch": 10,
 				"fail_outcome": "hop",

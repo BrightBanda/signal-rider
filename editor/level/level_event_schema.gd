@@ -65,8 +65,8 @@ const TYPES: Dictionary = {
 		"params": [
 			{"key": "trigger_offset", "label": "Warning before ramp (m)", "kind": "float", "min": 30.0, "max": 300.0, "step": 1.0, "default": 150.0},
 			{"key": "sprint_zone_length", "label": "Downhill length (m)", "kind": "float", "min": 20.0, "max": 200.0, "step": 1.0, "default": 70.0},
-			{"key": "required_effort", "label": "Required effort (taps)", "kind": "int", "min": 1, "max": 80, "step": 1, "default": 16},
-			{"key": "max_effort", "label": "Max effort (taps)", "kind": "int", "min": 1, "max": 120, "step": 1, "default": 28},
+			{"key": "required_effort", "label": "Required effort (taps)", "kind": "int", "min": 1, "max": 80, "step": 1, "default": 8},
+			{"key": "max_effort", "label": "Max effort (taps)", "kind": "int", "min": 1, "max": 120, "step": 1, "default": 14},
 			{"key": "min_launch", "label": "Min launch strength", "kind": "float", "min": 0.5, "max": 20.0, "step": 0.5, "default": 4.0},
 			{"key": "max_launch", "label": "Max launch strength", "kind": "float", "min": 0.5, "max": 30.0, "step": 0.5, "default": 9.0},
 			{"key": "fail_outcome", "label": "If too slow", "kind": "enum", "options": ["hop", "stumble"], "default": "hop"},

@@ -10,7 +10,7 @@ class_name LevelTrackView
 # on the beat strip, so a physical object never looks tied to a beat.
 #
 # Mouse: click = select / place with a palette tool, drag = move, drag the
-# end of a wind zone = resize, wheel = pan, Ctrl+wheel = zoom, middle-drag =
+# end of a wind zone = resize, wheel = zoom, Shift+wheel = pan, middle-drag =
 # pan, right-click = delete.
 # ---------------------------------------------------------------------------
 
@@ -20,6 +20,7 @@ signal edit_started          # emitted once before an edit changes data (for und
 signal edit_changed          # emitted while data changes (move / resize)
 signal delete_requested(ev: LevelEvent)
 signal cursor_info(text: String)
+signal seek_requested(distance: float)   # click on the ruler to move the song position
 
 const GUTTER: float = 70.0
 const RULER_H: float = 30.0
@@ -33,6 +34,9 @@ const C_GRID_MAJOR := Color(0.6, 0.7, 0.9, 0.35)
 const C_TEXT := Color(0.85, 0.9, 1.0)
 const C_FRAME := Color(0.2, 0.28, 0.42, 0.8)
 const C_SEL := Color(1, 1, 1)
+const C_PLAYHEAD := Color(0.0, 0.9, 1.0)
+const C_TIME := Color(0.3, 0.85, 0.9, 0.16)
+const C_TIME_TEXT := Color(0.4, 0.9, 0.95, 0.75)
 const C_NOTE_DOT := Color(1.0, 0.92, 0.55, 0.3)
 
 var level: LevelData = null
@@ -42,6 +46,10 @@ var note_ends: PackedFloat32Array = PackedFloat32Array()
 var selected: LevelEvent = null
 var tool: String = "select"      # "select" or an event type name
 var snap_m: float = 1.0
+## Metres per second, used only to draw time lines (the bike's cruise speed).
+var time_speed: float = 20.0
+## Where the song is playing, as a track distance (-1 = hidden).
+var playhead: float = -1.0
 
 var _start: float = 0.0           # first visible metre
 var _visible: float = 200.0       # metres across the view
@@ -58,6 +66,13 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_STOP
 	focus_mode = FOCUS_CLICK
+
+## Move the playhead, paging the view along while the song plays.
+func set_playhead(distance: float, follow: bool) -> void:
+	playhead = distance
+	if follow and (distance < _start or distance > _start + _visible * 0.9):
+		_start = clampf(distance - _visible * 0.1, 0.0, maxf(0.0, _max_start()))
+	queue_redraw()
 
 func set_note_marks(starts: PackedFloat32Array, ends: PackedFloat32Array) -> void:
 	note_starts = starts
@@ -84,6 +99,20 @@ func fit_all() -> void:
 	_visible = maxf(level.track_length, 20.0)
 	queue_redraw()
 
+const MIN_VISIBLE: float = 8.0
+
+## Zoom about a screen x (factor < 1 zooms in). Keeps that point under the mouse.
+func zoom(factor: float, anchor_x: float = -1.0) -> void:
+	if level == null:
+		return
+	if anchor_x < GUTTER:
+		anchor_x = GUTTER + _view_w() * 0.5
+	var anchor := _dist(anchor_x)
+	var ratio := (anchor - _start) / _visible
+	_visible = clampf(_visible * factor, MIN_VISIBLE, maxf(level.track_length, MIN_VISIBLE))
+	_start = clampf(anchor - _visible * ratio, 0.0, maxf(0.0, _max_start()))
+	queue_redraw()
+
 func show_distance(d: float) -> void:
 	if d < _start or d > _start + _visible:
 		_start = clampf(d - _visible * 0.5, 0.0, maxf(0.0, _max_start()))
@@ -95,7 +124,7 @@ func get_view() -> Vector2:
 	return Vector2(_start, _visible)
 
 func set_view(start: float, visible_m: float) -> void:
-	_visible = maxf(visible_m, 20.0)
+	_visible = maxf(visible_m, MIN_VISIBLE)
 	set_start(start)
 
 func set_start(start: float) -> void:
@@ -199,18 +228,20 @@ func _on_button(e: InputEventMouseButton) -> void:
 			if not e.pressed:
 				return
 			var up := e.button_index == MOUSE_BUTTON_WHEEL_UP
-			if e.ctrl_pressed:
-				var anchor := _dist(e.position.x)
-				var ratio := (anchor - _start) / _visible
-				_visible = clampf(_visible * (0.8 if up else 1.25), 20.0, maxf(level.track_length, 20.0))
-				_start = clampf(anchor - _visible * ratio, 0.0, maxf(0.0, _max_start()))
-			else:
+			if e.shift_pressed:
+				# Shift + wheel pans along the track.
 				_start = clampf(_start + _visible * (-0.1 if up else 0.1), 0.0, maxf(0.0, _max_start()))
-			queue_redraw()
+				queue_redraw()
+			else:
+				# The wheel zooms under the mouse.
+				zoom(0.8 if up else 1.25, e.position.x)
 
 func _left_press(pos: Vector2) -> void:
 	grab_focus()
 	if pos.x < GUTTER:
+		return
+	if pos.y < RULER_H:
+		seek_requested.emit(clampf(_dist(pos.x), 0.0, level.track_length))
 		return
 	var hit := _event_at(pos)
 	if hit != null:
@@ -278,10 +309,12 @@ func _draw() -> void:
 	if end_x < size.x:
 		draw_rect(Rect2(end_x, RULER_H, size.x - end_x, size.y - RULER_H), Color(0, 0, 0, 0.5))
 		draw_line(Vector2(end_x, RULER_H), Vector2(end_x, size.y), Color(1, 0.8, 0.3), 2.0)
+	_draw_time_lines()
 	_draw_note_marks()
 	for ev in level.events:
 		if not ev.is_music_event():
 			_draw_event(ev)
+	_draw_playhead()
 	_draw_gutter()
 	draw_rect(Rect2(Vector2.ZERO, size), C_FRAME, false, 1.0)
 
@@ -301,6 +334,37 @@ func _draw_note_marks() -> void:
 				draw_line(Vector2(maxf(x, left), y), Vector2(maxf(_x(end), left), y), C_NOTE_DOT, 3.0)
 			if x >= left:
 				draw_circle(Vector2(x, y), 3.0, C_NOTE_DOT)
+
+## Faint vertical lines at whole seconds of the run, labelled along the bottom.
+func _draw_time_lines() -> void:
+	if time_speed <= 0.0:
+		return
+	var font := get_theme_default_font()
+	var px_per_s := _view_w() / _visible * time_speed
+	var step := 1.0
+	for cand in [1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0]:
+		step = cand
+		if cand * px_per_s >= 60.0:
+			break
+	var t := ceilf(_start / time_speed / step) * step
+	var guard := 0
+	while t * time_speed <= _start + _visible and guard < 2000:
+		guard += 1
+		var x := _x(t * time_speed)
+		if x >= GUTTER:
+			draw_line(Vector2(x, RULER_H), Vector2(x, size.y), C_TIME, 1.0)
+			var label := "%d:%02d" % [int(t) / 60, int(t) % 60]
+			draw_string(font, Vector2(x + 3, size.y - 4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TIME_TEXT)
+		t += step
+
+func _draw_playhead() -> void:
+	if playhead < 0.0 or playhead < _start or playhead > _start + _visible:
+		return
+	var x := _x(playhead)
+	if x < GUTTER:
+		return
+	draw_line(Vector2(x, RULER_H - 8.0), Vector2(x, size.y), C_PLAYHEAD, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 6.0, RULER_H - 14.0), Vector2(x + 6.0, RULER_H - 14.0), Vector2(x, RULER_H - 5.0)]), C_PLAYHEAD)
 
 func _draw_grid() -> void:
 	var font := get_theme_default_font()
