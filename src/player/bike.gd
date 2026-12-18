@@ -116,6 +116,7 @@ signal lane_shift_started(from_lane: int, to_lane: int)
 var steer_input: float = 0.0   # -1..1 animation signal while changing lanes
 var current_lean: float = 0.0  # degrees, applied to bike_model.rotation.z (roll)
 var _tucking: bool = false
+var _speed_held: bool = false   # a long note is being held: no coasting
 var _airborne: bool = false
 var _air_vy: float = 0.0
 var _ground_y: float = 0.0
@@ -405,6 +406,16 @@ func _apply_lean(delta: float) -> void:
 ## handled by _on_pedal_pressed(); hold state deliberately does not add power.
 ## Speed stays clamped to [min_speed, max_speed].
 func _update_speed(delta: float) -> void:
+	# While a long note is held the rider keeps their speed (and sits at max
+	# speed if they reached it) until the note ends. The pedal must still be
+	# held, so letting go always lets momentum bleed away again.
+	if _speed_held and pedal_input != null and pedal_input.is_held():
+		if grade < 0.0:
+			speed = move_toward(speed, max_speed, downhill_boost * (-grade) * delta)
+		speed = clamp(speed, min_speed, max_speed)
+		return
+	_speed_held = false
+
 	# Releasing (or simply not pressing) lets momentum bleed away gradually.
 	speed = move_toward(speed, min_speed, _coast_decel() * delta)
 
@@ -415,6 +426,13 @@ func _update_speed(delta: float) -> void:
 		speed = move_toward(speed, max_speed, downhill_boost * (-grade) * delta)
 
 	speed = clamp(speed, min_speed, max_speed)
+
+## Set by the rhythm bridge while a long note is being held.
+func set_speed_hold(held: bool) -> void:
+	_speed_held = held and _stun_remaining <= 0.0
+
+func is_speed_held() -> bool:
+	return _speed_held
 
 func _coast_decel() -> float:
 	var span := maxf(cruise_speed - min_speed, 0.001)

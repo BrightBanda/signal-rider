@@ -155,6 +155,8 @@ func _ready() -> void:
 	elif judge.has_signal("note_resolved"):
 		if not judge.note_resolved.is_connected(_on_note_resolved):
 			judge.note_resolved.connect(_on_note_resolved)
+		if judge.has_signal("note_hold_started") and not judge.note_hold_started.is_connected(_on_hold_started):
+			judge.note_hold_started.connect(_on_hold_started)
 		if judge.has_signal("tap_ignored") and not judge.tap_ignored.is_connected(_on_tap_ignored):
 			judge.tap_ignored.connect(_on_tap_ignored)
 	else:
@@ -209,7 +211,14 @@ func get_last_reward() -> Dictionary:
 # Judgement -> reward
 # ---------------------------------------------------------------------------
 
+## A long note is being held: the bike keeps its speed until it ends.
+func _on_hold_started(_note: Dictionary) -> void:
+	if bike != null and bike.has_method("set_speed_hold"):
+		bike.set_speed_hold(true)
+
 func _on_note_resolved(note: Dictionary, result: String) -> void:
+	if bike != null and bike.has_method("set_speed_hold") and String(note.get("type", "short")) == "long":
+		bike.set_speed_hold(false)
 	var note_type := String(note.get("type", "short"))
 	var reward := _reward_for(result)
 	var speed_pct := float(reward.get("speed_pct", 0.0))

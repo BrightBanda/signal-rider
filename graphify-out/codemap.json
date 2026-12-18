@@ -191,7 +191,7 @@
   "src/core/rhythm_rewards.gd": {
    "class": "RhythmRewards",
    "extends": "Node",
-   "lines": 350,
+   "lines": 359,
    "signals": [
     [
      "speed_reward_applied",
@@ -218,6 +218,7 @@
     "_ready",
     "get_reward_table",
     "get_last_reward",
+    "_on_hold_started",
     "_on_note_resolved",
     "_on_tap_ignored",
     "_reward_for",
@@ -321,7 +322,7 @@
   "src/player/bike.gd": {
    "class": "Bike",
    "extends": "CharacterBody3D",
-   "lines": 538,
+   "lines": 556,
    "signals": [
     [
      "crashed",
@@ -372,6 +373,8 @@
     "_update_lane_motion",
     "_apply_lean",
     "_update_speed",
+    "set_speed_hold",
+    "is_speed_held",
     "_coast_decel",
     "set_grade",
     "get_grade",
@@ -2240,6 +2243,13 @@
    "RhythmJudge",
    "note_resolved",
    "_on_note_resolved"
+  ],
+  [
+   "src/core/rhythm_rewards.gd",
+   "judge",
+   "RhythmJudge",
+   "note_hold_started",
+   "_on_hold_started"
   ],
   [
    "src/core/rhythm_rewards.gd",
