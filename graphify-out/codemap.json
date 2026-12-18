@@ -323,7 +323,7 @@
   "src/player/bike.gd": {
    "class": "Bike",
    "extends": "CharacterBody3D",
-   "lines": 556,
+   "lines": 616,
    "signals": [
     [
      "crashed",
@@ -351,6 +351,9 @@
     ]
    ],
    "funcs": [
+    "enable_rail",
+    "is_on_rail",
+    "get_travel_speed",
     "_ready",
     "_ensure_action",
     "_bind_key",
@@ -382,6 +385,7 @@
     "_on_pedal_pressed",
     "_apply_movement",
     "_move_and_measure",
+    "_move_on_rail",
     "get_speed",
     "get_distance",
     "get_track_position",
@@ -486,7 +490,7 @@
   "src/ui/beat_circle.gd": {
    "class": "BeatCircle",
    "extends": "Control",
-   "lines": 422,
+   "lines": 424,
    "signals": [],
    "funcs": [
     "set_sprint_mode",
@@ -810,7 +814,7 @@
   "src/world/environment_system.gd": {
    "class": "EnvironmentSystem",
    "extends": "Node",
-   "lines": 182,
+   "lines": 180,
    "signals": [
     [
      "look_changed",
@@ -830,7 +834,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 346,
+   "lines": 362,
    "signals": [
     [
      "event_started",
@@ -861,6 +865,7 @@
     "_prepare_world",
     "_spawn_if_near",
     "_lane_x",
+    "_on_bike_crashed",
     "_spawn_fragments",
     "skip_to",
     "_spawn_obstacle",
@@ -1002,7 +1007,7 @@
   "src/world/sprint_jump_system.gd": {
    "class": "SprintJumpSystem",
    "extends": "Node",
-   "lines": 314,
+   "lines": 325,
    "signals": [
     [
      "sprint_started",
@@ -1021,6 +1026,7 @@
     "setup",
     "handle",
     "_physics_process",
+    "_show_sprint_speed",
     "step",
     "_begin_sprint",
     "_on_pedal",
@@ -1712,7 +1718,7 @@
   "editor/level/track_view.gd": {
    "class": "LevelTrackView",
    "extends": "Control",
-   "lines": 491,
+   "lines": 524,
    "signals": [
     [
      "place_requested",
@@ -1766,11 +1772,13 @@
     "_max_start",
     "_distance_of",
     "_rect_of",
+    "_flag",
     "_event_at",
     "_on_resize_handle",
     "_gui_input",
     "_on_button",
     "_left_press",
+    "_notification",
     "_on_motion",
     "_draw",
     "_draw_note_marks",
@@ -1784,7 +1792,7 @@
   "editor/level_editor.gd": {
    "class": "LevelEditor",
    "extends": "Control",
-   "lines": 1088,
+   "lines": 1112,
    "signals": [],
    "funcs": [
     "_ready",
@@ -1827,6 +1835,7 @@
     "_delete_event",
     "_duplicate_selected",
     "_rebuild_inspector",
+    "_sprint_summary",
     "_add_number",
     "_add_param",
     "_update_inspector_values",
@@ -2770,6 +2779,13 @@
    "SpinBox",
    "value_changed",
    "_on_approach_changed"
+  ],
+  [
+   "src/world/level_runtime.gd",
+   "bike",
+   "Bike",
+   "crashed",
+   "_on_bike_crashed"
   ],
   [
    "src/world/near_miss_system.gd",
@@ -3985,6 +4001,7 @@
    "RhythmRewards"
   ],
   "src/player/bike.gd": [
+   "MusicConductor",
    "PedalInput"
   ],
   "src/player/rider_animator.gd": [
@@ -4129,9 +4146,11 @@
    "LevelBeatStrip",
    "LevelData",
    "LevelEvent",
-   "LevelEventSchema"
+   "LevelEventSchema",
+   "SprintJumpSystem"
   ],
   "editor/level_editor.gd": [
+   "Bike",
    "ChartData",
    "ChartSerializer",
    "FullscreenToggle",
@@ -4140,7 +4159,8 @@
    "LevelEvent",
    "LevelEventSchema",
    "LevelPreview",
-   "LevelTrackView"
+   "LevelTrackView",
+   "SprintJumpSystem"
   ],
   "editor/models/chart_data.gd": [
    "ChartNote"

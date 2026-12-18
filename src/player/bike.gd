@@ -132,6 +132,33 @@ var _stun_remaining: float = 0.0
 var _crash_cooldown: float = 0.0
 var _distance_traveled: float = 0.0
 
+# --- Rail mode (levels) -------------------------------------------------------
+# In a level the bike's position along the track is a function of the SONG, not
+# of pedalling: distance = (song time - start) * RAIL_SPEED. Every authored
+# event therefore lands on the same beat on every run. `speed` stays as the
+# rider's displayed speed (animation, HUD, effects) and never moves the bike.
+# The editor uses the same RAIL_SPEED, so its timeline is exact.
+const RAIL_SPEED: float = 20.0
+var _rail_on: bool = false
+var _rail_conductor: MusicConductor = null
+var _rail_origin_sec: float = 0.0
+var _rail_pos: float = 0.0
+
+## Lock the bike to the song. `origin_sec` is the song time at distance 0.
+func enable_rail(conductor: MusicConductor, origin_sec: float) -> void:
+	_rail_on = true
+	_rail_conductor = conductor
+	_rail_origin_sec = origin_sec
+	_rail_pos = get_track_position()
+
+func is_on_rail() -> bool:
+	return _rail_on
+
+## How fast the world really passes the rider (m/s). On the rail this is the
+## fixed rail speed; otherwise it is the pedalled speed.
+func get_travel_speed() -> float:
+	return RAIL_SPEED if _rail_on else speed
+
 func _ready() -> void:
 	# Ensure the required input actions exist with keyboard and controller
 	# bindings (fallback so controls work even if the project's Input Map is
@@ -223,7 +250,7 @@ func _physics_process(delta: float) -> void:
 		_apply_lean(delta)
 		_update_speed(delta)
 		_apply_movement(delta)
-		_move_and_measure()
+		_move_and_measure(delta)
 		_check_crash()
 		return
 
@@ -233,13 +260,13 @@ func _physics_process(delta: float) -> void:
 	_update_speed(delta)
 	_apply_movement(delta)
 
-	_move_and_measure()
+	_move_and_measure(delta)
 	_check_crash()
 
 func _check_crash() -> void:
 	if _crash_cooldown > 0.0 or _stun_remaining > 0.0:
 		return
-	if speed < 1.0 or not is_on_wall():
+	if _rail_on or speed < 1.0 or not is_on_wall():
 		return
 	var collision := get_last_slide_collision()
 	var collider: Node = null
@@ -481,7 +508,10 @@ func _apply_movement(delta: float) -> void:
 ## Runs the physics move and adds the real forward displacement (never
 ## backwards) to the travelled distance. Distance is a *world* quantity; it
 ## has no relationship to the music clock.
-func _move_and_measure() -> void:
+func _move_and_measure(delta: float = 0.0) -> void:
+	if _rail_on:
+		_move_on_rail(delta)
+		return
 	var before := global_position
 	var forward := -global_transform.basis.z
 	move_and_slide()
@@ -494,6 +524,36 @@ func _move_and_measure() -> void:
 	var moved := (global_position - before).dot(forward)
 	if moved > 0.0:
 		_distance_traveled += moved
+
+## Rail movement: follow the song clock (smoothed), pass straight through
+## whatever is in the way, and report a crash instead of stopping.
+func _move_on_rail(delta: float) -> void:
+	_rail_pos += RAIL_SPEED * delta
+	if _rail_conductor != null and _rail_conductor.playing:
+		var target := (_rail_conductor.get_absolute_song_position() - _rail_origin_sec) * RAIL_SPEED
+		var err := target - _rail_pos
+		if absf(err) > 2.0:
+			_rail_pos = target          # a seek, restart or long pause
+		else:
+			_rail_pos += err * minf(delta * 6.0, 1.0)
+	var target_z := -_rail_pos
+	var step := Vector3(0.0, 0.0, target_z - global_position.z)
+	if _crash_cooldown <= 0.0 and _stun_remaining <= 0.0 and step.z < 0.0:
+		var hit := KinematicCollision3D.new()
+		if test_move(global_transform, step, hit):
+			_crash_cooldown = maxf(crash_cooldown_seconds, 0.05)
+			crashed.emit(hit.get_collider() as Node)
+	global_position.z = target_z
+	# Jumps: plain vertical motion (the track is not simulated under the bike).
+	if _airborne:
+		global_position.y += _air_vy * delta
+		if _air_vy < 0.0 and global_position.y <= _ground_y:
+			global_position.y = _ground_y
+			_airborne = false
+			_air_vy = 0.0
+			velocity.y = 0.0
+			landed.emit()
+	_distance_traveled = _rail_pos
 
 # ---------------------------------------------------------------------------
 # Public API (for Phase 2 pedalling and Phase 5 rhythm systems)

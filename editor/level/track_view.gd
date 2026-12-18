@@ -62,6 +62,7 @@ var _drag_mode: String = ""       # "move" | "resize"
 var _drag_offset: float = 0.0
 var _drag_started: bool = false
 var _hover: LevelEvent = null
+var _mouse: Vector2 = Vector2(-1.0, -1.0)   # for the sprint jump placement preview
 var _panning: bool = false
 var _pan_x: float = 0.0
 var _pan_start: float = 0.0
@@ -183,8 +184,15 @@ func _rect_of(ev: LevelEvent) -> Rect2:
 		"animal_crossing":
 			return Rect2(x - 14.0, RULER_H + lh * 0.5 - 14.0, 28.0, lh * 2.0 + 28.0)
 		"sprint_jump":
-			return Rect2(x - 4.0, RULER_H + 4.0, 34.0, size.y - RULER_H - 8.0)
+			return Rect2(x - 30.0, RULER_H + 4.0, 34.0, size.y - RULER_H - 8.0)
 	return Rect2(x - 8.0, RULER_H, 16.0, size.y - RULER_H)
+
+## A label with a solid background, hanging off a marker line.
+func _flag(font: Font, x: float, y: float, text: String, bg: Color, fg: Color, left: bool = false) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+	var rx := x - w if left else x
+	draw_rect(Rect2(rx, y - 13.0, w, 18.0), bg)
+	draw_string(font, Vector2(rx + 5.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, fg)
 
 func _event_at(pos: Vector2) -> LevelEvent:
 	if level == null or pos.x < GUTTER:
@@ -276,6 +284,12 @@ func _left_press(pos: Vector2) -> void:
 		return
 	event_selected.emit(null)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_mouse = Vector2(-1.0, -1.0)
+		if tool == "sprint_jump":
+			queue_redraw()
+
 func _on_motion(e: InputEventMouseMotion) -> void:
 	var pos := e.position
 	if _panning:
@@ -300,6 +314,9 @@ func _on_motion(e: InputEventMouseMotion) -> void:
 		edit_changed.emit()
 		queue_redraw()
 		return
+	_mouse = pos
+	if tool == "sprint_jump":
+		queue_redraw()
 	var h := _event_at(pos)
 	if h != _hover:
 		_hover = h
@@ -332,6 +349,11 @@ func _draw() -> void:
 	_draw_note_marks()
 	for ev in level.events:
 		_draw_event(ev)
+	# While placing a Sprint Jump, show where each part would fall.
+	if tool == "sprint_jump" and _mouse.x >= GUTTER and _mouse.y >= RULER_H and get_global_rect().has_point(get_global_mouse_position()):
+		var ghost := LevelEvent.create("sprint_jump", -1)
+		ghost.distance = clampf(_snap(_dist(_mouse.x)), 0.0, level.track_length)
+		_draw_event(ghost)
 	_draw_playhead()
 	_draw_gutter()
 	draw_rect(Rect2(Vector2.ZERO, size), C_FRAME, false, 1.0)
@@ -468,22 +490,33 @@ func _draw_event(ev: LevelEvent) -> void:
 			draw_line(Vector2(cx, ay), Vector2(cx, by), Color(col, 0.9), 3.0)
 			draw_string(font, Vector2(cx + 14, RULER_H + 16), String(ev.params.get("animal", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
 		"sprint_jump":
-			var offset := float(ev.params.get("trigger_offset", 60.0))
-			var zone := float(ev.params.get("sprint_zone_length", 30.0))
+			var offset := float(ev.params.get("trigger_offset", 150.0))
+			var zone := float(ev.params.get("sprint_zone_length", 70.0))
 			var warn_x := _x(ev.distance - offset)
-			var zone_x := _x(ev.distance - zone)
-			var ramp_x := _x(ev.distance)
-			draw_rect(Rect2(warn_x, RULER_H + 2, zone_x - warn_x, size.y - RULER_H - 4), Color(col, 0.07))
-			draw_rect(Rect2(zone_x, RULER_H + 2, ramp_x - zone_x, size.y - RULER_H - 4), Color(col, 0.2))
-			draw_line(Vector2(warn_x, RULER_H), Vector2(warn_x, size.y), Color(col, 0.7), 1.0)
-			draw_line(Vector2(zone_x, RULER_H), Vector2(zone_x, size.y), Color(col, 0.9), 2.0)
-			draw_string(font, Vector2(warn_x + 4, size.y - 8), "warning", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(col, 0.9))
-			draw_string(font, Vector2(zone_x + 4, size.y - 22), "sprint", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(col, 1.0))
-			# Ramp wedge across the lanes.
-			var top := RULER_H + 8.0
-			var bottom := size.y - 8.0
-			draw_colored_polygon(PackedVector2Array([Vector2(ramp_x - 2, bottom), Vector2(ramp_x + 30, top), Vector2(ramp_x + 30, bottom)]), col)
-			draw_string(font, Vector2(ramp_x + 4, top - 0), "RAMP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.1, 0.0, 0.05))
+			var start_x := _x(ev.distance - zone - SprintJumpSystem.LEAD_IN)
+			var mash_x := _x(ev.distance - zone)
+			var kick_x := _x(ev.distance - SprintJumpSystem.KICK_LENGTH)
+			var jump_x := _x(ev.distance)
+			var top := RULER_H + 2.0
+			var h := size.y - RULER_H - 4.0
+			# Mash zone: the downhill where every press counts.
+			draw_rect(Rect2(mash_x, top, jump_x - mash_x, h), Color(col, 0.2))
+			# Take-off kick ramp.
+			draw_rect(Rect2(kick_x, top, jump_x - kick_x, h), Color(col, 0.35))
+			# Lead-in rise before the downhill.
+			draw_rect(Rect2(start_x, top + h * 0.8, mash_x - start_x, h * 0.2), Color(col, 0.3))
+			draw_line(Vector2(warn_x, RULER_H), Vector2(warn_x, size.y), Color(col, 0.55), 1.0)
+			draw_line(Vector2(start_x, RULER_H), Vector2(start_x, size.y), Color(0.55, 0.9, 1.0, 0.9), 2.0)
+			draw_line(Vector2(mash_x, RULER_H), Vector2(mash_x, size.y), Color(1.0, 0.85, 0.3, 1.0), 3.0)
+			draw_line(Vector2(jump_x, RULER_H), Vector2(jump_x, size.y), Color(1, 1, 1, 1.0), 4.0)
+			# Arrow along the mash zone, pointing at the jump.
+			var ay := top + h * 0.5
+			draw_line(Vector2(mash_x + 4, ay), Vector2(jump_x - 4, ay), Color(1.0, 0.85, 0.3, 0.8), 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(jump_x - 4, ay), Vector2(jump_x - 14, ay - 6), Vector2(jump_x - 14, ay + 6)]), Color(1.0, 0.85, 0.3, 0.9))
+			_flag(font, warn_x, top + h * 0.12, "WARNING", Color(col, 0.9), Color(0.1, 0.0, 0.05))
+			_flag(font, start_x, top + h * 0.88, "RAMP STARTS", Color(0.55, 0.9, 1.0), Color(0.02, 0.05, 0.1))
+			_flag(font, mash_x, top + h * 0.28, "START MASHING", Color(1.0, 0.85, 0.3), Color(0.12, 0.08, 0.0))
+			_flag(font, jump_x, top + h * 0.7, "JUMP", Color(1, 1, 1), Color(0.1, 0.0, 0.05), true)
 	if lit:
 		draw_rect(r.grow(4.0), C_SEL, false, 2.0)
 	elif ev == _hover:

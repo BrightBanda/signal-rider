@@ -77,9 +77,20 @@ func handle(ev: LevelEvent, phase_name: String) -> void:
 				_begin_sprint()
 			_takeoff()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if bike != null:
 		step(bike.get_track_position())
+		_show_sprint_speed(delta)
+
+## The bike moves with the song, so sprinting cannot make it faster. The effort
+## is shown as speed instead: the speedometer, wheels, wind lines and camera
+## all follow the rider's displayed speed.
+func _show_sprint_speed(delta: float) -> void:
+	if phase != Phase.SPRINT or event == null:
+		return
+	var max_e := float(maxi(int(event.params.get("max_effort", 14)), 1))
+	var target := lerpf(bike.cruise_speed, bike.max_speed, clampf(float(effort) / max_e, 0.0, 1.0))
+	bike.set_speed(move_toward(bike.speed, target, 25.0 * delta))
 
 ## Advance the state machine. Public so tests can drive it.
 func step(track_pos: float) -> void:

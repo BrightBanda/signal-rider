@@ -364,7 +364,7 @@ func _load_song() -> void:
 ## The bike cruises at about this speed, so a note at time t is reached near
 ## t * speed metres. Real speed varies a little with pedalling, so the dots
 ## are a guide for placing events, not an exact position.
-const NOTE_GUIDE_SPEED: float = 20.0   # also the speed behind the track's time lines
+const NOTE_GUIDE_SPEED: float = Bike.RAIL_SPEED   # the game moves at exactly this speed in a level; also behind the time lines
 
 ## Track distance for a song time, and back (the guide speed again).
 func _song_to_distance(sec: float) -> float:
@@ -718,7 +718,7 @@ func _rebuild_inspector() -> void:
 	if ev.is_music_event():
 		_add_number("Beat", 0.0, 100000.0, 0.25, ev.beat, func(v): ev.beat = v, func(): return ev.beat, "beat")
 	else:
-		_add_number("Distance (m)", 0.0, level.track_length, 0.5, ev.distance, func(v): ev.distance = v, func(): return ev.distance, "distance")
+		_add_number("Jump point (m)" if ev.type == "sprint_jump" else "Distance (m)", 0.0, level.track_length, 0.5, ev.distance, func(v): ev.distance = v, func(): return ev.distance, "distance")
 		if LevelEventSchema.is_lane_bound(ev.type):
 			inspector_box.add_child(_label("Lane", 13))
 			var lane_opt := OptionButton.new()
@@ -735,6 +735,13 @@ func _rebuild_inspector() -> void:
 			_add_number("Length (m)", 1.0, level.track_length, 0.5, ev.length, func(v): ev.length = v, func(): return ev.length, "length")
 	for spec in LevelEventSchema.param_specs(ev.type):
 		_add_param(ev, spec)
+	if ev.type == "sprint_jump":
+		var info := _label("", 12, Color(0.85, 0.8, 0.95))
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		inspector_box.add_child(info)
+		var refresh := func() -> void: info.text = _sprint_summary(ev)
+		refresh.call()
+		_value_setters.append(refresh)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -745,6 +752,23 @@ func _rebuild_inspector() -> void:
 	row.add_child(dup)
 	row.add_child(del)
 	inspector_box.add_child(row)
+
+## Where each part of a Sprint Jump falls, in metres and run time.
+func _sprint_summary(ev: LevelEvent) -> String:
+	var zone := float(ev.params.get("sprint_zone_length", 70.0))
+	var offset := float(ev.params.get("trigger_offset", 150.0))
+	var points := [
+		["Warning message", ev.distance - offset],
+		["Ramp starts", ev.distance - zone - SprintJumpSystem.LEAD_IN],
+		["Start mashing P", ev.distance - zone],
+		["JUMP", ev.distance],
+	]
+	var lines: PackedStringArray = []
+	for pt in points:
+		var d: float = maxf(float(pt[1]), 0.0)
+		var sec := d / NOTE_GUIDE_SPEED
+		lines.append("%s: %.0f m  (%d:%02d)" % [pt[0], d, int(sec) / 60, int(sec) % 60])
+	return "\n".join(lines)
 
 func _add_number(label_text: String, min_v: float, max_v: float, step: float, value: float, setter: Callable, getter: Callable, undo_key: String) -> void:
 	inspector_box.add_child(_label(label_text, 13))

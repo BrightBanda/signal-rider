@@ -4,7 +4,7 @@
 	"clip_end_sec": 87.8806065614901,
 	"clip_start_sec": 10.0,
 	"created_timestamp": 1797343431,
-	"modified_timestamp": 1797561812,
+	"modified_timestamp": 1797575552,
 	"notes": [
 		{
 			"beat": 28.0,
@@ -42,8 +42,8 @@
 			"type": "short"
 		},
 		{
-			"beat": 49.75,
-			"id": 49750,
+			"beat": 48.0,
+			"id": 48000,
 			"type": "short"
 		},
 		{
@@ -73,9 +73,10 @@
 			"type": "short"
 		},
 		{
-			"beat": 76.0,
-			"id": 76000,
-			"type": "short"
+			"beat": 75.0,
+			"duration": 4.0,
+			"id": 75000,
+			"type": "long"
 		},
 		{
 			"beat": 79.75,
@@ -135,12 +136,6 @@
 			"type": "short"
 		},
 		{
-			"beat": 100.75,
-			"duration": 6.75,
-			"id": 100750,
-			"type": "long"
-		},
-		{
 			"beat": 107.75,
 			"id": 107750,
 			"type": "short"
@@ -151,9 +146,10 @@
 			"type": "short"
 		},
 		{
-			"beat": 112.0,
-			"id": 112000,
-			"type": "short"
+			"beat": 111.25,
+			"duration": 1.75,
+			"id": 111250,
+			"type": "long"
 		},
 		{
 			"beat": 114.25,
@@ -166,35 +162,47 @@
 			"type": "short"
 		},
 		{
-			"beat": 118.25,
-			"id": 118250,
+			"beat": 117.5,
+			"duration": 2.75,
+			"id": 117500,
+			"type": "long"
+		},
+		{
+			"beat": 121.0,
+			"id": 121000,
 			"type": "short"
 		},
 		{
-			"beat": 120.75,
-			"id": 120750,
+			"beat": 122.0,
+			"id": 122000,
 			"type": "short"
 		},
 		{
-			"beat": 123.5,
-			"id": 123500,
+			"beat": 122.75,
+			"id": 122750,
 			"type": "short"
 		},
 		{
-			"beat": 125.25,
-			"id": 125250,
+			"beat": 123.25,
+			"id": 123250,
 			"type": "short"
 		},
 		{
-			"beat": 127.75,
-			"id": 127750,
+			"beat": 124.25,
+			"duration": 1.5,
+			"id": 124250,
+			"type": "long"
+		},
+		{
+			"beat": 127.5,
+			"id": 127500,
+			"type": "short"
+		},
+		{
+			"beat": 129.75,
+			"id": 130000,
 			"spacing": 0.5,
 			"type": "double"
-		},
-		{
-			"beat": 130.0,
-			"id": 130000,
-			"type": "short"
 		},
 		{
 			"beat": 132.0,
@@ -204,12 +212,16 @@
 		{
 			"beat": 134.0,
 			"id": 134000,
-			"spacing": 0.5,
-			"type": "double"
+			"type": "short"
 		},
 		{
-			"beat": 136.0,
-			"id": 136000,
+			"beat": 134.75,
+			"id": 134750,
+			"type": "short"
+		},
+		{
+			"beat": 135.75,
+			"id": 135750,
 			"type": "short"
 		},
 		{
@@ -223,10 +235,21 @@
 			"type": "short"
 		},
 		{
+			"beat": 140.5,
+			"id": 140501,
+			"type": "short"
+		},
+		{
 			"beat": 142.75,
 			"id": 142750,
 			"spacing": 0.5,
 			"type": "double"
+		},
+		{
+			"beat": 144.0,
+			"duration": 2.75,
+			"id": 144000,
+			"type": "long"
 		},
 		{
 			"beat": 147.5,

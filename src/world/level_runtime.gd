@@ -86,6 +86,11 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	_world_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return start_distance(a) < start_distance(b))
 	_music_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return a.beat < b.beat)
 	_prepare_world()
+	if bike != null and conductor != null:
+		# The conductor's clip start is where the level's distance 0 is.
+		bike.enable_rail(conductor, maxf(conductor.clip_start_sec, 0.0))
+		if not bike.crashed.is_connected(_on_bike_crashed):
+			bike.crashed.connect(_on_bike_crashed)
 	scenery = Scenery.new()
 	scenery.name = "Scenery"
 	add_child(scenery)
@@ -253,6 +258,17 @@ func _spawn_if_near(ev: LevelEvent, track_pos: float) -> void:
 
 func _lane_x(lane: int) -> float:
 	return bike.get_lane_center_x(lane) if bike != null else (lane - 1) * 3.4
+
+## The bike does not stop when it hits something: the obstacle just disappears
+## for a second while the damage effects play.
+func _on_bike_crashed(collider: Node) -> void:
+	var thing := collider as Node3D
+	if thing == null or thing == bike:
+		return
+	thing.visible = false
+	await get_tree().create_timer(1.0).timeout
+	if is_instance_valid(thing):
+		thing.visible = true
 
 ## A row of Signal Fragment pickups along one lane, `spacing` metres apart.
 func _spawn_fragments(ev: LevelEvent) -> void:

@@ -157,9 +157,11 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 		_spawn_miss_ghost(note)
 		return
 
-	# Every hit (perfect, early or late) flashes the outline light blue. No ripples.
+	# Every hit (perfect, early or late) flashes the outline light blue. Only perfect hits also send out ripples.
 	_flash_dot_only = false
 	_set_flash(_result_color(result))
+	if result == "perfect":
+		_spawn_perfect_ripples()
 
 func _spawn_perfect_ripples() -> void:
 	# Two short rings start on the target ring and expand outward. The first

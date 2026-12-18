@@ -106,7 +106,7 @@ func _candidate_still_valid(candidate: Node3D, from_lane: int, to_lane: int) -> 
 	var center: Vector3 = candidate.global_position
 	var half := size * 0.5
 	var gap := float(bike.global_position.z) - (center.z + half.z)
-	var speed := maxf(float(bike.get_speed()), 0.0)
+	var speed := maxf(float(bike.get_travel_speed()), 0.0)
 	var window_distance := clampf(speed * window_seconds,
 		min_window_distance, max_window_distance)
 	if gap < 0.0 or gap > window_distance:
@@ -138,7 +138,7 @@ func _find_dodge_candidate(from_lane: int, to_lane: int) -> Node3D:
 	if bike == null or root == null:
 		return null
 
-	var speed := maxf(float(bike.get_speed()), 0.0)
+	var speed := maxf(float(bike.get_travel_speed()), 0.0)
 	var window_distance := clampf(speed * window_seconds,
 		min_window_distance, max_window_distance)
 	var bike_z := float(bike.global_position.z)

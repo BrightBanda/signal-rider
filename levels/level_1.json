@@ -1,10 +1,618 @@
 {
 	"chart_path": "res://charts/2nd Life _ SDMS.json",
 	"environment": "natural",
-	"events": [],
-	"id": "new_level",
-	"name": "Untitled Level",
+	"events": [
+		{
+			"distance": 119.0,
+			"id": 3,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 160.0,
+			"id": 2,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 233.0,
+			"id": 8,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 255.0,
+			"id": 13,
+			"lane": 1,
+			"params": {
+				"count": 2.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 259.0,
+			"id": 7,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 280.0,
+			"id": 9,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 300.0,
+			"id": 10,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 348.0,
+			"id": 50,
+			"lane": 1,
+			"params": {
+				"count": 2.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 393.0,
+			"id": 52,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 421.0,
+			"id": 51,
+			"lane": 0,
+			"params": {
+				"count": 2.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 462.0,
+			"id": 53,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 498.0,
+			"id": 11,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 560.0,
+			"id": 14,
+			"lane": 1,
+			"params": {
+				"count": 5.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 627.0,
+			"id": 49,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 644.0,
+			"id": 16,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 664.0,
+			"id": 17,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 709.0,
+			"id": 20,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 878.0,
+			"id": 25,
+			"params": {
+				"fail_outcome": "hop",
+				"fail_speed_penalty": 15.0,
+				"max_effort": 14.0,
+				"max_launch": 9.0,
+				"min_launch": 4.0,
+				"required_effort": 8.0,
+				"sprint_zone_length": 70.0,
+				"trigger_offset": 150.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "sprint_jump"
+		},
+		{
+			"distance": 882.0,
+			"id": 73,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 882.0,
+			"id": 56,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 884.0,
+			"id": 59,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 886.0,
+			"id": 74,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 888.0,
+			"id": 57,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 888.0,
+			"id": 70,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 891.0,
+			"id": 75,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 893.0,
+			"id": 69,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 893.0,
+			"id": 71,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 926.0,
+			"id": 55,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 967.0,
+			"id": 28,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 977.0,
+			"id": 42,
+			"lane": 2,
+			"params": {
+				"count": 5.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 987.0,
+			"id": 27,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1035.0,
+			"id": 65,
+			"lane": 1,
+			"params": {
+				"count": 3.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 1041.0,
+			"id": 45,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1056.0,
+			"id": 29,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1082.0,
+			"id": 46,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1082.0,
+			"id": 68,
+			"lane": 1,
+			"params": {
+				"count": 3.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 1125.0,
+			"id": 31,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1139.0,
+			"id": 32,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1154.0,
+			"id": 47,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1157.0,
+			"id": 61,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1167.0,
+			"id": 54,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1196.0,
+			"id": 48,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1225.0,
+			"id": 34,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1228.0,
+			"id": 43,
+			"lane": 1,
+			"params": {
+				"count": 5.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 1242.0,
+			"id": 35,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1253.0,
+			"id": 36,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1264.0,
+			"id": 37,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1267.0,
+			"id": 62,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1273.0,
+			"id": 38,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1284.0,
+			"id": 39,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1298.0,
+			"id": 40,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1305.0,
+			"id": 63,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1335.0,
+			"id": 64,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1421.0,
+			"id": 76,
+			"lane": 1,
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 1450.0,
+			"id": 77,
+			"lane": 0,
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 1481.0,
+			"id": 78,
+			"lane": 1,
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"beat": 96.3172043010753,
+			"id": 41,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "neon",
+				"transition_beats": 4.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		},
+		{
+			"beat": 159.395053763441,
+			"id": 26,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "sunset",
+				"transition_beats": 4.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		}
+	],
+	"id": "level_1",
+	"name": "LEVEL 1",
 	"song_path": "res://src/music/2nd Life _ SDMS.ogg",
-	"track_length": 1200.0,
+	"track_length": 2000.0,
 	"version": 1
 }
