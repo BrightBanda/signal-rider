@@ -31,7 +31,7 @@ var road_mat: ShaderMaterial = null
 var scenery: Scenery = null
 var lane_mats: Array[StandardMaterial3D] = []
 var _extra_lines: Array[MeshInstance3D] = []
-var sky_mat: ProceduralSkyMaterial = null
+var sky_mat: ShaderMaterial = null
 var pattern: AfricanPattern = null
 var current_look: Dictionary = {}
 var _shifts: Array[LevelEvent] = []
@@ -56,9 +56,8 @@ func _bind_scene(scene: Node) -> void:
 	world_env = scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if world_env != null and world_env.environment != null:
 		world_env.environment = world_env.environment.duplicate(true)
-		var sky := world_env.environment.sky
-		if sky != null:
-			sky_mat = sky.sky_material as ProceduralSkyMaterial
+		world_env.environment.fog_sky_affect = 0.0   # the sky has its own gradient
+		sky_mat = StylizedSky.install(world_env)
 	sun = scene.get_node_or_null("Sun") as DirectionalLight3D
 	var mesh := scene.get_node_or_null("Track/TrackMesh") as MeshInstance3D
 	if mesh != null:
@@ -139,11 +138,7 @@ func look_at_beat(beat: float) -> Dictionary:
 
 func apply_look(look: Dictionary) -> void:
 	current_look = look
-	if sky_mat != null:
-		sky_mat.sky_top_color = look["sky_top"]
-		sky_mat.sky_horizon_color = look["sky_horizon"]
-		sky_mat.ground_horizon_color = look["ground_horizon"]
-		sky_mat.ground_bottom_color = look["ground_bottom"]
+	StylizedSky.apply(sky_mat, look)
 	if world_env != null and world_env.environment != null:
 		var env := world_env.environment
 		var density: float = look["fog_density"]
@@ -159,6 +154,7 @@ func apply_look(look: Dictionary) -> void:
 		road_mat.set_shader_parameter("tint", look["ground_tint"])
 	if scenery != null:
 		scenery.set_tint(look["ground_tint"])
+		scenery.set_style(look["silhouette"])
 	for m in lane_mats:
 		m.albedo_color = look["lane_color"]
 		m.emission = look["lane_color"]

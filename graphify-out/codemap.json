@@ -49,7 +49,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 327,
+   "lines": 329,
    "signals": [
     [
      "game_over",
@@ -486,7 +486,7 @@
   "src/ui/beat_circle.gd": {
    "class": "BeatCircle",
    "extends": "Control",
-   "lines": 425,
+   "lines": 422,
    "signals": [],
    "funcs": [
     "set_sprint_mode",
@@ -575,7 +575,7 @@
   "src/ui/hud/hud.gd": {
    "class": "HUD",
    "extends": "CanvasLayer",
-   "lines": 329,
+   "lines": 332,
    "signals": [
     [
      "pause_requested",
@@ -681,7 +681,7 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 173,
+   "lines": 169,
    "signals": [],
    "funcs": [
     "_ready",
@@ -800,7 +800,7 @@
   "src/world/environment_presets.gd": {
    "class": "EnvironmentPresets",
    "extends": "RefCounted",
-   "lines": 68,
+   "lines": 75,
    "signals": [],
    "funcs": [
     "get_preset",
@@ -810,7 +810,7 @@
   "src/world/environment_system.gd": {
    "class": "EnvironmentSystem",
    "extends": "Node",
-   "lines": 184,
+   "lines": 182,
    "signals": [
     [
      "look_changed",
@@ -868,6 +868,37 @@
     "_handle_obstacle"
    ]
   },
+  "src/world/lowpoly_props.gd": {
+   "class": "LowPolyProps",
+   "extends": "RefCounted",
+   "lines": 344,
+   "signals": [],
+   "funcs": [
+    "material",
+    "new_material",
+    "set_style",
+    "set_tint",
+    "has_model",
+    "variants",
+    "_make",
+    "_ico",
+    "_make_acacia",
+    "_make_baobab",
+    "_make_round_tree",
+    "_make_pine",
+    "_make_dead_tree",
+    "_grass",
+    "_make_grass_savanna",
+    "_make_grass_forest",
+    "_make_grass_mountain",
+    "_rock",
+    "_make_rock",
+    "_make_boulder",
+    "_make_kerb",
+    "_make_pebbles",
+    "_make_mountain"
+   ]
+  },
   "src/world/near_miss_system.gd": {
    "class": "NearMissSystem",
    "extends": "Node",
@@ -913,21 +944,22 @@
   "src/world/scenery.gd": {
    "class": "Scenery",
    "extends": "Node3D",
-   "lines": 261,
+   "lines": 262,
    "signals": [],
    "funcs": [
     "is_biome",
     "build",
     "set_tint",
+    "set_style",
+    "terrain_height",
+    "_vnoise",
+    "_h2",
     "_build_ground",
+    "_ground_color",
     "_biome_at",
     "_scatter",
     "_add_multimesh",
-    "_flat_material",
-    "get_prop_meshes",
-    "_get_meshes",
-    "_collect",
-    "_merge"
+    "get_prop_meshes"
    ]
   },
   "src/world/signal_fragment.gd": {
@@ -1008,6 +1040,16 @@
     "_camera_kick",
     "_camera_boost",
     "_message"
+   ]
+  },
+  "src/world/stylized_sky.gd": {
+   "class": "StylizedSky",
+   "extends": "RefCounted",
+   "lines": 32,
+   "signals": [],
+   "funcs": [
+    "install",
+    "apply"
    ]
   },
   "src/world/wind_lines.gd": {
@@ -3917,6 +3959,7 @@
   "src/core/game_manager.gd": [
    "Bike",
    "ChartData",
+   "EnvironmentPresets",
    "HUD",
    "LevelData",
    "LevelPreview",
@@ -3925,7 +3968,8 @@
    "RhythmJudge",
    "RhythmRewards",
    "Scenery",
-   "SignalSystem"
+   "SignalSystem",
+   "StylizedSky"
   ],
   "src/core/rhythm_judge.gd": [
    "Bike",
@@ -3988,7 +4032,8 @@
    "LevelEvent",
    "MusicConductor",
    "NeonRim",
-   "Scenery"
+   "Scenery",
+   "StylizedSky"
   ],
   "src/world/level_runtime.gd": [
    "AnimalSystem",
@@ -4006,6 +4051,9 @@
    "SprintJumpSystem",
    "WindLines",
    "WindSystem"
+  ],
+  "src/world/scenery.gd": [
+   "LowPolyProps"
   ],
   "src/world/signal_fragment.gd": [
    "SignalSystem"

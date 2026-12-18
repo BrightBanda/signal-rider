@@ -123,6 +123,8 @@ func _add_default_scenery() -> void:
 	scenery.name = "Scenery"
 	get_parent().add_child(scenery)
 	scenery.build([], 600.0)
+	# Plain chart runs get the same stylised sky as levels (natural look).
+	StylizedSky.apply(StylizedSky.install(get_node_or_null("../WorldEnvironment") as WorldEnvironment), EnvironmentPresets.get_preset("natural"))
 
 func _load_session_level(level_path: String) -> void:
 	var level := LevelData.load_from(level_path)

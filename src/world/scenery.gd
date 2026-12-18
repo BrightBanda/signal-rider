@@ -15,49 +15,37 @@ extends Node3D
 # new model can be dropped in whatever units it was made in.
 # ---------------------------------------------------------------------------
 
-const PROPS_DIR := "res://src/props/"
-const MODELS := {
-	"pine": "Pine by Quaternius - 79gmlLnweB.glb",
-	"round_tree": "Tree by Marc Solà - 6Yjt8nIwLsD.glb",
-	"autumn_tree": "Autumn Tree by Quaternius - 2lRubrT6Na.glb",
-	"dead_tree": "Dead Trees by Quaternius - F5I0Q7TwO5.glb",
-	"grass": "grass green by Steve B - 8q6D0D_SuBE.glb",
-	"rock": "Rock by Poly by Google - dmRuyy1VXEv.glb",
-	"boulder": "Rock Large by Quaternius - 54jZKTAt5p.glb",
-	"pebbles": "Rocks by Quaternius - OQvi8PIZ40.glb",
-	"soil": "Fertile soil by Frank Lynam - fdQd2Ayb9cU.glb",
-	"mountain": "Mountain by jeremy - 0Fl55ZzsVzT.glb",
-}
-## Models that hold several separate objects, used as variants.
-const SPLIT: Array[String] = ["dead_tree"]
-
 ## per_100m is per side; x is the distance from the road centre in metres.
+## Models are the hand-built low-poly props in lowpoly_props.gd.
 const BIOMES := {
 	"savanna": {
-		"ground": Color(0.76, 0.62, 0.3),
+		"ground": Color(0.8, 0.64, 0.34),
 		"props": [
-			{"model": "grass", "per_100m": 45.0, "x": [7.0, 26.0], "height": [0.35, 0.8], "range": 90.0, "color": Color(0.87, 0.73, 0.33)},
-			{"model": "autumn_tree", "per_100m": 3.0, "x": [11.0, 55.0], "height": [3.5, 6.5]},
-			{"model": "dead_tree", "per_100m": 1.2, "x": [10.0, 40.0], "height": [3.0, 5.0]},
+			{"model": "kerb", "per_100m": 40.0, "x": [6.3, 7.1], "height": [0.25, 0.5], "range": 100.0},
+			{"model": "grass_savanna", "per_100m": 40.0, "x": [7.5, 26.0], "height": [0.4, 0.9], "range": 100.0},
+			{"model": "acacia", "per_100m": 3.0, "x": [11.0, 55.0], "height": [4.0, 7.0]},
+			{"model": "baobab", "per_100m": 0.6, "x": [16.0, 50.0], "height": [7.0, 10.0]},
+			{"model": "dead_tree", "per_100m": 0.8, "x": [10.0, 40.0], "height": [3.0, 5.0]},
 			{"model": "rock", "per_100m": 3.0, "x": [8.0, 30.0], "height": [0.4, 1.3], "range": 140.0},
-			{"model": "soil", "per_100m": 2.0, "x": [7.5, 14.0], "height": [0.3, 0.6], "range": 90.0},
 			{"model": "mountain", "per_100m": 0.5, "x": [170.0, 260.0], "height": [30.0, 55.0]},
 		],
 	},
 	"forest": {
-		"ground": Color(0.27, 0.42, 0.17),
+		"ground": Color(0.3, 0.46, 0.2),
 		"props": [
-			{"model": "grass", "per_100m": 40.0, "x": [7.0, 18.0], "height": [0.4, 0.9], "range": 90.0, "color": Color(0.3, 0.52, 0.2)},
+			{"model": "kerb", "per_100m": 40.0, "x": [6.3, 7.1], "height": [0.25, 0.5], "range": 100.0},
+			{"model": "grass_forest", "per_100m": 40.0, "x": [7.5, 18.0], "height": [0.45, 1.0], "range": 100.0},
 			{"model": "pine", "per_100m": 11.0, "x": [10.0, 45.0], "height": [6.0, 11.0]},
-			{"model": "round_tree", "per_100m": 9.0, "x": [8.5, 30.0], "height": [2.5, 4.5]},
-			{"model": "pebbles", "per_100m": 4.0, "x": [7.0, 12.0], "height": [0.2, 0.4], "range": 70.0},
+			{"model": "round_tree", "per_100m": 9.0, "x": [8.5, 30.0], "height": [3.0, 5.0]},
+			{"model": "pebbles", "per_100m": 4.0, "x": [7.0, 12.0], "height": [0.2, 0.4], "range": 80.0},
 			{"model": "mountain", "per_100m": 0.4, "x": [180.0, 260.0], "height": [40.0, 60.0]},
 		],
 	},
 	"mountain": {
-		"ground": Color(0.5, 0.42, 0.33),
+		"ground": Color(0.52, 0.45, 0.38),
 		"props": [
-			{"model": "grass", "per_100m": 14.0, "x": [7.0, 20.0], "height": [0.3, 0.6], "range": 90.0, "color": Color(0.62, 0.58, 0.32)},
+			{"model": "kerb", "per_100m": 40.0, "x": [6.3, 7.1], "height": [0.25, 0.5], "range": 100.0},
+			{"model": "grass_mountain", "per_100m": 14.0, "x": [7.5, 20.0], "height": [0.35, 0.7], "range": 100.0},
 			{"model": "boulder", "per_100m": 6.0, "x": [11.0, 40.0], "height": [1.5, 5.0]},
 			{"model": "rock", "per_100m": 9.0, "x": [7.5, 25.0], "height": [0.5, 1.8], "range": 140.0},
 			{"model": "pine", "per_100m": 2.5, "x": [12.0, 50.0], "height": [5.0, 9.0]},
@@ -72,9 +60,13 @@ const BEHIND: float = 100.0           # scenery behind the start line
 const AHEAD: float = 300.0            # and beyond the end of the track
 const DEFAULT_RANGE: float = 450.0    # how far away large props are drawn
 
+const ROW: float = 8.0                # terrain row length in metres
+## Terrain columns (x, metres from the road centre): fine near the road, wide
+## far away where the hills are.
+const COLUMNS: Array[float] = [-300.0, -220.0, -160.0, -120.0, -90.0, -68.0, -52.0, -40.0, -30.0, -22.0, -16.0, -11.5, -8.0, -5.0,
+		5.0, 8.0, 11.5, 16.0, 22.0, 30.0, 40.0, 52.0, 68.0, 90.0, 120.0, 160.0, 220.0, 300.0]
+
 var _ground_mat: ShaderMaterial = null
-var _meshes: Dictionary = {}          # model key -> Array[ArrayMesh]
-var _flat_materials: Dictionary = {}
 var instance_count: int = 0
 
 static func is_biome(biome: String) -> bool:
@@ -95,32 +87,110 @@ func build(regions: Array, track_length: float, seed_value: int = 1) -> void:
 	_scatter(list, track_length, seed_value)
 
 func set_tint(tint: Color) -> void:
+	LowPolyProps.set_tint(tint)
 	if _ground_mat != null:
-		_ground_mat.set_shader_parameter("tint", tint)
+		_ground_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+
+## 0 = natural colours, 1 = neon silhouettes (trees, rocks, hills, ground).
+func set_style(neon: float) -> void:
+	LowPolyProps.set_style(neon)
+	if _ground_mat != null:
+		_ground_mat.set_shader_parameter("neon", neon)
+
+## Ground height beside the road: flat near it, rolling hills far away. The
+## same function places the props, so nothing floats or sinks.
+static func terrain_height(x: float, z: float) -> float:
+	var ax := absf(x)
+	if ax < 10.0:
+		return 0.0
+	var near := smoothstep(10.0, 38.0, ax) * 0.7 * _vnoise(x * 0.09, z * 0.09)
+	var far := smoothstep(60.0, 200.0, ax) * 11.0 * (0.35 + 0.65 * _vnoise(x * 0.012 + 7.0, z * 0.016))
+	return near + far
+
+static func _vnoise(x: float, y: float) -> float:
+	var ix := floorf(x)
+	var iy := floorf(y)
+	var fx := x - ix
+	var fy := y - iy
+	fx = fx * fx * (3.0 - 2.0 * fx)
+	fy = fy * fy * (3.0 - 2.0 * fy)
+	var a := _h2(ix, iy)
+	var b := _h2(ix + 1.0, iy)
+	var c := _h2(ix, iy + 1.0)
+	var d := _h2(ix + 1.0, iy + 1.0)
+	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy)
+
+static func _h2(x: float, y: float) -> float:
+	return float(hash(Vector2i(int(x), int(y))) % 10000) / 10000.0
 
 func _build_ground(regions: Array, track_length: float) -> void:
-	_ground_mat = ShaderMaterial.new()
-	_ground_mat.shader = load("res://src/world/verge_ground.gdshader")
-	var starts := PackedFloat32Array()
-	var colors := PackedColorArray()
-	for i in 8:
-		var r: Dictionary = regions[mini(i, regions.size() - 1)]
-		starts.append(r["distance"])
-		colors.append(BIOMES[r["biome"]]["ground"])
-	_ground_mat.set_shader_parameter("region_count", mini(regions.size(), 8))
-	_ground_mat.set_shader_parameter("region_start", starts)
-	_ground_mat.set_shader_parameter("region_color", colors)
+	_ground_mat = LowPolyProps.new_material()
+	_ground_mat.set_shader_parameter("rim_amount", 0.0)
+	_ground_mat.set_shader_parameter("sil_color", Vector3(0.14, 0.05, 0.2))
+	_ground_mat.set_shader_parameter("sil_amount", 0.9)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12345
+	var z_first := -(track_length + AHEAD + 100.0)
+	var z_last := BEHIND + 100.0
+	var rows := int(ceil((z_last - z_first) / ROW))
+	var rows_per_piece := 50
+	var row := 0
+	while row < rows:
+		var count := mini(rows_per_piece, rows - row)
+		var v := PackedVector3Array()
+		var c := PackedColorArray()
+		var n := PackedVector3Array()
+		for r in range(row, row + count):
+			var z0 := z_first + r * ROW
+			var z1 := z0 + ROW
+			var col_base := _ground_color(regions, -(z0 + z1) * 0.5)
+			for i in COLUMNS.size() - 1:
+				var x0 := COLUMNS[i]
+				var x1 := COLUMNS[i + 1]
+				if x0 < 0.0 and x1 > 0.0:
+					continue
+				var p00 := Vector3(x0, GROUND_Y + terrain_height(x0, z0), z0)
+				var p10 := Vector3(x1, GROUND_Y + terrain_height(x1, z0), z0)
+				var p01 := Vector3(x0, GROUND_Y + terrain_height(x0, z1), z1)
+				var p11 := Vector3(x1, GROUND_Y + terrain_height(x1, z1), z1)
+				# Alternate the split so facets do not all lean one way.
+				var flip := (r + i) % 2 == 0
+				var tris: Array = [[p00, p01, p11], [p00, p11, p10]] if flip else [[p00, p01, p10], [p10, p01, p11]]
+				for t in tris:
+					var k := 1.0 + rng.randf_range(-0.09, 0.09)
+					var col := Color(col_base.r * k, col_base.g * k, col_base.b * k)
+					# Higher ground goes a little paler, like dry hills.
+					var h: float = ((t[0] as Vector3).y + (t[1] as Vector3).y + (t[2] as Vector3).y) / 3.0 - GROUND_Y
+					col = col.lerp(Color(0.8, 0.72, 0.65), clampf(h / 40.0, 0.0, 0.35))
+					var nrm: Vector3 = ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).normalized()
+					if nrm.y < 0.0:
+						nrm = -nrm
+					for p in t:
+						v.append(p)
+						c.append(col)
+						n.append(nrm)
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = n
+		arrays[Mesh.ARRAY_COLOR] = c
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var piece := MeshInstance3D.new()
+		piece.name = "Ground%d" % (row / rows_per_piece)
+		piece.mesh = mesh
+		piece.material_override = _ground_mat
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(piece)
+		row += count
 
-	var span := track_length + BEHIND + AHEAD + 200.0
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(600.0, span)
-	var ground := MeshInstance3D.new()
-	ground.name = "Ground"
-	ground.mesh = plane
-	ground.material_override = _ground_mat
-	ground.position = Vector3(0.0, GROUND_Y, BEHIND + 100.0 - span * 0.5)
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ground)
+## Ground colour at a distance along the track, blending between regions.
+func _ground_color(regions: Array, distance: float) -> Color:
+	var col: Color = BIOMES[regions[0]["biome"]]["ground"]
+	for i in range(1, regions.size()):
+		var t := smoothstep(-0.5, 0.5, (distance - float(regions[i]["distance"])) / 60.0)
+		col = col.lerp(BIOMES[regions[i]["biome"]]["ground"], t)
+	return col
 
 func _biome_at(regions: Array, distance: float) -> String:
 	var biome := String(regions[0]["biome"])
@@ -135,12 +205,12 @@ func _scatter(regions: Array, track_length: float, seed_value: int) -> void:
 	var last := int(ceil((track_length + AHEAD) / CHUNK))
 	for chunk in range(first, last):
 		rng.seed = hash([seed_value, chunk])
-		var buckets: Dictionary = {}   # [mesh, range, color] -> Array[Transform3D]
+		var buckets: Dictionary = {}   # [mesh, range] -> Array[Transform3D]
 		# Every biome is scattered over the whole chunk and each prop is kept
 		# only where its own biome is, so borders can fall anywhere.
 		for biome in BIOMES:
 			for spec in BIOMES[biome]["props"]:
-				var meshes: Array = _get_meshes(spec["model"])
+				var meshes: Array = LowPolyProps.variants(spec["model"])
 				if meshes.is_empty():
 					continue
 				for side in [-1.0, 1.0]:
@@ -158,15 +228,15 @@ func _scatter(regions: Array, track_length: float, seed_value: int) -> void:
 						var box := mesh.get_aabb()
 						var s := h / maxf(box.size.y, 0.001)
 						var basis := Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s))
-						var origin := Vector3(x, GROUND_Y - box.position.y * s, -d)
-						var key := [mesh, float(spec.get("range", DEFAULT_RANGE)), spec.get("color")]
+						var origin := Vector3(x, GROUND_Y + terrain_height(x, -d) - box.position.y * s, -d)
+						var key := [mesh, float(spec.get("range", DEFAULT_RANGE))]
 						if not buckets.has(key):
 							buckets[key] = []
 						buckets[key].append(Transform3D(basis, origin))
 		for key in buckets:
-			_add_multimesh(key[0], key[1], key[2], buckets[key], -(chunk + 0.5) * CHUNK)
+			_add_multimesh(key[0], key[1], buckets[key], -(chunk + 0.5) * CHUNK)
 
-func _add_multimesh(mesh: ArrayMesh, view_range: float, color: Variant, transforms: Array, centre_z: float) -> void:
+func _add_multimesh(mesh: ArrayMesh, view_range: float, transforms: Array, centre_z: float) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -179,82 +249,13 @@ func _add_multimesh(mesh: ArrayMesh, view_range: float, color: Variant, transfor
 	node.multimesh = mm
 	node.position.z = centre_z
 	node.visibility_range_end = view_range
-	if color != null:
-		node.material_override = _flat_material(color)
 	# Small clutter casts no shadow; it costs a lot and can barely be seen.
 	if view_range < DEFAULT_RANGE or mesh.get_meta("distant", false):
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	instance_count += transforms.size()
 
-func _flat_material(color: Color) -> StandardMaterial3D:
-	if not _flat_materials.has(color):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 1.0
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_flat_materials[color] = mat
-	return _flat_materials[color]
-
 # --- models ----------------------------------------------------------------------
 
 func get_prop_meshes(key: String) -> Array:
-	return _get_meshes(key)
-
-func _get_meshes(key: String) -> Array:
-	if _meshes.has(key):
-		return _meshes[key]
-	var out: Array = []
-	var packed := load(PROPS_DIR + String(MODELS[key])) as PackedScene
-	if packed != null:
-		var root := packed.instantiate()
-		var parts: Array = []      # [MeshInstance3D, Transform3D]
-		_collect(root, Transform3D.IDENTITY, parts)
-		if SPLIT.has(key):
-			for part in parts:
-				out.append(_merge([part]))
-		elif not parts.is_empty():
-			out.append(_merge(parts))
-		root.free()
-		if key == "mountain":
-			for mesh in out:
-				(mesh as ArrayMesh).set_meta("distant", true)
-	else:
-		push_warning("Scenery: cannot load model '%s'" % key)
-	_meshes[key] = out
-	return out
-
-func _collect(node: Node, parent: Transform3D, out: Array) -> void:
-	var xform := parent
-	if node is Node3D:
-		xform = parent * (node as Node3D).transform
-	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
-		out.append([node, xform])
-	for child in node.get_children():
-		_collect(child, xform, out)
-
-## Bake a model's parts into one mesh (one surface per material), centred on
-## its own footprint so it rotates about its middle.
-func _merge(parts: Array) -> ArrayMesh:
-	var bounds := AABB()
-	var first := true
-	for part in parts:
-		var box: AABB = part[1] * (part[0] as MeshInstance3D).mesh.get_aabb()
-		bounds = box if first else bounds.merge(box)
-		first = false
-	var centre := bounds.get_center()
-	var recentre := Transform3D(Basis.IDENTITY, Vector3(-centre.x, -bounds.position.y, -centre.z))
-	var tools: Dictionary = {}   # material -> SurfaceTool
-	for part in parts:
-		var mi := part[0] as MeshInstance3D
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s)
-			if not tools.has(mat):
-				tools[mat] = SurfaceTool.new()
-			(tools[mat] as SurfaceTool).append_from(mi.mesh, s, recentre * (part[1] as Transform3D))
-	var importer := ImporterMesh.new()
-	for mat in tools:
-		var st: SurfaceTool = tools[mat]
-		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, mat)
-	importer.generate_lods(60.0, 25.0, [])
-	return importer.get_mesh()
+	return LowPolyProps.variants(key)
