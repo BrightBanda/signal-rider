@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "levels/level_1.json": {
-    "mtime": 1797577439.8996575,
-    "seen": 1797579021.6056428,
-    "ast_hash": "d5f9c113cb6b4fd876e22b7b8a1fdd43",
+    "mtime": 1797579452.1700232,
+    "seen": 1797592402.9629943,
+    "ast_hash": "4f55a92f1f69c92ea213629783c21c23",
     "semantic_hash": ""
   },
   "assets/ui/icon_waveform.png": {
@@ -213,6 +213,36 @@
     "mtime": 1797567789.1037118,
     "seen": 1797568822.4108362,
     "ast_hash": "0e2528079e533399246dc9b1183b5b47",
+    "semantic_hash": ""
+  },
+  "charts/TheFatRat - Monody.json": {
+    "mtime": 1797590745.4637868,
+    "seen": 1797592402.962977,
+    "ast_hash": "4e8e800a4c5ba1148164cef78f369b05",
+    "semantic_hash": ""
+  },
+  "levels/Monody-FatRat.json": {
+    "mtime": 1797592400.1567526,
+    "seen": 1797592402.962989,
+    "ast_hash": "7ea4399a1eda6bd266fc81a60ce5f3ab",
+    "semantic_hash": ""
+  },
+  "src/music/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3": {
+    "mtime": 1797589102.71,
+    "seen": 1797592402.9631848,
+    "ast_hash": "58803b019545b24c9958d72623925eaf",
+    "semantic_hash": ""
+  },
+  "src/music/The Weeknd - Blinding Lights (Lyrics)(MP3_320K).mp3": {
+    "mtime": 1797589219.441,
+    "seen": 1797592402.9631896,
+    "ast_hash": "c65a2675be61be43414cf12b91179f1d",
+    "semantic_hash": ""
+  },
+  "src/music/TheFatRat - Monody (feat. Laura Brehm)(MP3_320K).mp3": {
+    "mtime": 1797587538.501,
+    "seen": 1797592402.9631941,
+    "ast_hash": "54b4a20aec29f8fff874d83ec7d38d2f",
     "semantic_hash": ""
   },
   "package-lock.json": {

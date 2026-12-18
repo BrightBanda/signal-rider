@@ -13,7 +13,7 @@ const KEYS: Array[String] = [
 	"sky_top", "sky_horizon", "ground_horizon", "ground_bottom",
 	"sun_color", "sun_energy", "fog_color", "fog_density",
 	"ground_tint", "lane_color", "lane_glow", "glow", "pattern", "hazard_glow",
-	"sky_mid", "disc_color", "disc", "stars", "silhouette",
+	"sky_mid", "disc_color", "disc", "stars", "silhouette", "headlight",
 ]
 
 const NATURAL := {
@@ -24,7 +24,7 @@ const NATURAL := {
 	"ground_tint": Color(1.0, 1.0, 1.0), "lane_color": Color(0.91, 0.8, 0.48),
 	"lane_glow": 0.0, "glow": 0.0, "pattern": 0.0, "hazard_glow": 0.0,
 	"sky_mid": Color(0.5, 0.66, 0.86), "disc_color": Color(1.0, 0.95, 0.8),
-	"disc": 0.0, "stars": 0.0, "silhouette": 0.0,
+	"disc": 0.0, "stars": 0.0, "silhouette": 0.0, "headlight": 0.0,
 }
 
 const PRESETS := {
@@ -54,7 +54,7 @@ const PRESETS := {
 		"sun_color": Color(0.45, 0.55, 1.0), "sun_energy": 0.25,
 		"fog_color": Color(0.05, 0.08, 0.2), "fog_density": 0.004,
 		"ground_tint": Color(0.34, 0.4, 0.6), "lane_color": Color(0.8, 0.85, 1.0),
-		"lane_glow": 0.6, "hazard_glow": 0.25,
+		"lane_glow": 0.6, "hazard_glow": 0.25, "headlight": 1.0,
 	},
 }
 

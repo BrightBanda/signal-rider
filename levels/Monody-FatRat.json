@@ -1,0 +1,205 @@
+{
+	"chart_path": "res://charts/TheFatRat - Monody.json",
+	"environment": "natural",
+	"events": [
+		{
+			"distance": 137.0,
+			"id": 6,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 168.0,
+			"id": 7,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 198.0,
+			"id": 8,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 223.0,
+			"id": 9,
+			"lane": 2,
+			"params": {
+				"count": 5.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 260.0,
+			"id": 10,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 299.0,
+			"id": 11,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 328.0,
+			"id": 12,
+			"lane": 0,
+			"params": {
+				"count": 2.0,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 360.0,
+			"id": 14,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 373.0,
+			"id": 16,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 418.0,
+			"id": 17,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 423.0,
+			"id": 18,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 430.0,
+			"id": 19,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 437.0,
+			"id": 20,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 442.0,
+			"id": 21,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 447.0,
+			"id": 22,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 481.0,
+			"id": 23,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 5.0,
+				"direction": "right_to_left",
+				"trigger_lead": 30.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"beat": 387.424537443528,
+			"id": 5,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "night",
+				"speed": 0.0,
+				"transition_beats": 4.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		},
+		{
+			"beat": 525.488479262673,
+			"id": 4,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "sunset",
+				"speed": 0.0,
+				"transition_beats": 30.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		}
+	],
+	"id": "monody_thefatrat",
+	"name": "Monody TheFatRat",
+	"song_path": "res://src/music/TheFatRat - Monody (feat. Laura Brehm)(MP3_320K).mp3",
+	"track_length": 2000.0,
+	"version": 1
+}

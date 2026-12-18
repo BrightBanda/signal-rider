@@ -803,6 +803,17 @@
     "active_count"
    ]
   },
+  "src/world/bike_headlight.gd": {
+   "class": "BikeHeadlight",
+   "extends": "Node3D",
+   "lines": 67,
+   "signals": [],
+   "funcs": [
+    "setup",
+    "set_amount",
+    "_process"
+   ]
+  },
   "src/world/environment_presets.gd": {
    "class": "EnvironmentPresets",
    "extends": "RefCounted",
@@ -816,7 +827,7 @@
   "src/world/environment_system.gd": {
    "class": "EnvironmentSystem",
    "extends": "Node",
-   "lines": 180,
+   "lines": 188,
    "signals": [
     [
      "look_changed",
@@ -1673,7 +1684,7 @@
   "editor/level/level_data.gd": {
    "class": "LevelData",
    "extends": "RefCounted",
-   "lines": 217,
+   "lines": 219,
    "signals": [],
    "funcs": [
     "new_event",
@@ -4066,8 +4077,13 @@
    "LevelEvent",
    "NeonRim"
   ],
+  "src/world/bike_headlight.gd": [
+   "Bike"
+  ],
   "src/world/environment_system.gd": [
    "AfricanPattern",
+   "Bike",
+   "BikeHeadlight",
    "EnvironmentPresets",
    "LevelData",
    "LevelEvent",

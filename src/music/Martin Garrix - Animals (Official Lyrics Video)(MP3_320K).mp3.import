@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dx70nqw26181c"
+path="res://.godot/imported/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3-f25f6bc41733c6821562d1a983ae9db2.mp3str"
+
+[deps]
+
+source_file="res://src/music/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3"
+dest_files=["res://.godot/imported/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3-f25f6bc41733c6821562d1a983ae9db2.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

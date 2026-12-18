@@ -32,6 +32,7 @@ var scenery: Scenery = null
 var lane_mats: Array[StandardMaterial3D] = []
 var _extra_lines: Array[MeshInstance3D] = []
 var sky_mat: ShaderMaterial = null
+var headlight: BikeHeadlight = null
 var pattern: AfricanPattern = null
 var current_look: Dictionary = {}
 var _shifts: Array[LevelEvent] = []
@@ -79,6 +80,11 @@ func _bind_scene(scene: Node) -> void:
 				lm.set_surface_override_material(0, own)
 				lane_mats.append(own)
 	_add_lane_lights(scene)
+	var bike := scene.get_node_or_null("Bike") as Bike
+	if bike != null:
+		headlight = BikeHeadlight.new()
+		headlight.name = "Headlight"
+		headlight.setup(bike)
 
 ## Neon mode outlines the road: a glowing line on each edge, next to the two
 ## lane dividers that already exist. Nothing glows down the middle of a lane.
@@ -161,6 +167,8 @@ func apply_look(look: Dictionary) -> void:
 		m.emission_energy_multiplier = look["lane_glow"]
 	for line in _extra_lines:
 		line.visible = float(look["lane_glow"]) > 0.05
+	if headlight != null:
+		headlight.set_amount(float(look["headlight"]))
 	NeonRim.set_intensity(float(look["hazard_glow"]))
 	var glow := float(look["lane_glow"])
 	for node in get_tree().get_nodes_in_group("dirt_ramp"):

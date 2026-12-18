@@ -1,0 +1,571 @@
+{
+	"author": "",
+	"bpm": 120.0,
+	"clip_end_sec": 286.953668146193,
+	"clip_start_sec": 193.712268721764,
+	"created_timestamp": 1797589338,
+	"modified_timestamp": 1797590745,
+	"notes": [
+		{
+			"beat": 392.0,
+			"duration": 2.0,
+			"id": 392000,
+			"type": "long"
+		},
+		{
+			"beat": 394.5,
+			"id": 394500,
+			"type": "short"
+		},
+		{
+			"beat": 395.5,
+			"duration": 1.25,
+			"id": 395500,
+			"type": "long"
+		},
+		{
+			"beat": 397.25,
+			"id": 397250,
+			"type": "short"
+		},
+		{
+			"beat": 398.0,
+			"id": 398000,
+			"type": "short"
+		},
+		{
+			"beat": 399.0,
+			"duration": 4.25,
+			"id": 399000,
+			"type": "long"
+		},
+		{
+			"beat": 404.0,
+			"duration": 0.5,
+			"id": 404000,
+			"type": "long"
+		},
+		{
+			"beat": 405.0,
+			"id": 405000,
+			"type": "short"
+		},
+		{
+			"beat": 406.0,
+			"duration": 1.25,
+			"id": 406000,
+			"type": "long"
+		},
+		{
+			"beat": 407.75,
+			"id": 407750,
+			"type": "short"
+		},
+		{
+			"beat": 408.75,
+			"id": 408750,
+			"type": "short"
+		},
+		{
+			"beat": 409.5,
+			"duration": 1.75,
+			"id": 409500,
+			"type": "long"
+		},
+		{
+			"beat": 412.0,
+			"id": 412000,
+			"type": "short"
+		},
+		{
+			"beat": 413.0,
+			"duration": 4.0,
+			"id": 413000,
+			"type": "long"
+		},
+		{
+			"beat": 418.5,
+			"id": 418500,
+			"type": "short"
+		},
+		{
+			"beat": 419.25,
+			"id": 419250,
+			"type": "short"
+		},
+		{
+			"beat": 420.0,
+			"id": 420000,
+			"type": "short"
+		},
+		{
+			"beat": 422.0,
+			"id": 422000,
+			"type": "short"
+		},
+		{
+			"beat": 423.0,
+			"id": 423000,
+			"type": "short"
+		},
+		{
+			"beat": 423.75,
+			"id": 423750,
+			"type": "short"
+		},
+		{
+			"beat": 425.75,
+			"id": 425750,
+			"type": "short"
+		},
+		{
+			"beat": 426.5,
+			"id": 426500,
+			"type": "short"
+		},
+		{
+			"beat": 427.75,
+			"id": 427750,
+			"type": "short"
+		},
+		{
+			"beat": 430.75,
+			"duration": 1.0,
+			"id": 430750,
+			"type": "long"
+		},
+		{
+			"beat": 432.75,
+			"id": 432750,
+			"type": "short"
+		},
+		{
+			"beat": 433.5,
+			"id": 433500,
+			"type": "short"
+		},
+		{
+			"beat": 434.5,
+			"duration": 1.5,
+			"id": 434500,
+			"type": "long"
+		},
+		{
+			"beat": 436.5,
+			"id": 436500,
+			"type": "short"
+		},
+		{
+			"beat": 437.25,
+			"id": 437250,
+			"type": "short"
+		},
+		{
+			"beat": 438.25,
+			"id": 438250,
+			"type": "short"
+		},
+		{
+			"beat": 439.75,
+			"id": 439750,
+			"type": "short"
+		},
+		{
+			"beat": 441.0,
+			"id": 441000,
+			"type": "short"
+		},
+		{
+			"beat": 441.75,
+			"duration": 3.0,
+			"id": 441750,
+			"type": "long"
+		},
+		{
+			"beat": 447.25,
+			"id": 447250,
+			"type": "short"
+		},
+		{
+			"beat": 449.25,
+			"id": 449250,
+			"type": "short"
+		},
+		{
+			"beat": 450.25,
+			"id": 450250,
+			"type": "short"
+		},
+		{
+			"beat": 451.75,
+			"id": 451750,
+			"type": "short"
+		},
+		{
+			"beat": 452.75,
+			"id": 452750,
+			"type": "short"
+		},
+		{
+			"beat": 454.0,
+			"duration": 0.5,
+			"id": 454000,
+			"type": "long"
+		},
+		{
+			"beat": 455.0,
+			"id": 455000,
+			"type": "short"
+		},
+		{
+			"beat": 455.75,
+			"id": 455750,
+			"type": "short"
+		},
+		{
+			"beat": 456.25,
+			"duration": 1.0,
+			"id": 456250,
+			"type": "long"
+		},
+		{
+			"beat": 457.5,
+			"id": 457500,
+			"type": "short"
+		},
+		{
+			"beat": 458.0,
+			"id": 458000,
+			"type": "short"
+		},
+		{
+			"beat": 458.25,
+			"duration": 4.0,
+			"id": 458250,
+			"type": "long"
+		},
+		{
+			"beat": 462.75,
+			"id": 462750,
+			"type": "short"
+		},
+		{
+			"beat": 463.75,
+			"id": 463750,
+			"type": "short"
+		},
+		{
+			"beat": 464.25,
+			"id": 464250,
+			"type": "short"
+		},
+		{
+			"beat": 465.0,
+			"id": 465000,
+			"type": "short"
+		},
+		{
+			"beat": 466.0,
+			"id": 466000,
+			"type": "short"
+		},
+		{
+			"beat": 466.75,
+			"id": 466750,
+			"type": "short"
+		},
+		{
+			"beat": 467.5,
+			"duration": 3.75,
+			"id": 467500,
+			"type": "long"
+		},
+		{
+			"beat": 471.75,
+			"id": 471750,
+			"type": "short"
+		},
+		{
+			"beat": 472.75,
+			"id": 472750,
+			"type": "short"
+		},
+		{
+			"beat": 473.5,
+			"id": 473500,
+			"type": "short"
+		},
+		{
+			"beat": 474.75,
+			"id": 474750,
+			"type": "short"
+		},
+		{
+			"beat": 476.25,
+			"id": 476250,
+			"type": "short"
+		},
+		{
+			"beat": 477.25,
+			"id": 477250,
+			"type": "short"
+		},
+		{
+			"beat": 478.5,
+			"id": 478500,
+			"type": "short"
+		},
+		{
+			"beat": 479.5,
+			"id": 479500,
+			"type": "short"
+		},
+		{
+			"beat": 480.75,
+			"id": 480750,
+			"type": "short"
+		},
+		{
+			"beat": 481.75,
+			"id": 481750,
+			"type": "short"
+		},
+		{
+			"beat": 483.0,
+			"id": 483000,
+			"type": "short"
+		},
+		{
+			"beat": 484.0,
+			"id": 484000,
+			"type": "short"
+		},
+		{
+			"beat": 485.0,
+			"duration": 4.0,
+			"id": 485000,
+			"type": "long"
+		},
+		{
+			"beat": 492.0,
+			"id": 492000,
+			"type": "short"
+		},
+		{
+			"beat": 493.0,
+			"id": 493000,
+			"type": "short"
+		},
+		{
+			"beat": 494.25,
+			"id": 494250,
+			"type": "short"
+		},
+		{
+			"beat": 495.25,
+			"id": 495250,
+			"type": "short"
+		},
+		{
+			"beat": 496.5,
+			"id": 496500,
+			"type": "short"
+		},
+		{
+			"beat": 497.5,
+			"id": 497500,
+			"type": "short"
+		},
+		{
+			"beat": 498.75,
+			"id": 498750,
+			"type": "short"
+		},
+		{
+			"beat": 499.75,
+			"id": 499750,
+			"type": "short"
+		},
+		{
+			"beat": 501.0,
+			"id": 501000,
+			"type": "short"
+		},
+		{
+			"beat": 502.0,
+			"id": 502000,
+			"type": "short"
+		},
+		{
+			"beat": 502.75,
+			"duration": 4.0,
+			"id": 502750,
+			"type": "long"
+		},
+		{
+			"beat": 507.5,
+			"id": 507500,
+			"type": "short"
+		},
+		{
+			"beat": 508.75,
+			"id": 508750,
+			"type": "short"
+		},
+		{
+			"beat": 509.5,
+			"id": 509500,
+			"type": "short"
+		},
+		{
+			"beat": 510.0,
+			"id": 510750,
+			"type": "short"
+		},
+		{
+			"beat": 512.0,
+			"id": 512000,
+			"type": "short"
+		},
+		{
+			"beat": 513.25,
+			"id": 513250,
+			"type": "short"
+		},
+		{
+			"beat": 514.5,
+			"id": 514500,
+			"type": "short"
+		},
+		{
+			"beat": 515.5,
+			"id": 515500,
+			"type": "short"
+		},
+		{
+			"beat": 516.5,
+			"id": 516500,
+			"type": "short"
+		},
+		{
+			"beat": 517.75,
+			"id": 517750,
+			"type": "short"
+		},
+		{
+			"beat": 518.75,
+			"id": 518750,
+			"type": "short"
+		},
+		{
+			"beat": 520.0,
+			"id": 520000,
+			"type": "short"
+		},
+		{
+			"beat": 521.0,
+			"duration": 3.25,
+			"id": 521000,
+			"type": "long"
+		},
+		{
+			"beat": 525.5,
+			"duration": 4.25,
+			"id": 525500,
+			"type": "long"
+		},
+		{
+			"beat": 530.25,
+			"duration": 4.0,
+			"id": 530250,
+			"type": "long"
+		},
+		{
+			"beat": 534.5,
+			"duration": 7.5,
+			"id": 534500,
+			"type": "long"
+		},
+		{
+			"beat": 542.5,
+			"id": 542500,
+			"type": "short"
+		},
+		{
+			"beat": 543.5,
+			"id": 543500,
+			"type": "short"
+		},
+		{
+			"beat": 544.75,
+			"id": 544750,
+			"type": "short"
+		},
+		{
+			"beat": 545.75,
+			"id": 545750,
+			"type": "short"
+		},
+		{
+			"beat": 546.75,
+			"id": 546750,
+			"type": "short"
+		},
+		{
+			"beat": 548.0,
+			"id": 548000,
+			"type": "short"
+		},
+		{
+			"beat": 549.0,
+			"id": 549000,
+			"type": "short"
+		},
+		{
+			"beat": 550.25,
+			"id": 550250,
+			"type": "short"
+		},
+		{
+			"beat": 551.25,
+			"id": 551250,
+			"type": "short"
+		},
+		{
+			"beat": 552.5,
+			"id": 552500,
+			"type": "short"
+		},
+		{
+			"beat": 553.5,
+			"id": 553500,
+			"type": "short"
+		},
+		{
+			"beat": 554.75,
+			"id": 554750,
+			"type": "short"
+		},
+		{
+			"beat": 555.75,
+			"id": 555750,
+			"type": "short"
+		},
+		{
+			"beat": 556.75,
+			"duration": 11.5,
+			"id": 556750,
+			"type": "long"
+		}
+	],
+	"offset_sec": 0.0,
+	"song": "TheFatRat - Monody (feat. Laura Brehm)(MP3_320K).mp3",
+	"song_length_beats": 581.881958007812,
+	"song_length_sec": 290.940979003906,
+	"song_path": "res://src/music/TheFatRat - Monody (feat. Laura Brehm)(MP3_320K).mp3",
+	"time_signature": [
+		4.0,
+		4.0
+	],
+	"version": 1
+}
