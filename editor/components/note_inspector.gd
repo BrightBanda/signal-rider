@@ -18,9 +18,9 @@ const GRID_DIVISIONS: Array[int] = [1, 2, 4, 8, 16, 32, 0]
 const GRID_LABELS: Array[String] = ["1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "Free"]
 # Same colours the timeline draws with (long = the Beat Circle's gold).
 const TYPE_COLORS: Dictionary = {
-	"short": Color(0.0, 0.8, 1.0),
-	"long": Color(1.0, 0.82, 0.22),
-	"double": Color(0.0, 0.8, 1.0),
+	"short": Color(0.38, 0.93, 1.0),
+	"long": Color(1.0, 0.78, 0.34),
+	"double": Color(0.38, 0.93, 1.0),
 }
 
 @onready var swatch: ColorRect = $TitleRow/Swatch
@@ -95,7 +95,7 @@ func set_note(note: ChartNote) -> void:
 	# set_value_no_signal: showing a note must never look like a user edit.
 	if note == null:
 		lbl_note_type.text = "No note selected"
-		swatch.color = Color(0.25, 0.3, 0.4)
+		swatch.color = Color(0.32, 0.25, 0.38)
 		fields.visible = false
 		btn_duplicate.disabled = true
 		btn_delete.disabled = true
@@ -123,7 +123,7 @@ func set_note(note: ChartNote) -> void:
 func set_multi_selection(count: int) -> void:
 	_current_note = null
 	lbl_note_type.text = "%d notes selected" % count
-	swatch.color = Color(0.6, 0.7, 0.9)
+	swatch.color = Color(0.74, 0.66, 0.80)
 	fields.visible = false
 	btn_duplicate.disabled = false
 	btn_delete.disabled = false

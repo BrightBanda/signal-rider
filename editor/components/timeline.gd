@@ -30,31 +30,31 @@ signal viewport_changed(start_beat: float, beats_visible: float)
 signal clip_dragged(start_sec: float, end_sec: float)
 
 # Palette (matches the mock-up; long notes use the Beat Circle's gold)
-const COLOR_BG := Color(0.043, 0.067, 0.114, 1.0)
-const COLOR_RULER_BG := Color(0.043, 0.067, 0.114, 1.0)
-const COLOR_WAVE_BG := Color(0.051, 0.078, 0.133, 1.0)
-const COLOR_LANE_BG := Color(0.063, 0.094, 0.157, 1.0)
-const COLOR_WAVEFORM := Color(0.231, 0.510, 0.965, 1.0)
-const COLOR_WAVEFORM_CENTER := Color(0.2, 0.3, 0.5, 0.6)
-const COLOR_BEAT_LINE := Color(0.45, 0.55, 0.75, 0.10)
-const COLOR_SUBDIV_LINE := Color(0.45, 0.55, 0.75, 0.05)
-const COLOR_BAR_LINE := Color(0.6, 0.7, 0.9, 0.38)
-const COLOR_PLAYHEAD := Color(0.0, 0.85, 1.0, 1.0)
-const COLOR_NOTE_SHORT := Color(0.0, 0.8, 1.0, 1.0)
-const COLOR_NOTE_LONG := Color(1.0, 0.82, 0.22, 1.0)     # == BeatCircle long note tail
-const COLOR_NOTE_LONG_GLOW := Color(1.0, 0.72, 0.1, 0.30)
-const COLOR_NOTE_DOUBLE := Color(0.0, 0.8, 1.0, 1.0)
-const COLOR_NOTE_OUTLINE := Color(0.02, 0.05, 0.1, 0.9)
-const COLOR_NOTE_SELECTED := Color(1.0, 1.0, 1.0, 1.0)
-const COLOR_SELECTION_BOX := Color(0.0, 0.85, 1.0, 0.16)
-const COLOR_SELECTION_BORDER := Color(0.0, 0.85, 1.0, 0.9)
-const COLOR_RULER_TEXT := Color(0.85, 0.9, 1.0, 1.0)
-const COLOR_RULER_TICK := Color(0.5, 0.6, 0.8, 0.8)
-const COLOR_GUTTER := Color(0.043, 0.067, 0.114, 1.0)
-const COLOR_FRAME := Color(0.2, 0.28, 0.42, 0.7)
-const COLOR_CLIP_START := Color(0.3, 1.0, 0.5, 1.0)
-const COLOR_CLIP_END := Color(1.0, 0.45, 0.35, 1.0)
-const COLOR_CLIP_DIM := Color(0.01, 0.02, 0.05, 0.62)
+const COLOR_BG := Color(0.039, 0.024, 0.075, 1.0)
+const COLOR_RULER_BG := Color(0.039, 0.024, 0.075, 1.0)
+const COLOR_WAVE_BG := Color(0.055, 0.035, 0.102, 1.0)
+const COLOR_LANE_BG := Color(0.075, 0.047, 0.125, 1.0)
+const COLOR_WAVEFORM := Color(1.0, 0.68, 0.32, 1.0)
+const COLOR_WAVEFORM_CENTER := Color(0.58, 0.34, 0.48, 0.55)
+const COLOR_BEAT_LINE := Color(0.8, 0.62, 0.85, 0.14)
+const COLOR_SUBDIV_LINE := Color(0.8, 0.62, 0.85, 0.07)
+const COLOR_BAR_LINE := Color(0.9, 0.72, 0.9, 0.42)
+const COLOR_PLAYHEAD := Color(1.0, 0.38, 0.66, 1.0)
+const COLOR_NOTE_SHORT := Color(0.38, 0.93, 1.0, 1.0)
+const COLOR_NOTE_LONG := Color(1.0, 0.78, 0.34, 1.0)     # == BeatCircle long note tail
+const COLOR_NOTE_LONG_GLOW := Color(1.0, 0.32, 0.62, 0.28)
+const COLOR_NOTE_DOUBLE := Color(0.38, 0.93, 1.0, 1.0)
+const COLOR_NOTE_OUTLINE := Color(0.055, 0.025, 0.09, 0.9)
+const COLOR_NOTE_SELECTED := Color(1.0, 0.97, 0.9, 1.0)
+const COLOR_SELECTION_BOX := Color(1.0, 0.78, 0.36, 0.16)
+const COLOR_SELECTION_BORDER := Color(1.0, 0.82, 0.45, 0.9)
+const COLOR_RULER_TEXT := Color(1.0, 0.92, 0.84, 1.0)
+const COLOR_RULER_TICK := Color(0.78, 0.66, 0.82, 0.8)
+const COLOR_GUTTER := Color(0.039, 0.024, 0.075, 1.0)
+const COLOR_FRAME := Color(0.36, 0.27, 0.42, 0.75)
+const COLOR_CLIP_START := Color(0.40, 0.93, 1.0, 1.0)
+const COLOR_CLIP_END := Color(1.0, 0.48, 0.36, 1.0)
+const COLOR_CLIP_DIM := Color(0.02, 0.01, 0.045, 0.66)
 const CLIP_HANDLE_GRAB: float = 8.0
 const MIN_CLIP_SEC: float = 0.5
 
@@ -651,7 +651,7 @@ func _draw_waveform() -> void:
 	draw_line(Vector2(GUTTER_WIDTH, center_y), Vector2(size.x, center_y), COLOR_WAVEFORM_CENTER, 1.0)
 	if _waveform_data == null or _waveform_data.peaks.is_empty() or _waveform_data.window_size_sec <= 0.0:
 		var font := get_theme_default_font()
-		draw_string(font, Vector2(GUTTER_WIDTH + 12, center_y - 8), "No waveform for this track (OGG/MP3 need ffmpeg installed)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.5, 0.6, 0.8, 0.6))
+		draw_string(font, Vector2(GUTTER_WIDTH + 12, center_y - 8), "No waveform for this track (OGG/MP3 need ffmpeg installed)", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.72, 0.62, 0.78, 0.7))
 		return
 
 	var peaks := _waveform_data.peaks
@@ -838,7 +838,7 @@ func _draw_clip() -> void:
 	# Region after the song audio ends.
 	var song_end_x := _clip_x(_duration_sec)
 	if song_end_x < size.x:
-		draw_line(Vector2(song_end_x, top), Vector2(song_end_x, size.y), Color(1, 1, 1, 0.25), 1.0)
+		draw_line(Vector2(song_end_x, top), Vector2(song_end_x, size.y), Color(1, 0.92, 0.82, 0.22), 1.0)
 
 
 func _draw_clip_flags() -> void:
@@ -850,11 +850,11 @@ func _draw_clip_flags() -> void:
 	if sx >= GUTTER_WIDTH and sx <= size.x:
 		draw_line(Vector2(sx, 0), Vector2(sx, size.y), COLOR_CLIP_START, 2.0)
 		draw_rect(Rect2(sx, 0, 40, 18), COLOR_CLIP_START)
-		draw_string(font, Vector2(sx + 6, 14), "START", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.02, 0.1, 0.05))
+		draw_string(font, Vector2(sx + 6, 14), "START", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.03, 0.02, 0.06))
 	if ex >= GUTTER_WIDTH and ex <= size.x:
 		draw_line(Vector2(ex, 0), Vector2(ex, size.y), COLOR_CLIP_END, 2.0)
 		draw_rect(Rect2(ex - 32, 0, 32, 18), COLOR_CLIP_END)
-		draw_string(font, Vector2(ex - 28, 14), "END", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.15, 0.03, 0.02))
+		draw_string(font, Vector2(ex - 28, 14), "END", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.15, 0.035, 0.03))
 
 
 func _draw_playhead() -> void:
@@ -891,6 +891,6 @@ func _draw_hover_info() -> void:
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 	var tip := Rect2(rect.position.x, rect.position.y - 30.0, text_size.x + 12.0, 22.0)
 	tip.position.x = clampf(tip.position.x, GUTTER_WIDTH, maxf(GUTTER_WIDTH, size.x - tip.size.x))
-	draw_rect(tip, Color(0.02, 0.04, 0.08, 0.92))
+	draw_rect(tip, Color(0.055, 0.03, 0.095, 0.94))
 	draw_rect(tip, COLOR_FRAME, false, 1.0)
 	draw_string(font, tip.position + Vector2(6, 15), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)

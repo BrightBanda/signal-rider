@@ -89,7 +89,7 @@ signal lane_shift_started(from_lane: int, to_lane: int)
 
 ## Seconds to coast down from cruise speed to the coast floor. A longer,
 ## gentler glide makes repeated strokes feel like they build momentum.
-@export var spin_down_time: float = 4.0
+@export var spin_down_time: float = 10.0
 
 ## Extra deceleration (units/s²) at full uphill grade.
 @export var uphill_drain: float = 4.0

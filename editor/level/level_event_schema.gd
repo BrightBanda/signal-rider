@@ -30,6 +30,17 @@ const TYPES: Dictionary = {
 			{"key": "kind", "label": "Kind", "kind": "enum", "options": ["rock", "pothole", "cart"], "default": "rock"},
 		],
 	},
+	"fragment": {
+		"label": "Signal Fragments",
+		"color": Color(0.7, 0.35, 1.0),
+		"trigger": TRIGGER_WORLD,
+		"lane": true,        # a row of pickups in one lane
+		"length": false,
+		"params": [
+			{"key": "count", "label": "Fragments in the row", "kind": "int", "min": 1, "max": 20, "step": 1, "default": 5},
+			{"key": "spacing", "label": "Spacing (m)", "kind": "float", "min": 2.0, "max": 30.0, "step": 0.5, "default": 6.0},
+		],
+	},
 	"wind_zone": {
 		"label": "Wind Zone",
 		"color": Color(0.4, 0.8, 0.9),

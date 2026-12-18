@@ -61,6 +61,7 @@ var log: Array[String] = []                 # fired events, for tests
 func _ready() -> void:
 	add_to_group("level_runtime")
 	register_handler("obstacle", _handle_obstacle)
+	register_handler("fragment", func(_ev: LevelEvent, _phase: String) -> void: pass)
 
 ## Handlers receive (ev, "start" | "end"). Later phases register theirs here.
 func register_handler(type_name: String, handler: Callable) -> void:
@@ -220,6 +221,11 @@ func _prepare_world() -> void:
 	var scene := get_tree().current_scene if get_tree() != null else null
 	if scene == null:
 		return
+	# The scene's hand-placed test pickups go too: levels place their own.
+	var pickups := scene.get_node_or_null("Pickups")
+	if pickups != null:
+		for child in pickups.get_children():
+			child.queue_free()
 	var span := level.track_length + 240.0          # 40 m behind the start, 200 m past the end
 	var centre_z := -(level.track_length + 200.0 - 40.0) * 0.5
 	var mesh := scene.get_node_or_null("Track/TrackMesh") as MeshInstance3D
@@ -237,13 +243,44 @@ func _prepare_world() -> void:
 			m.position.z = centre_z
 
 func _spawn_if_near(ev: LevelEvent, track_pos: float) -> void:
-	if ev.type != "obstacle" or _spawned.has(ev.id):
+	if (ev.type != "obstacle" and ev.type != "fragment") or _spawned.has(ev.id):
 		return
 	if ev.distance - track_pos <= SPAWN_LOOKAHEAD:
-		_spawn_obstacle(ev)
+		if ev.type == "fragment":
+			_spawn_fragments(ev)
+		else:
+			_spawn_obstacle(ev)
 
 func _lane_x(lane: int) -> float:
 	return bike.get_lane_center_x(lane) if bike != null else (lane - 1) * 3.4
+
+## A row of Signal Fragment pickups along one lane, `spacing` metres apart.
+func _spawn_fragments(ev: LevelEvent) -> void:
+	var root := Node3D.new()
+	root.name = "Level_fragments_%d" % ev.id
+	var count := clampi(int(ev.params.get("count", 5)), 1, 40)
+	var spacing := float(ev.params.get("spacing", 6.0))
+	for i in count:
+		var fragment := SignalFragment.new()
+		fragment.name = "Fragment_%d" % i
+		fragment.position = Vector3(_lane_x(ev.lane), 1.0, -(ev.distance + spacing * i))
+		root.add_child(fragment)
+	add_child(root)
+	_spawned[ev.id] = root
+
+## Preview from here: treat everything before `distance` / `beat` as already
+## played. Finished world events are dropped without running, and of the music
+## events before the start only the latest runs so the look matches.
+func skip_to(distance: float, beat: float) -> void:
+	for ev in _world_events:
+		if _end_distance(ev) < distance and start_distance(ev) < distance:
+			_state[ev.id] = State.DONE
+	var last_before: LevelEvent = null
+	for ev in _music_events:
+		if ev.beat < beat:
+			if last_before != null:
+				_state[last_before.id] = State.DONE
+			last_before = ev
 
 func _spawn_obstacle(ev: LevelEvent) -> void:
 	if obstacles_root == null:

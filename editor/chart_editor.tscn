@@ -16,12 +16,12 @@
 [ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="13"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
-bg_color = Color(0.055, 0.078, 0.13, 1)
+bg_color = Color(0.075, 0.051, 0.125, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.17, 0.24, 0.37, 1)
+border_color = Color(0.32, 0.23, 0.37, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -32,12 +32,12 @@ content_margin_right = 10.0
 content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="Btn"]
-bg_color = Color(0.1, 0.14, 0.22, 1)
+bg_color = Color(0.102, 0.075, 0.149, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.2, 0.28, 0.42, 1)
+border_color = Color(0.30, 0.22, 0.36, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -48,12 +48,12 @@ content_margin_right = 12.0
 content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="BtnHover"]
-bg_color = Color(0.14, 0.2, 0.32, 1)
+bg_color = Color(0.165, 0.11, 0.235, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.0, 0.7, 0.9, 0.9)
+border_color = Color(1.0, 0.78, 0.36, 0.9)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -64,12 +64,12 @@ content_margin_right = 12.0
 content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="BtnAccent"]
-bg_color = Color(0.0, 0.32, 0.45, 1)
+bg_color = Color(0.30, 0.185, 0.085, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.0, 0.8, 1.0, 0.9)
+border_color = Color(1.0, 0.82, 0.45, 0.95)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -80,12 +80,12 @@ content_margin_right = 12.0
 content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="BtnDisabled"]
-bg_color = Color(0.07, 0.09, 0.14, 1)
+bg_color = Color(0.055, 0.04, 0.085, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.13, 0.17, 0.26, 1)
+border_color = Color(0.18, 0.13, 0.22, 1)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_right = 5
@@ -96,38 +96,38 @@ content_margin_right = 12.0
 content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="ScrollTrack"]
-bg_color = Color(0.08, 0.11, 0.18, 1)
+bg_color = Color(0.07, 0.047, 0.115, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.17, 0.24, 0.37, 1)
+border_color = Color(0.32, 0.23, 0.37, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="ScrollGrabber"]
-bg_color = Color(0.0, 0.65, 0.85, 0.85)
+bg_color = Color(0.82, 0.56, 0.24, 0.85)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="ScrollGrabberHover"]
-bg_color = Color(0.0, 0.85, 1.0, 1)
+bg_color = Color(1.0, 0.84, 0.48, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="SliderTrack"]
-bg_color = Color(0.08, 0.11, 0.18, 1)
+bg_color = Color(0.07, 0.047, 0.115, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.17, 0.24, 0.37, 1)
+border_color = Color(0.32, 0.23, 0.37, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
@@ -136,7 +136,7 @@ content_margin_top = 7.0
 content_margin_bottom = 7.0
 
 [sub_resource type="StyleBoxFlat" id="SliderFill"]
-bg_color = Color(0.0, 0.65, 0.85, 0.9)
+bg_color = Color(1.0, 0.78, 0.36, 0.95)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
@@ -146,7 +146,7 @@ content_margin_bottom = 7.0
 
 [sub_resource type="Gradient" id="KnobGradient"]
 offsets = PackedFloat32Array(0, 0.86, 0.92, 1)
-colors = PackedColorArray(0.85, 0.97, 1, 1, 0.85, 0.97, 1, 1, 0, 0.85, 1, 1, 0, 0.85, 1, 0)
+colors = PackedColorArray(1, 0.93, 0.76, 1, 1, 0.93, 0.76, 1, 1, 0.74, 0.34, 1, 1, 0.74, 0.34, 0)
 
 [sub_resource type="GradientTexture2D" id="Knob"]
 width = 26
@@ -174,7 +174,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.031, 0.047, 0.086, 1)
+color = Color(0.035, 0.02, 0.065, 1)
 
 [node name="Services" type="Node" parent="."]
 
@@ -332,7 +332,7 @@ size_flags_horizontal = 3
 layout_mode = 2
 text = "Saved"
 theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.4, 0.8, 0.5, 1)
+theme_override_colors/font_color = Color(0.4, 0.93, 1.0, 1)
 
 [node name="SongPanel" type="PanelContainer" parent="UI"]
 layout_mode = 2
@@ -346,7 +346,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 text = "♪"
 theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(0.0, 0.8, 1.0, 1)
+theme_override_colors/font_color = Color(0.38, 0.93, 1.0, 1)
 
 [node name="SongInfoPanel" type="VBoxContainer" parent="UI/SongPanel/SongBar"]
 layout_mode = 2
@@ -362,7 +362,7 @@ theme_override_font_sizes/font_size = 15
 layout_mode = 2
 text = "Duration: —"
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.65, 0.72, 0.85, 1)
+theme_override_colors/font_color = Color(0.74, 0.66, 0.80, 1)
 
 [node name="S3" type="VSeparator" parent="UI/SongPanel/SongBar"]
 layout_mode = 2
@@ -399,7 +399,7 @@ focus_mode = 0
 layout_mode = 2
 text = ""
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.4, 1, 0.4, 1)
+theme_override_colors/font_color = Color(0.4, 0.93, 1.0, 1)
 custom_minimum_size = Vector2(54, 0)
 
 [node name="TimeSigLabel" type="Label" parent="UI/SongPanel/SongBar/BPMControls"]
@@ -445,13 +445,13 @@ script = ExtResource("14")
 layout_mode = 2
 text = "✂ Clip"
 theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.0, 0.8, 1.0, 1)
+theme_override_colors/font_color = Color(0.38, 0.93, 1.0, 1)
 
 [node name="StartLabel" type="Label" parent="UI/ClipPanel/ClipControls"]
 layout_mode = 2
 text = "Start:"
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.3, 1.0, 0.5, 1)
+theme_override_colors/font_color = Color(0.4, 0.93, 1.0, 1)
 
 [node name="StartSpin" type="SpinBox" parent="UI/ClipPanel/ClipControls"]
 layout_mode = 2
@@ -471,7 +471,7 @@ focus_mode = 0
 layout_mode = 2
 text = "End:"
 theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(1.0, 0.45, 0.35, 1)
+theme_override_colors/font_color = Color(1.0, 0.48, 0.36, 1)
 
 [node name="EndSpin" type="SpinBox" parent="UI/ClipPanel/ClipControls"]
 layout_mode = 2
@@ -556,7 +556,7 @@ clip_contents = true
 layout_mode = 2
 text = "P: place a note at the playhead (hold P for a long note)   ·   Drag notes to move   ·   Drag a gold tail's end to resize   ·   Double-click the lane to add   ·   Right-click or Del to delete"
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.5, 0.58, 0.72, 1)
+theme_override_colors/font_color = Color(0.69, 0.60, 0.74, 1)
 clip_text = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(100, 0)
@@ -583,7 +583,7 @@ theme_override_constants/separation = 10
 [node name="Swatch" type="ColorRect" parent="UI/Content/SidePanel/NoteInspector/TitleRow"]
 custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
-color = Color(0.25, 0.3, 0.4, 1)
+color = Color(0.32, 0.25, 0.38, 1)
 
 [node name="NoteType" type="Label" parent="UI/Content/SidePanel/NoteInspector/TitleRow"]
 layout_mode = 2

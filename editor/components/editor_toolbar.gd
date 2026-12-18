@@ -63,7 +63,7 @@ func _update_status() -> void:
 	btn_save_as.disabled = false
 	if _chart_saved:
 		lbl_status.text = "Saved"
-		lbl_status.add_theme_color_override("font_color", Color(0.4, 0.8, 0.5))
+		lbl_status.add_theme_color_override("font_color", Color(0.4, 0.93, 1.0))
 	else:
 		lbl_status.text = "Unsaved changes"
-		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))

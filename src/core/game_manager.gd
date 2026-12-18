@@ -145,9 +145,32 @@ func _start_level(level: LevelData) -> void:
 	level_runtime.name = "LevelRuntime"
 	get_parent().add_child(level_runtime)
 	level_runtime.setup(level, bike as Bike, music as MusicConductor, get_node_or_null("../Obstacles") as Node3D)
+	_apply_preview_start()
 	var hud = get_node_or_null("../HUD")
 	if hud != null and hud.has_method("show_message"):
 		hud.show_message("Level: %s" % level.level_name, 2.0)
+
+## "Preview from here": start the song, the notes and the bike partway in.
+func _apply_preview_start() -> void:
+	if not LevelPreview.is_active():
+		return
+	var start_sec := float(LevelPreview.session.get("start_sec", -1.0))
+	if start_sec < 0.0:
+		return
+	var distance := float(LevelPreview.session.get("start_distance", 0.0))
+	var conductor := music as MusicConductor
+	if conductor != null:
+		conductor.begin_clip(start_sec, conductor.clip_end_sec)
+		if level_runtime != null:
+			level_runtime.skip_to(distance, conductor.get_beat_position(start_sec))
+	# The debug track selector parks the bike at the start on a deferred call,
+	# so wait for it before moving the bike.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if bike is Bike:
+		var b := bike as Bike
+		b.global_position.z = -distance
+		b.speed = maxf(b.speed, b.cruise_speed)
 
 func _apply_chart(chart: ChartData, is_preview: bool) -> void:
 	var entries: Array = []

@@ -37,7 +37,7 @@ func _ready() -> void:
 	btn_tap.tooltip_text = "Tap Tempo (click repeatedly to estimate BPM)"
 	
 	lbl_tap_status.text = ""
-	lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7, 1))
+	lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.61, 0.75, 1))
 	
 	offset_spin.min_value = -5.0
 	offset_spin.max_value = 5.0
@@ -72,16 +72,16 @@ func set_tap_info(count: int, bpm: float) -> void:
 	
 	if count < 2:
 		lbl_tap_status.text = "%d" % count
-		lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7, 1))
+		lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.61, 0.75, 1))
 	elif count >= 2:
 		lbl_tap_status.text = "%d → %.0f" % [count, bpm]
-		lbl_tap_status.add_theme_color_override("font_color", Color(0.4, 1, 0.4, 1))
+		lbl_tap_status.add_theme_color_override("font_color", Color(0.4, 0.93, 1, 1))
 
 func reset_tap_display() -> void:
 	_tap_count = 0
 	_tap_bpm = 0.0
 	lbl_tap_status.text = ""
-	lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7, 1))
+	lbl_tap_status.add_theme_color_override("font_color", Color(0.7, 0.61, 0.75, 1))
 
 func set_time_signature(beats: int, unit: int) -> void:
 	for i in TIME_SIGNATURES.size():

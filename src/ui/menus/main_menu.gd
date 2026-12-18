@@ -4,17 +4,33 @@ class_name MainMenu
 # ---------------------------------------------------------------------------
 # Signal Rider — Main Menu
 # ---------------------------------------------------------------------------
-# Entry point UI. Handles navigation to Play, Editor, Settings, Quit.
+# Entry point UI. A sunset savanna backdrop fills the right of the screen while
+# the dark sidebar carries the logo, equalizer and navigation on the left.
+# Handles navigation to Play, Chart Editor, Level Editor, Settings and Quit.
 # ---------------------------------------------------------------------------
 
-@onready var btn_play: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnPlay
-@onready var btn_editor: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnEditor
-@onready var btn_level_editor: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnLevelEditor
-@onready var btn_settings: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnSettings
-@onready var btn_quit: Button = $Center/Panel/Margin/Content/ButtonContainer/BtnQuit
+@onready var sidebar: Panel = $Sidebar
+@onready var content_margin: MarginContainer = $Sidebar/Margin
+@onready var content: VBoxContainer = $Sidebar/Margin/Content
+@onready var logo: TextureRect = $Sidebar/Margin/Content/Logo
+@onready var equalizer: Control = $Sidebar/Margin/Content/Equalizer
+@onready var divider: HSeparator = $Sidebar/Margin/Content/Divider
+@onready var button_container: VBoxContainer = $Sidebar/Margin/Content/ButtonContainer
+@onready var btn_play: Button = $Sidebar/Margin/Content/ButtonContainer/BtnPlay
+@onready var btn_editor: Button = $Sidebar/Margin/Content/ButtonContainer/BtnEditor
+@onready var btn_level_editor: Button = $Sidebar/Margin/Content/ButtonContainer/BtnLevelEditor
+@onready var btn_settings: Button = $Sidebar/Margin/Content/ButtonContainer/BtnSettings
+@onready var btn_quit: Button = $Sidebar/Margin/Content/ButtonContainer/BtnQuit
+@onready var footer: VBoxContainer = $Sidebar/Margin/Content/Footer
+@onready var hint_row: HBoxContainer = $Sidebar/Margin/Content/Footer/HintRow
+@onready var footer_row: HBoxContainer = $Sidebar/Margin/Content/Footer/FooterRow
+@onready var footer_icons: Control = $Sidebar/Margin/Content/Footer/FooterRow/Icons
 
 var _settings_instance: Control = null
 var _level_select_instance: Control = null
+var _compact: bool = false
+var _mouse_active: bool = false
+var _hover_grace_ms: int = 0
 
 @export var settings_menu_scene: PackedScene = preload("res://src/ui/menus/settings_menu.tscn")
 @export var level_select_menu_scene: PackedScene = preload("res://src/ui/menus/level_select.tscn")
@@ -22,6 +38,7 @@ var _level_select_instance: Control = null
 func _ready() -> void:
 	SettingsStore.apply_video()
 	SettingsStore.apply_audio(get_tree())
+	_hover_grace_ms = Time.get_ticks_msec() + 500
 
 	btn_play.pressed.connect(_on_play_pressed)
 	btn_editor.pressed.connect(_on_editor_pressed)
@@ -29,12 +46,76 @@ func _ready() -> void:
 	btn_settings.pressed.connect(_on_settings_pressed)
 	btn_quit.pressed.connect(_on_quit_pressed)
 
+	# Hovering a nav button moves the keyboard highlight there too, so the
+	# warm focus fill always matches what the player is pointing at.
+	for button in _nav_buttons():
+		button.mouse_entered.connect(_on_button_hovered.bind(button))
+
+	_setup_play_icon()
+	_apply_responsive_layout()
+	resized.connect(_apply_responsive_layout)
+
 	# Focus the play button for gamepad/keyboard navigation.
 	btn_play.grab_focus()
 
 	# Ensure we're not in a sub-menu.
 	_settings_instance = null
 	_level_select_instance = null
+
+func _nav_buttons() -> Array[Button]:
+	return [btn_play, btn_editor, btn_level_editor, btn_settings, btn_quit]
+
+func _setup_play_icon() -> void:
+	var icon := load("res://assets/ui/icon_waveform.png") as Texture2D
+	if icon != null:
+		btn_play.icon = icon
+		btn_play.expand_icon = false
+		btn_play.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn_play.add_theme_constant_override("h_separation", 12)
+
+func _input(event: InputEvent) -> void:
+	# Only let hover move the focus highlight after the player actually moves
+	# the mouse, so a stationary pointer at launch can't steal focus from PLAY.
+	if event is InputEventMouseMotion and Time.get_ticks_msec() >= _hover_grace_ms:
+		_mouse_active = true
+
+func _on_button_hovered(button: Button) -> void:
+	if not _mouse_active or button == null:
+		return
+	if button.is_visible_in_tree() and not button.disabled:
+		button.grab_focus()
+
+## Keeps the sidebar and its contents balanced from 960x540 up to 1080p.
+func _apply_responsive_layout() -> void:
+	if sidebar == null or size.y < 2.0:
+		return
+	var view := size
+	_compact = view.y < 640.0
+	var side_w := clampf(view.x * 0.35, 372.0 if _compact else 420.0, 560.0)
+	sidebar.offset_left = 0.0
+	sidebar.offset_right = side_w
+
+	content_margin.offset_left = 34.0 if _compact else 44.0
+	content_margin.offset_right = -24.0 if _compact else -30.0
+	content_margin.offset_top = 14.0 if _compact else 24.0
+	content_margin.offset_bottom = -14.0 if _compact else -24.0
+
+	content.add_theme_constant_override("separation", 5 if _compact else 8)
+	logo.custom_minimum_size = Vector2(0.0, 100.0 if _compact else 140.0)
+	equalizer.custom_minimum_size = Vector2(0.0, 16.0 if _compact else 24.0)
+	equalizer.bar_width = 3.0 if _compact else 4.0
+	divider.visible = not _compact
+
+	button_container.add_theme_constant_override("separation", 6 if _compact else 9)
+	btn_play.custom_minimum_size = Vector2(0.0, 44.0 if _compact else 54.0)
+	for button in [btn_editor, btn_level_editor, btn_settings, btn_quit]:
+		button.custom_minimum_size = Vector2(0.0, 35.0 if _compact else 44.0)
+		button.add_theme_font_size_override("font_size", 13 if _compact else 14)
+
+	footer.add_theme_constant_override("separation", 5 if _compact else 8)
+	hint_row.add_theme_constant_override("separation", 4 if _compact else 6)
+	hint_row.visible = not _compact or view.y >= 500.0
+	footer_icons.visible = view.y >= 480.0
 
 func _on_play_pressed() -> void:
 	_show_level_select()

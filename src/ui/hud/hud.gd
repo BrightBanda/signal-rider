@@ -8,12 +8,12 @@ class_name HUD
 # the pause / run-end overlays.
 # ---------------------------------------------------------------------------
 
-@onready var score_label: Label = $TopLeft/ScoreLabel
-@onready var combo_container: HBoxContainer = $TopLeft/ComboContainer
-@onready var combo_value: Label = $TopLeft/ComboContainer/ComboValue
-@onready var signal_bar: ProgressBar = $TopRight/SignalMeter/SignalBarContainer/SignalBarBG/SignalBar
-@onready var signal_text: Label = $TopRight/SignalMeter/SignalBarContainer/SignalText
-@onready var speed_value: Label = $TopRight/SpeedContainer/SpeedValue
+@onready var score_label: Label = $TopLeft/Margin/Content/ScoreLabel
+@onready var combo_container: HBoxContainer = $TopLeft/Margin/Content/ComboContainer
+@onready var combo_value: Label = $TopLeft/Margin/Content/ComboContainer/ComboValue
+@onready var signal_bar: ProgressBar = $TopRight/FragmentsCard/Margin/Content/SignalBar
+@onready var signal_text: Label = $TopRight/FragmentsCard/Margin/Content/Header/SignalText
+@onready var speed_value: Label = $TopRight/SpeedCard/Margin/Row/SpeedValue
 @onready var beat_circle: Control = $BottomCenter/BeatCircle
 
 var _pause_menu: Control = null
@@ -38,6 +38,7 @@ var _popup_t: float = 0.0
 var _popup_duration: float = 0.9
 
 const HIT_FLASH_TIME: float = 0.45
+const GAME_THEME := preload("res://src/ui/themes/game_theme.tres")
 
 signal pause_requested
 signal retry_requested
@@ -169,11 +170,11 @@ func _update_speed() -> void:
 		var kmh := float(bike.get_speed()) * 3.6
 		speed_value.text = "%.0f km/h" % kmh
 		if kmh < 15.0:
-			speed_value.add_theme_color_override("font_color", Color(1.0, 0.4, 0.3, 1.0))
+			speed_value.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42, 1.0))
 		elif kmh < 25.0:
-			speed_value.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2, 1.0))
+			speed_value.add_theme_color_override("font_color", Color(1.0, 0.80, 0.42, 1.0))
 		else:
-			speed_value.add_theme_color_override("font_color", Color(0.3, 1.0, 0.5, 1.0))
+			speed_value.add_theme_color_override("font_color", Color(0.35, 0.94, 1.0, 1.0))
 
 # Feedback overlays (visual only)
 func _build_feedback_ui() -> void:
@@ -203,10 +204,12 @@ func _build_feedback_ui() -> void:
 	_popup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_popup_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_popup_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_popup_label.theme = GAME_THEME
+	_popup_label.theme_type_variation = &"title"
 	_popup_label.add_theme_font_size_override("font_size", 30)
-	_popup_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
-	_popup_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-	_popup_label.add_theme_constant_override("outline_size", 6)
+	_popup_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.43))
+	_popup_label.add_theme_color_override("font_outline_color", Color(0.063, 0.024, 0.11, 0.9))
+	_popup_label.add_theme_constant_override("outline_size", 7)
 	_popup_label.visible = false
 	_popup_label.modulate.a = 0.0
 	add_child(_popup_label)
@@ -226,10 +229,12 @@ func _build_feedback_ui() -> void:
 	_tuck_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tuck_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tuck_label.text = "TUCKED"
-	_tuck_label.add_theme_font_size_override("font_size", 18)
-	_tuck_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0, 1.0))
-	_tuck_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-	_tuck_label.add_theme_constant_override("outline_size", 5)
+	_tuck_label.theme = GAME_THEME
+	_tuck_label.theme_type_variation = &"tagline"
+	_tuck_label.add_theme_font_size_override("font_size", 16)
+	_tuck_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0, 1.0))
+	_tuck_label.add_theme_color_override("font_outline_color", Color(0.063, 0.024, 0.11, 0.92))
+	_tuck_label.add_theme_constant_override("outline_size", 6)
 	_tuck_label.visible = false
 	add_child(_tuck_label)
 

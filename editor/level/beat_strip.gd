@@ -184,8 +184,8 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.043, 0.067, 0.114))
-	draw_rect(Rect2(GUTTER, RULER_H, size.x - GUTTER, size.y - RULER_H), Color(0.063, 0.094, 0.157))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.039, 0.024, 0.075))
+	draw_rect(Rect2(GUTTER, RULER_H, size.x - GUTTER, size.y - RULER_H), Color(0.075, 0.047, 0.125))
 	var font := get_theme_default_font()
 	# Bars and beats.
 	var ppb := _view_w() / _visible
@@ -196,10 +196,10 @@ func _draw() -> void:
 		var x := _x(b)
 		var is_bar := int(b) % beats_per_bar == 0
 		if x >= GUTTER:
-			draw_line(Vector2(x, RULER_H - (10 if is_bar else 5)), Vector2(x, size.y), Color(0.6, 0.7, 0.9, 0.32 if is_bar else 0.1), 1.0)
+			draw_line(Vector2(x, RULER_H - (10 if is_bar else 5)), Vector2(x, size.y), Color(0.8, 0.64, 0.86, 0.34 if is_bar else 0.1), 1.0)
 			if is_bar and ppb * beats_per_bar >= 36.0:
 				var secs := b * 60.0 / bpm
-				draw_string(font, Vector2(x + 4, RULER_H - 10), "%d  (%d:%02d)" % [int(b) / beats_per_bar + 1, int(secs) / 60, int(secs) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.85, 0.9, 1.0))
+				draw_string(font, Vector2(x + 4, RULER_H - 10), "%d  (%d:%02d)" % [int(b) / beats_per_bar + 1, int(secs) / 60, int(secs) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.92, 0.84))
 		b += 1.0
 	# Song end.
 	var end_x := _x(total_beats)
@@ -219,14 +219,14 @@ func _draw() -> void:
 			_draw_marker(ev, font)
 	if playhead >= _start and playhead <= _start + _visible:
 		var px := _x(playhead)
-		draw_line(Vector2(px, 0), Vector2(px, size.y), Color(0.0, 0.9, 1.0), 2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(px - 6, 0), Vector2(px + 6, 0), Vector2(px, 9)]), Color(0.0, 0.9, 1.0))
+		draw_line(Vector2(px, 0), Vector2(px, size.y), Color(1, 0.36, 0.66), 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(px - 6, 0), Vector2(px + 6, 0), Vector2(px, 9)]), Color(1, 0.36, 0.66))
 	# Gutter.
-	draw_rect(Rect2(0, 0, GUTTER, size.y), Color(0.043, 0.067, 0.114))
-	draw_line(Vector2(GUTTER, 0), Vector2(GUTTER, size.y), Color(0.2, 0.28, 0.42, 0.8), 1.0)
-	draw_string(font, Vector2(8, RULER_H + 34), "Song", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 1.0))
-	draw_string(font, Vector2(8, RULER_H + 52), "beats", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.5, 0.6, 0.8))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.28, 0.42, 0.8), false, 1.0)
+	draw_rect(Rect2(0, 0, GUTTER, size.y), Color(0.039, 0.024, 0.075))
+	draw_line(Vector2(GUTTER, 0), Vector2(GUTTER, size.y), Color(0.34, 0.25, 0.4, 0.8), 1.0)
+	draw_string(font, Vector2(8, RULER_H + 34), "Song", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.92, 0.84))
+	draw_string(font, Vector2(8, RULER_H + 52), "beats", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.74, 0.64, 0.8))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.34, 0.25, 0.4, 0.8), false, 1.0)
 
 ## Chart notes along the bottom: white taps, gold holds. A note lights up as
 ## the playhead passes it.
@@ -239,9 +239,9 @@ func _draw_notes() -> void:
 		if b + length < _start or b > _start + _visible:
 			continue
 		var hit := playhead >= b - 0.02 and playhead <= b + maxf(length, 0.35)
-		var col := Color(1.0, 0.82, 0.22) if type == "long" else Color(0.9, 0.95, 1.0)
+		var col := Color(1.0, 0.78, 0.34) if type == "long" else Color(1.0, 0.94, 0.86)
 		if hit:
-			col = Color(0.2, 1.0, 0.6)
+			col = Color(0.4, 0.93, 1.0)
 		if type == "long":
 			draw_line(Vector2(maxf(_x(b), GUTTER), y), Vector2(maxf(_x(b + length), GUTTER), y), col, 5.0)
 		var beats := [b, b + float(n.spacing)] if type == "double" else [b]
@@ -266,7 +266,7 @@ func _draw_marker(ev: LevelEvent, font: Font) -> void:
 	var pts := PackedVector2Array([Vector2(cx, r.position.y), Vector2(r.end.x, cy), Vector2(cx, r.end.y), Vector2(r.position.x, cy)])
 	draw_colored_polygon(pts, col)
 	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.8), 2.0)
-	draw_string(font, Vector2(cx + 14, cy + 5), "%s  @%.2f" % [String(ev.params.get("preset", "")).capitalize(), ev.beat], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.9, 0.95, 1.0))
+	draw_string(font, Vector2(cx + 14, cy + 5), "%s  @%.2f" % [String(ev.params.get("preset", "")).capitalize(), ev.beat], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.94, 0.86))
 	if ev == selected:
 		draw_rect(r.grow(4.0), Color.WHITE, false, 2.0)
 	elif ev == _hover:

@@ -39,7 +39,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # works while paused / game over
 	var label := Label.new()
 	label.text = "PREVIEW   ·   Esc: back to editor   ·   R: restart"
-	label.add_theme_color_override("font_color", Color(0.6, 0.95, 1.0))
+	label.add_theme_color_override("font_color", Color(0.4, 0.93, 1.0))
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)
 	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)

@@ -8,6 +8,39 @@
 	"track_length": 1650.0,
 	"events": [
 		{
+			"id": 23,
+			"type": "environment_shift",
+			"trigger": "MUSIC_BEAT",
+			"beat": 24,
+			"params": {
+				"preset": "sunset",
+				"mode": "gradual_before",
+				"transition_beats": 8
+			}
+		},
+		{
+			"id": 27,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"distance": 40.0,
+			"lane": 1
+		},
+		{
+			"id": 24,
+			"type": "environment_shift",
+			"trigger": "MUSIC_BEAT",
+			"beat": 50,
+			"params": {
+				"preset": "neon",
+				"mode": "immediate",
+				"transition_beats": 0
+			}
+		},
+		{
 			"id": 1,
 			"type": "obstacle",
 			"trigger": "WORLD_DISTANCE",
@@ -18,6 +51,17 @@
 			}
 		},
 		{
+			"id": 25,
+			"type": "environment_shift",
+			"trigger": "MUSIC_BEAT",
+			"beat": 112,
+			"params": {
+				"preset": "night",
+				"mode": "gradual_after",
+				"transition_beats": 8
+			}
+		},
+		{
 			"id": 2,
 			"type": "obstacle",
 			"trigger": "WORLD_DISTANCE",
@@ -25,6 +69,17 @@
 			"lane": 0,
 			"params": {
 				"kind": "rock"
+			}
+		},
+		{
+			"id": 26,
+			"type": "environment_shift",
+			"trigger": "MUSIC_BEAT",
+			"beat": 150,
+			"params": {
+				"preset": "natural",
+				"mode": "gradual_after",
+				"transition_beats": 12
 			}
 		},
 		{
@@ -50,6 +105,17 @@
 			}
 		},
 		{
+			"id": 28,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"distance": 300.0,
+			"lane": 0
+		},
+		{
 			"id": 5,
 			"type": "animal_crossing",
 			"trigger": "WORLD_DISTANCE",
@@ -60,6 +126,17 @@
 				"trigger_lead": 45,
 				"crossing_speed": 6.0
 			}
+		},
+		{
+			"id": 29,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 6,
+				"spacing": 6.0
+			},
+			"distance": 450.0,
+			"lane": 2
 		},
 		{
 			"id": 6,
@@ -130,6 +207,17 @@
 			}
 		},
 		{
+			"id": 30,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"distance": 720.0,
+			"lane": 2
+		},
+		{
 			"id": 12,
 			"type": "obstacle",
 			"trigger": "WORLD_DISTANCE",
@@ -150,6 +238,17 @@
 				"trigger_lead": 40,
 				"crossing_speed": 2.5
 			}
+		},
+		{
+			"id": 31,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"distance": 950.0,
+			"lane": 1
 		},
 		{
 			"id": 14,
@@ -234,6 +333,28 @@
 			}
 		},
 		{
+			"id": 32,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"distance": 1350.0,
+			"lane": 1
+		},
+		{
+			"id": 33,
+			"type": "fragment",
+			"trigger": "WORLD_DISTANCE",
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"distance": 1450.0,
+			"lane": 0
+		},
+		{
 			"id": 21,
 			"type": "sprint_jump",
 			"trigger": "WORLD_DISTANCE",
@@ -257,50 +378,6 @@
 			"lane": 1,
 			"params": {
 				"kind": "rock"
-			}
-		},
-		{
-			"id": 23,
-			"type": "environment_shift",
-			"trigger": "MUSIC_BEAT",
-			"beat": 24,
-			"params": {
-				"preset": "sunset",
-				"mode": "gradual_before",
-				"transition_beats": 8
-			}
-		},
-		{
-			"id": 24,
-			"type": "environment_shift",
-			"trigger": "MUSIC_BEAT",
-			"beat": 50,
-			"params": {
-				"preset": "neon",
-				"mode": "immediate",
-				"transition_beats": 0
-			}
-		},
-		{
-			"id": 25,
-			"type": "environment_shift",
-			"trigger": "MUSIC_BEAT",
-			"beat": 112,
-			"params": {
-				"preset": "night",
-				"mode": "gradual_after",
-				"transition_beats": 8
-			}
-		},
-		{
-			"id": 26,
-			"type": "environment_shift",
-			"trigger": "MUSIC_BEAT",
-			"beat": 150,
-			"params": {
-				"preset": "natural",
-				"mode": "gradual_after",
-				"transition_beats": 12
 			}
 		}
 	]

@@ -22,9 +22,10 @@ extends Control
 # ripples; hold pulses and automatic white pulses stay removed.
 # ---------------------------------------------------------------------------
 
-const GOLD := Color(1.0, 0.8, 0.2, 1.0)
-const WHITE := Color(1.0, 1.0, 1.0, 1.0)
-const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
+const GOLD := Color(1.0, 0.78, 0.34, 1.0)
+const WHITE := Color(1.0, 0.96, 0.88, 1.0)
+const MISS_GREY := Color(0.62, 0.55, 0.68, 1.0)
+const NEON_CYAN := Color(0.38, 0.93, 1.0, 1.0)
 
 @export var conductor_path: NodePath = ^"../../../MusicConductor"
 @export var judge_path: NodePath = ^"../../../RhythmJudge"
@@ -45,7 +46,7 @@ const MISS_GREY := Color(0.66, 0.66, 0.66, 1.0)
 ## this radius. It is derived from the judge's configured hit window and the
 ## note travel speed. Hidden by default; enable it only while tuning.
 @export var show_hit_radius: bool = false
-@export var hit_radius_color: Color = Color(0.78, 0.94, 1.0, 0.22)
+@export var hit_radius_color: Color = Color(1.0, 0.86, 0.52, 0.26)
 @export var hit_radius_width: float = 1.5
 @export var hit_radius_dash_count: int = 32
 
@@ -69,6 +70,7 @@ var _notes: Dictionary = {}
 var _ghosts: Array = []
 var _ripples: Array = []
 var _flash_color: Color = WHITE
+var _flash_dot_only: bool = false
 var _flash_time: float = 0.0
 
 ## Sprint Jump mode: the circle stops showing chart notes and becomes a flashing
@@ -155,9 +157,9 @@ func _on_note_resolved(note: Dictionary, result: String) -> void:
 		_spawn_miss_ghost(note)
 		return
 
+	# Every hit (perfect, early or late) flashes the outline light blue. No ripples.
+	_flash_dot_only = false
 	_set_flash(_result_color(result))
-	if result == "perfect":
-		_spawn_perfect_ripples()
 
 func _spawn_perfect_ripples() -> void:
 	# Two short rings start on the target ring and expand outward. The first
@@ -199,6 +201,7 @@ func _spawn_miss_ghost(note: Dictionary) -> void:
 	})
 
 func _on_note_hold_started(note: Dictionary) -> void:
+	_flash_dot_only = false
 	var id := int(note.get("id", 0))
 	if _notes.has(id):
 		_notes[id]["state"] = "holding"
@@ -217,21 +220,27 @@ func _draw() -> void:
 	var target := get_target_center()
 	var radius := get_target_radius()
 
-	# One dark backing disc keeps the notes readable over sky, ground and
-	# hazards. No extra rings or pulses compete with the target.
-	draw_circle(target, radius + 9.0, Color(0.0, 0.0, 0.0, 0.42))
+	# One dark plum backing disc keeps the notes readable over sky, ground and
+	# hazards. A faint golden halo seats it in the sunset palette.
+	draw_circle(target, radius + 10.0, Color(0.055, 0.022, 0.095, 0.6))
+	draw_arc(target, radius + 5.0, 0.0, TAU, 48, Color(1.0, 0.72, 0.30, 0.24), 2.0, true)
 
 	if sprint_active:
 		_draw_sprint(target, radius)
 		return
 
-	var ring := Color(1.0, 1.0, 1.0, 0.92)
+	var ring := Color(1.0, 0.89, 0.68, 0.96)
+	var dot_color := Color(1.0, 0.95, 0.84, 0.95)
 	if _flash_time > 0.0:
 		var f := _flash_time / maxf(flash_duration, 0.001)
-		ring = Color(_flash_color.r, _flash_color.g, _flash_color.b, 0.55 + 0.45 * f)
+		if _flash_dot_only:
+			dot_color = Color(_flash_color.r, _flash_color.g, _flash_color.b, 1.0)
+		else:
+			ring = Color(_flash_color.r, _flash_color.g, _flash_color.b, 0.55 + 0.45 * f)
 
 	draw_arc(target, radius, 0.0, TAU, 64, ring, 2.5, true)
-	draw_circle(target, maxf(2.5, radius * 0.14), Color(1.0, 1.0, 1.0, 0.9))
+	draw_arc(target, radius + 2.5, 0.0, TAU, 64, Color(ring.r, ring.g, ring.b, 0.22), 1.5, true)
+	draw_circle(target, maxf(2.5, radius * 0.14), dot_color)
 
 	# The capture ring is deliberately dashed and low-contrast: it shows how
 	# forgiving the input window is without becoming a second target.
@@ -248,8 +257,8 @@ func _draw() -> void:
 		var p := clampf(age / maxf(float(ripple["duration"]), 0.001), 0.0, 1.0)
 		var ease := 1.0 - pow(1.0 - p, 2.0)
 		var r := float(ripple["start_radius"]) + float(ripple["expand"]) * ease
-		var alpha := (1.0 - p) * 0.8
-		draw_arc(target, r, 0.0, TAU, 64, Color(0.2, 1.0, 0.4, alpha), float(ripple["width"]), true)
+		var alpha := (1.0 - p) * 0.85
+		draw_arc(target, r, 0.0, TAU, 64, Color(NEON_CYAN.r, NEON_CYAN.g, NEON_CYAN.b, alpha), float(ripple["width"]), true)
 
 	if conductor == null:
 		return
@@ -263,7 +272,7 @@ func _draw() -> void:
 		var ga: float = (1.0 - gt) * 0.9
 		var gpos: Vector2 = ghost["pos"]
 		var gr: float = float(ghost["radius"])
-		draw_circle(gpos, gr + 3.0, Color(0.0, 0.0, 0.0, ga * 0.65))
+		draw_circle(gpos, gr + 3.0, Color(0.04, 0.015, 0.075, ga * 0.7))
 		var gc := MISS_GREY
 		gc.a = ga
 		draw_circle(gpos, gr, gc)
@@ -280,7 +289,7 @@ func _draw_sprint(target: Vector2, radius: float) -> void:
 	if sprint_effort > 0.0:
 		var done := sprint_effort >= sprint_required
 		draw_arc(target, outer, start, start + TAU * sprint_effort, 64,
-			Color(0.3, 1.0, 0.5) if done else Color(1.0, 0.75, 0.2), 6.0, true)
+			NEON_CYAN if done else GOLD, 6.0, true)
 	var tick := start + TAU * sprint_required
 	draw_line(target + Vector2(cos(tick), sin(tick)) * (outer - 8.0),
 		target + Vector2(cos(tick), sin(tick)) * (outer + 8.0), Color.WHITE, 3.0)
@@ -290,12 +299,12 @@ func _draw_note(note: Dictionary, now_beat: float) -> void:
 
 	if String(note.get("type", "short")) == "long":
 		var tail := get_tail_position(note, now_beat)
-		draw_line(pos, tail, Color(1.0, 0.72, 0.1, 0.30), tail_width + 4.0, true)
-		draw_line(pos, tail, Color(1.0, 0.82, 0.22, 0.95), tail_width, true)
-		draw_circle(pos, long_radius + 3.0, Color(0.0, 0.0, 0.0, 0.75))
+		draw_line(pos, tail, Color(1.0, 0.32, 0.62, 0.28), tail_width + 4.0, true)
+		draw_line(pos, tail, Color(1.0, 0.80, 0.36, 0.95), tail_width, true)
+		draw_circle(pos, long_radius + 3.0, Color(0.063, 0.025, 0.11, 0.78))
 		draw_circle(pos, long_radius, GOLD)
 	else:
-		draw_circle(pos, dot_radius + 3.0, Color(0.0, 0.0, 0.0, 0.78))
+		draw_circle(pos, dot_radius + 3.0, Color(0.063, 0.025, 0.11, 0.80))
 		draw_circle(pos, dot_radius, WHITE)
 
 # ---------------------------------------------------------------------------
@@ -401,10 +410,12 @@ func _set_flash(color: Color) -> void:
 func _result_color(result: String) -> Color:
 	match result:
 		"perfect", "complete":
-			return Color(0.2, 1.0, 0.4)
-		"early", "late", "early_release":
-			return Color(1.0, 0.25, 0.2)
+			return NEON_CYAN
+		"early", "late":
+			return NEON_CYAN
+		"early_release":
+			return Color(1.0, 0.30, 0.38)
 		"miss":
-			return Color(0.7, 0.7, 0.7)
+			return Color(0.62, 0.55, 0.68)
 		_:
 			return WHITE

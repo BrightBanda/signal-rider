@@ -15,7 +15,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0, 0, 0, 0.82)
+color = Color(0.04, 0.018, 0.075, 0.78)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -25,6 +25,7 @@ anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 custom_minimum_size = Vector2(540, 0)
+theme_type_variation = &"overlay_panel"
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
@@ -40,7 +41,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Center/Panel/Margin/Content"]
 layout_mode = 2
 theme_type_variation = "title"
-theme_override_colors/font_color = Color(1.0, 0.3, 0.2, 1)
+theme_override_colors/font_color = Color(1, 0.44, 0.3, 1)
 theme_override_font_sizes/font_size = 34
 text = "SIGNAL LOST"
 horizontal_alignment = 1
@@ -60,7 +61,7 @@ theme_override_constants/separation = 6
 
 [node name="StatScore" type="Label" parent="Center/Panel/Margin/Content/StatsContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1.0, 0.9, 0.3, 1)
+theme_override_colors/font_color = Color(1, 0.85, 0.53, 1)
 theme_override_font_sizes/font_size = 20
 text = "Score: 0"
 horizontal_alignment = 1
@@ -101,18 +102,21 @@ layout_mode = 2
 [node name="GradeContainer" type="HBoxContainer" parent="Center/Panel/Margin/Content"]
 layout_mode = 2
 theme_override_constants/separation = 16
+alignment = 1
 
 [node name="GradeLabel" type="Label" parent="Center/Panel/Margin/Content/GradeContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.74, 0.66, 0.8, 1)
+theme_override_font_sizes/font_size = 13
 text = "GRADE"
+vertical_alignment = 1
 
 [node name="GradeValue" type="Label" parent="Center/Panel/Margin/Content/GradeContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1.0, 0.8, 0.2, 1)
+theme_override_colors/font_color = Color(1, 0.86, 0.56, 1)
 theme_override_font_sizes/font_size = 38
 text = "—"
+vertical_alignment = 1
 
 [node name="BtnRetry" type="Button" parent="Center/Panel/Margin/Content"]
 layout_mode = 2

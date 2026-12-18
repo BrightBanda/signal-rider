@@ -2,95 +2,177 @@
 
 [ext_resource type="Script" path="res://src/ui/menus/main_menu.gd" id="1"]
 [ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
+[ext_resource type="Script" path="res://src/ui/components/menu_backdrop.gd" id="3"]
+[ext_resource type="Script" path="res://src/ui/components/equalizer_bars.gd" id="5"]
+[ext_resource type="Script" path="res://src/ui/components/menu_icons.gd" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/signal_rider_logo.png" id="7"]
 
 [node name="MainMenu" type="Control" layout_mode=3 anchors_preset=15]
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1")
 theme = ExtResource("2")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.02, 0.03, 0.055, 1)
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
+script = ExtResource("3")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Sidebar" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 448.0
+grow_horizontal = 1
+grow_vertical = 2
+theme_type_variation = &"menu_sidebar"
+
+[node name="Margin" type="MarginContainer" parent="Sidebar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = 24.0
+offset_right = -30.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(480, 0)
-
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+[node name="Content" type="VBoxContainer" parent="Sidebar/Margin"]
 layout_mode = 2
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_top = 34
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_bottom = 30
+theme_override_constants/separation = 8
 
-[node name="Content" type="VBoxContainer" parent="Center/Panel/Margin"]
+[node name="Logo" type="TextureRect" parent="Sidebar/Margin/Content"]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
-theme_override_constants/separation = 18
+size_flags_horizontal = 3
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="TitleContainer" type="VBoxContainer" parent="Center/Panel/Margin/Content"]
+[node name="Equalizer" type="Control" parent="Sidebar/Margin/Content"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5")
+bar_count = 34
+bar_width = 4.0
+
+[node name="Divider" type="HSeparator" parent="Sidebar/Margin/Content"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="GameTitle" type="Label" parent="Center/Panel/Margin/Content/TitleContainer"]
+[node name="ButtonContainer" type="VBoxContainer" parent="Sidebar/Margin/Content"]
 layout_mode = 2
-theme_type_variation = "title"
-theme_override_font_sizes/font_size = 44
-text = "SIGNAL RIDER"
-horizontal_alignment = 1
+theme_override_constants/separation = 9
 
-[node name="GameSubtitle" type="Label" parent="Center/Panel/Margin/Content/TitleContainer"]
+[node name="BtnPlay" type="Button" parent="Sidebar/Margin/Content/ButtonContainer"]
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-theme_type_variation = "subtitle"
-text = "Rhythm Racing Through the Signal"
-horizontal_alignment = 1
+focus_neighbor_top = NodePath("../../Footer/FooterRow")
+theme_type_variation = &"menu_primary"
+text = "PLAY"
 
-[node name="HSeparator" type="HSeparator" parent="Center/Panel/Margin/Content"]
+[node name="BtnEditor" type="Button" parent="Sidebar/Margin/Content/ButtonContainer"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+text = "CHART EDITOR"
 
-[node name="ButtonContainer" type="VBoxContainer" parent="Center/Panel/Margin/Content"]
+[node name="BtnLevelEditor" type="Button" parent="Sidebar/Margin/Content/ButtonContainer"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_constants/separation = 10
+text = "LEVEL EDITOR"
 
-[node name="BtnPlay" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
+[node name="BtnSettings" type="Button" parent="Sidebar/Margin/Content/ButtonContainer"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_type_variation = "primary"
-text = "Play"
-custom_minimum_size = Vector2(0, 50)
+text = "SETTINGS"
 
-[node name="BtnEditor" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
+[node name="BtnQuit" type="Button" parent="Sidebar/Margin/Content/ButtonContainer"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Chart Editor"
-custom_minimum_size = Vector2(0, 46)
+theme_type_variation = &"danger"
+text = "QUIT"
 
-[node name="BtnLevelEditor" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
+[node name="Spacer" type="Control" parent="Sidebar/Margin/Content"]
 layout_mode = 2
-text = "Level Editor"
-custom_minimum_size = Vector2(0, 46)
+size_flags_vertical = 3
+mouse_filter = 2
 
-[node name="BtnSettings" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
+[node name="Footer" type="VBoxContainer" parent="Sidebar/Margin/Content"]
 layout_mode = 2
-text = "Settings"
-custom_minimum_size = Vector2(0, 46)
+theme_override_constants/separation = 8
 
-[node name="BtnQuit" type="Button" parent="Center/Panel/Margin/Content/ButtonContainer"]
+[node name="HintRow" type="HBoxContainer" parent="Sidebar/Margin/Content/Footer"]
 layout_mode = 2
-theme_type_variation = "danger"
-text = "Quit"
-custom_minimum_size = Vector2(0, 46)
+theme_override_constants/separation = 6
+alignment = 1
 
-[node name="VersionLabel" type="Label" parent="Center/Panel/Margin/Content"]
+[node name="Press" type="Label" parent="Sidebar/Margin/Content/Footer/HintRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.4, 0.45, 0.55, 1)
-theme_override_font_sizes/font_size = 12
-text = "v0.1.0 — Phase 7"
-horizontal_alignment = 1
+theme_type_variation = &"hint"
+text = "PRESS"
+vertical_alignment = 1
+
+[node name="KeyStart" type="PanelContainer" parent="Sidebar/Margin/Content/Footer/HintRow"]
+layout_mode = 2
+theme_type_variation = &"keycap"
+
+[node name="Label" type="Label" parent="Sidebar/Margin/Content/Footer/HintRow/KeyStart"]
+layout_mode = 2
+theme_type_variation = &"keycap_text"
+text = "START"
+
+[node name="Slash" type="Label" parent="Sidebar/Margin/Content/Footer/HintRow"]
+layout_mode = 2
+theme_type_variation = &"hint"
+theme_override_colors/font_color = Color(0.73, 0.65, 0.77, 0.8)
+text = "/"
+
+[node name="KeyEnter" type="PanelContainer" parent="Sidebar/Margin/Content/Footer/HintRow"]
+layout_mode = 2
+theme_type_variation = &"keycap"
+
+[node name="Label" type="Label" parent="Sidebar/Margin/Content/Footer/HintRow/KeyEnter"]
+layout_mode = 2
+theme_type_variation = &"keycap_text"
+text = "ENTER"
+
+[node name="Ride" type="Label" parent="Sidebar/Margin/Content/Footer/HintRow"]
+layout_mode = 2
+theme_type_variation = &"hint"
+text = "TO RIDE"
+
+[node name="FooterRow" type="HBoxContainer" parent="Sidebar/Margin/Content/Footer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icons" type="Control" parent="Sidebar/Margin/Content/Footer/FooterRow"]
+custom_minimum_size = Vector2(126, 24)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="Spacer" type="Control" parent="Sidebar/Margin/Content/Footer/FooterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Version" type="Label" parent="Sidebar/Margin/Content/Footer/FooterRow"]
+layout_mode = 2
+theme_type_variation = &"small_note"
+text = "v0.1.0"
+vertical_alignment = 1

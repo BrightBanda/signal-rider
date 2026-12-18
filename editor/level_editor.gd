@@ -74,8 +74,8 @@ func _ready() -> void:
 
 func _panel_style(accent: bool = false) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.078, 0.13)
-	sb.border_color = Color(0.17, 0.24, 0.37)
+	sb.bg_color = Color(0.075, 0.051, 0.125)
+	sb.border_color = Color(0.32, 0.23, 0.37)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 10
@@ -84,7 +84,7 @@ func _panel_style(accent: bool = false) -> StyleBoxFlat:
 	sb.content_margin_bottom = 8
 	return sb
 
-func _btn_style(kind: String, accent_color: Color = Color(0, 0.8, 1)) -> StyleBoxFlat:
+func _btn_style(kind: String, accent_color: Color = Color(1, 0.78, 0.36)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(5)
 	sb.set_border_width_all(1)
@@ -94,20 +94,20 @@ func _btn_style(kind: String, accent_color: Color = Color(0, 0.8, 1)) -> StyleBo
 	sb.content_margin_bottom = 6
 	match kind:
 		"normal":
-			sb.bg_color = Color(0.1, 0.14, 0.22)
-			sb.border_color = Color(0.2, 0.28, 0.42)
+			sb.bg_color = Color(0.102, 0.075, 0.149)
+			sb.border_color = Color(0.30, 0.22, 0.36)
 		"hover":
-			sb.bg_color = Color(0.14, 0.2, 0.32)
-			sb.border_color = Color(0, 0.7, 0.9, 0.9)
+			sb.bg_color = Color(0.165, 0.11, 0.235)
+			sb.border_color = Color(1, 0.78, 0.36, 0.9)
 		"pressed":
 			sb.bg_color = Color(accent_color, 0.22)
 			sb.border_color = accent_color
 		"disabled":
-			sb.bg_color = Color(0.07, 0.09, 0.14)
-			sb.border_color = Color(0.13, 0.17, 0.26)
+			sb.bg_color = Color(0.055, 0.04, 0.085)
+			sb.border_color = Color(0.18, 0.13, 0.22)
 	return sb
 
-func _style_button(b: Button, accent_color: Color = Color(0, 0.8, 1)) -> Button:
+func _style_button(b: Button, accent_color: Color = Color(1, 0.78, 0.36)) -> Button:
 	b.add_theme_stylebox_override("normal", _btn_style("normal"))
 	b.add_theme_stylebox_override("hover", _btn_style("hover"))
 	b.add_theme_stylebox_override("pressed", _btn_style("pressed", accent_color))
@@ -130,7 +130,7 @@ func _panel(min_w: float = 0.0) -> PanelContainer:
 		p.custom_minimum_size = Vector2(min_w, 0)
 	return p
 
-func _label(text: String, size: int = 14, color: Color = Color(0.9, 0.94, 1.0)) -> Label:
+func _label(text: String, size: int = 14, color: Color = Color(1.0, 0.94, 0.86)) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -139,7 +139,7 @@ func _label(text: String, size: int = 14, color: Color = Color(0.9, 0.94, 1.0)) 
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.031, 0.047, 0.086)
+	bg.color = Color(0.035, 0.02, 0.065)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -177,8 +177,11 @@ func _build_ui() -> void:
 	bar.add_child(_button("Validate", "Check the level for problems", _on_validate))
 	bar.add_child(_button("Fit Track", "Show the whole track", func(): track_view.fit_all()))
 	var preview_btn := _button("▶ Preview", "Play this level in the game (F5). Esc comes back here.", _on_preview)
-	preview_btn.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
+	preview_btn.add_theme_color_override("font_color", Color(0.4, 0.93, 1.0))
 	bar.add_child(preview_btn)
+	var from_btn := _button("▶ From here", "Preview starting at the playhead (the cyan line): the song and the bike start there. Shift+F5.", _on_preview_from_here)
+	from_btn.add_theme_color_override("font_color", Color(0.4, 0.93, 1.0))
+	bar.add_child(from_btn)
 	bar.add_child(VSeparator.new())
 	bar.add_child(_label("Grid:"))
 	snap_option = OptionButton.new()
@@ -196,7 +199,7 @@ func _build_ui() -> void:
 	bar.add_child(beat_snap_option)
 	bar.add_child(VSeparator.new())
 	bar.add_child(_button("⛶ Full screen", "Toggle full screen (F11)", FullscreenToggle.toggle))
-	lbl_status = _label("Saved", 14, Color(0.4, 0.8, 0.5))
+	lbl_status = _label("Saved", 14, Color(0.4, 0.93, 1.0))
 	bar.add_child(lbl_status)
 
 	# --- content row
@@ -220,7 +223,7 @@ func _build_ui() -> void:
 	var track_head := HBoxContainer.new()
 	track_head.add_theme_constant_override("separation", 6)
 	track_box.add_child(track_head)
-	var track_caption := _label("Track  —  distance (m) and run time (teal)  ·  wheel zooms, Shift+wheel pans", 13, Color(0.6, 0.7, 0.9))
+	var track_caption := _label("Track  —  distance (m) and run time (teal)  ·  wheel zooms, Shift+wheel pans", 13, Color(0.74, 0.64, 0.8))
 	track_caption.clip_text = true
 	track_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	track_head.add_child(track_caption)
@@ -230,6 +233,8 @@ func _build_ui() -> void:
 	track_head.add_child(_button("Fit", "Show the whole track", func(): track_view.fit_all()))
 	track_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	track_view.time_speed = NOTE_GUIDE_SPEED
+	track_view.distance_of_beat = _beat_to_distance
+	track_view.beat_of_distance = _distance_to_beat
 	track_view.custom_minimum_size = Vector2(300, 150)
 	track_box.add_child(track_view)
 	track_scroll = _scrollbar()
@@ -247,12 +252,12 @@ func _build_ui() -> void:
 	btn_play.custom_minimum_size = Vector2(96, 0)
 	song_bar.add_child(btn_play)
 	song_bar.add_child(_button("■ Stop", "Stop and go back to the start", _stop_song))
-	lbl_time = _label("0:00.0", 13, Color(0.0, 0.9, 1.0))
+	lbl_time = _label("0:00.0", 13, Color(0.4, 0.93, 1.0))
 	lbl_time.custom_minimum_size = Vector2(150, 0)
 	song_bar.add_child(lbl_time)
 	# Clipped so this long caption can never force the window wider than the
 	# screen (which pushed the inspector off the right edge).
-	var song_caption := _label("Song  —  music-timed events and chart notes by beat (click the bar numbers to seek)", 13, Color(0.6, 0.7, 0.9))
+	var song_caption := _label("Song  —  music-timed events and chart notes by beat (click the bar numbers to seek)", 13, Color(0.74, 0.64, 0.8))
 	song_caption.clip_text = true
 	song_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	song_bar.add_child(song_caption)
@@ -271,10 +276,10 @@ func _build_ui() -> void:
 	var srow := HBoxContainer.new()
 	srow.add_theme_constant_override("separation", 20)
 	status.add_child(srow)
-	lbl_cursor = _label("", 13, Color(0.7, 0.8, 1.0))
+	lbl_cursor = _label("", 13, Color(0.9, 0.82, 0.9))
 	lbl_cursor.custom_minimum_size = Vector2(240, 0)
 	srow.add_child(lbl_cursor)
-	lbl_hint = _label("", 13, Color(0.5, 0.58, 0.72))
+	lbl_hint = _label("", 13, Color(0.69, 0.6, 0.74))
 	lbl_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_hint.clip_text = true
 	srow.add_child(lbl_hint)
@@ -301,14 +306,14 @@ func _scrollbar() -> HScrollBar:
 	bar.custom_minimum_size = Vector2(0, 18)
 	bar.step = 0.0
 	var groove := StyleBoxFlat.new()
-	groove.bg_color = Color(0.03, 0.045, 0.08)
+	groove.bg_color = Color(0.035, 0.022, 0.065)
 	groove.set_corner_radius_all(8)
 	groove.content_margin_top = 9
 	groove.content_margin_bottom = 9
 	bar.add_theme_stylebox_override("scroll", groove)
 	for pair in [["grabber", 0.7], ["grabber_highlight", 0.9], ["grabber_pressed", 1.0]]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.0, 0.75, 0.95, pair[1])
+		sb.bg_color = Color(0.95, 0.67, 0.30, pair[1])
 		sb.set_corner_radius_all(8)
 		bar.add_theme_stylebox_override(pair[0], sb)
 	return bar
@@ -364,6 +369,19 @@ const NOTE_GUIDE_SPEED: float = 20.0   # also the speed behind the track's time 
 ## Track distance for a song time, and back (the guide speed again).
 func _song_to_distance(sec: float) -> float:
 	return maxf(sec - maxf(chart.clip_start_sec if chart != null else 0.0, 0.0), 0.0) * NOTE_GUIDE_SPEED
+
+func _song_origin() -> float:
+	return maxf(chart.clip_start_sec if chart != null else 0.0, 0.0)
+
+func _distance_to_beat(distance: float) -> float:
+	var sec := distance / NOTE_GUIDE_SPEED + _song_origin()
+	if chart != null:
+		return _sec_to_beat(sec)
+	return sec * beat_strip.bpm / 60.0
+
+func _beat_to_distance(beat: float) -> float:
+	var sec := _beat_to_sec(beat) if chart != null else beat * 60.0 / beat_strip.bpm
+	return maxf(sec - _song_origin(), 0.0) * NOTE_GUIDE_SPEED
 
 func _on_track_seek(distance: float) -> void:
 	if _player.stream == null:
@@ -428,7 +446,10 @@ func _show_song_position(follow: bool) -> void:
 # Preview
 # ---------------------------------------------------------------------------
 
-func _on_preview() -> void:
+func _on_preview_from_here() -> void:
+	_on_preview(true)
+
+func _on_preview(from_here: bool = false) -> void:
 	var errors := level.validate()
 	if not errors.is_empty():
 		_show_message("Fix these problems before previewing:\n\n- " + "\n- ".join(errors))
@@ -444,6 +465,10 @@ func _on_preview() -> void:
 		"track_view": track_view.get_view(),
 		"beat_view": beat_strip.get_view(),
 		"song_pos": _song_pos,
+		# -1 = play from the start. Otherwise the song time to begin at, and the
+		# matching track distance (same mapping the playhead uses).
+		"start_sec": _song_pos if from_here else -1.0,
+		"start_distance": _song_to_distance(_song_pos) if from_here else 0.0,
 	})
 
 func _restore_session(state: Dictionary) -> void:
@@ -470,24 +495,24 @@ func _build_palette() -> Control:
 	panel.add_child(box)
 	box.add_child(_label("Event Palette", 20))
 	var group := ButtonGroup.new()
-	var select_btn := _tool_button("Select / Move", "select", Color(0.0, 0.8, 1.0), group)
+	var select_btn := _tool_button("Select / Move", "select", Color(1.0, 0.78, 0.36), group)
 	box.add_child(select_btn)
 	box.add_child(HSeparator.new())
-	box.add_child(_label("World events", 12, Color(0.55, 0.65, 0.85)))
+	box.add_child(_label("World events", 12, Color(0.72, 0.62, 0.8)))
 	for type_name in LevelEventSchema.type_names():
 		if LevelEventSchema.get_trigger(type_name) == LevelEventSchema.TRIGGER_WORLD:
 			box.add_child(_tool_button(LevelEventSchema.get_label(type_name), type_name, LevelEventSchema.get_color(type_name), group))
-	box.add_child(_label("Music events", 12, Color(0.55, 0.65, 0.85)))
+	box.add_child(_label("Music events", 12, Color(0.72, 0.62, 0.8)))
 	for type_name in LevelEventSchema.type_names():
 		if LevelEventSchema.get_trigger(type_name) == LevelEventSchema.TRIGGER_BEAT:
 			box.add_child(_tool_button(LevelEventSchema.get_label(type_name), type_name, LevelEventSchema.get_color(type_name), group))
 	box.add_child(HSeparator.new())
-	lbl_counts = _label("", 12, Color(0.6, 0.7, 0.9))
+	lbl_counts = _label("", 12, Color(0.74, 0.64, 0.8))
 	box.add_child(lbl_counts)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
-	var help := _label("Pick an event, then click the track\n(or the song strip for music events).\nEsc / right-click returns to Select.\nDel deletes · Ctrl+D duplicates.", 12, Color(0.5, 0.58, 0.72))
+	var help := _label("Pick an event, then click the track\n(or the song strip for music events).\nEsc / right-click returns to Select.\nDel deletes · Ctrl+D duplicates.", 12, Color(0.69, 0.6, 0.74))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help)
 	return panel
@@ -591,7 +616,7 @@ func _set_tool(tool_name: String) -> void:
 	if tool_name == "select":
 		lbl_hint.text = "Select: click an event to edit it, drag to move, drag a wind zone's right edge to resize, right-click to delete."
 	elif LevelEventSchema.get_trigger(tool_name) == LevelEventSchema.TRIGGER_BEAT:
-		lbl_hint.text = "%s: click the Song strip at the beat where it should happen." % LevelEventSchema.get_label(tool_name)
+		lbl_hint.text = "%s: click the Track or the Song strip where it should happen (the track position is turned into a beat)." % LevelEventSchema.get_label(tool_name)
 	else:
 		lbl_hint.text = "%s: click the Track to place it (it snaps to the grid). Right-click to stop placing." % LevelEventSchema.get_label(tool_name)
 
@@ -606,7 +631,11 @@ func _on_track_place(type_name: String, distance: float, lane: int) -> void:
 		_set_tool("select")
 		return
 	if LevelEventSchema.get_trigger(type_name) != LevelEventSchema.TRIGGER_WORLD:
-		lbl_hint.text = "%s is music-timed: place it on the Song strip below." % LevelEventSchema.get_label(type_name)
+		# Music-timed events can be placed on the track too: the distance is
+		# turned into the beat the bike reaches it at.
+		var beat := _distance_to_beat(distance)
+		var snap := beat_strip.snap_beats
+		_on_beat_place(type_name, maxf(0.0, roundf(beat / snap) * snap if snap > 0.0 else beat))
 		return
 	_push_undo("place")
 	var ev := level.new_event(type_name)
@@ -670,7 +699,7 @@ func _rebuild_inspector() -> void:
 		c.queue_free()
 	_value_setters.clear()
 	if selected == null:
-		var l := _label("Nothing selected.\nChoose an event in the palette and place it, or click one.", 13, Color(0.55, 0.62, 0.78))
+		var l := _label("Nothing selected.\nChoose an event in the palette and place it, or click one.", 13, Color(0.69, 0.6, 0.74))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		inspector_box.add_child(l)
 		return
@@ -683,7 +712,7 @@ func _rebuild_inspector() -> void:
 	title.add_child(sw)
 	title.add_child(_label("%s  #%d" % [LevelEventSchema.get_label(ev.type), ev.id], 16))
 	inspector_box.add_child(title)
-	var trig := _label("Trigger: %s" % ("song beat" if ev.is_music_event() else "track distance"), 12, Color(0.55, 0.65, 0.85))
+	var trig := _label("Trigger: %s" % ("song beat" if ev.is_music_event() else "track distance"), 12, Color(0.72, 0.62, 0.8))
 	inspector_box.add_child(trig)
 
 	if ev.is_music_event():
@@ -912,10 +941,10 @@ func _update_status() -> void:
 	btn_redo.disabled = _redo.is_empty()
 	var issues := level.validate().size()
 	var text := "Unsaved changes" if _dirty else "Saved"
-	var col := Color(1.0, 0.8, 0.3) if _dirty else Color(0.4, 0.8, 0.5)
+	var col := Color(1.0, 0.82, 0.45) if _dirty else Color(0.4, 0.93, 1.0)
 	if issues > 0:
 		text += "  ·  %d issue%s" % [issues, "" if issues == 1 else "s"]
-		col = Color(1.0, 0.6, 0.35)
+		col = Color(1.0, 0.56, 0.38)
 	lbl_status.text = text
 	lbl_status.add_theme_color_override("font_color", col)
 	var title := level_path.get_file() if not level_path.is_empty() else "untitled"
@@ -1048,7 +1077,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_SPACE:
 			_toggle_song()
 		KEY_F5:
-			_on_preview()
+			_on_preview(e.shift_pressed)
 		KEY_DELETE, KEY_BACKSPACE:
 			_delete_event(selected)
 		KEY_ESCAPE:

@@ -26,18 +26,18 @@ const GUTTER: float = 70.0
 const RULER_H: float = 30.0
 const HANDLE_GRAB: float = 8.0
 
-const C_BG := Color(0.043, 0.067, 0.114)
-const C_LANE_A := Color(0.063, 0.094, 0.157)
-const C_LANE_B := Color(0.075, 0.108, 0.178)
-const C_GRID := Color(0.45, 0.55, 0.75, 0.14)
-const C_GRID_MAJOR := Color(0.6, 0.7, 0.9, 0.35)
-const C_TEXT := Color(0.85, 0.9, 1.0)
-const C_FRAME := Color(0.2, 0.28, 0.42, 0.8)
-const C_SEL := Color(1, 1, 1)
-const C_PLAYHEAD := Color(0.0, 0.9, 1.0)
-const C_TIME := Color(0.3, 0.85, 0.9, 0.16)
+const C_BG := Color(0.039, 0.026, 0.075)
+const C_LANE_A := Color(0.075, 0.051, 0.125)
+const C_LANE_B := Color(0.095, 0.062, 0.155)
+const C_GRID := Color(0.78, 0.62, 0.84, 0.14)
+const C_GRID_MAJOR := Color(0.88, 0.7, 0.9, 0.36)
+const C_TEXT := Color(1.0, 0.92, 0.84)
+const C_FRAME := Color(0.34, 0.25, 0.4, 0.8)
+const C_SEL := Color(1, 0.97, 0.9)
+const C_PLAYHEAD := Color(1.0, 0.36, 0.66)
+const C_TIME := Color(0.72, 0.52, 0.9, 0.16)
 const C_TIME_TEXT := Color(0.4, 0.9, 0.95, 0.75)
-const C_NOTE_DOT := Color(1.0, 0.92, 0.55, 0.3)
+const C_NOTE_DOT := Color(1.0, 0.82, 0.45, 0.32)
 
 var level: LevelData = null
 ## Where the chart's notes fall along the track, in metres (faint guide dots).
@@ -50,6 +50,10 @@ var snap_m: float = 1.0
 var time_speed: float = 20.0
 ## Where the song is playing, as a track distance (-1 = hidden).
 var playhead: float = -1.0
+## Music-timed events (environment shifts) are shown on the track too, at the
+## distance their beat falls. The editor supplies the two conversions.
+var distance_of_beat: Callable = Callable()
+var beat_of_distance: Callable = Callable()
 
 var _start: float = 0.0           # first visible metre
 var _visible: float = 200.0       # metres across the view
@@ -159,13 +163,21 @@ func _max_start() -> float:
 
 # --- hit testing -------------------------------------------------------------
 
+func _distance_of(ev: LevelEvent) -> float:
+	if ev.is_music_event():
+		return float(distance_of_beat.call(ev.beat)) if distance_of_beat.is_valid() else 0.0
+	return ev.distance
+
 func _rect_of(ev: LevelEvent) -> Rect2:
-	var x := _x(ev.distance)
+	var x := _x(_distance_of(ev))
 	var lh := _lane_h()
 	match ev.type:
 		"obstacle":
 			var w := 26.0
 			return Rect2(x - w * 0.5, _lane_y(ev.lane) + lh * 0.5 - 14.0, w, 28.0)
+		"fragment":
+			var row := maxf(_x(ev.distance + float(ev.params.get("spacing", 6.0)) * (int(ev.params.get("count", 5)) - 1)) - x, 0.0)
+			return Rect2(x - 10.0, _lane_y(ev.lane) + lh * 0.5 - 11.0, row + 20.0, 22.0)
 		"wind_zone":
 			return Rect2(x, RULER_H + 4.0, maxf(_x(ev.distance + ev.length) - x, 6.0), size.y - RULER_H - 8.0)
 		"animal_crossing":
@@ -178,12 +190,16 @@ func _event_at(pos: Vector2) -> LevelEvent:
 	if level == null or pos.x < GUTTER:
 		return null
 	# Small objects first so they can be picked inside a wind zone.
-	var order := ["obstacle", "animal_crossing", "sprint_jump", "wind_zone"]
+	var order := ["obstacle", "fragment", "animal_crossing", "sprint_jump", "wind_zone"]
 	for type_name in order:
 		for i in range(level.events.size() - 1, -1, -1):
 			var ev := level.events[i]
 			if ev.type == type_name and _rect_of(ev).grow(3.0).has_point(pos):
 				return ev
+	for i in range(level.events.size() - 1, -1, -1):
+		var ev := level.events[i]
+		if ev.is_music_event() and _rect_of(ev).grow(3.0).has_point(pos):
+			return ev
 	return null
 
 func _on_resize_handle(ev: LevelEvent, pos: Vector2) -> bool:
@@ -252,7 +268,7 @@ func _left_press(pos: Vector2) -> void:
 			_drag_mode = "resize"
 		else:
 			_drag_mode = "move"
-			_drag_offset = hit.distance - _dist(pos.x)
+			_drag_offset = _distance_of(hit) - _dist(pos.x)
 		return
 	if tool != "select":
 		var d := clampf(_snap(_dist(pos.x)), 0.0, level.track_length)
@@ -274,6 +290,9 @@ func _on_motion(e: InputEventMouseMotion) -> void:
 		if _drag_mode == "resize":
 			_drag.length = maxf(1.0, _snap(_dist(pos.x)) - _drag.distance)
 			_drag.length = minf(_drag.length, level.track_length - _drag.distance)
+		elif _drag.is_music_event():
+			if beat_of_distance.is_valid():
+				_drag.beat = maxf(0.0, float(beat_of_distance.call(clampf(_dist(pos.x) + _drag_offset, 0.0, level.track_length))))
 		else:
 			_drag.distance = clampf(_snap(_dist(pos.x) + _drag_offset), 0.0, level.track_length - (_drag.length if LevelEventSchema.has_length(_drag.type) else 0.0))
 			if LevelEventSchema.is_lane_bound(_drag.type):
@@ -312,8 +331,7 @@ func _draw() -> void:
 	_draw_time_lines()
 	_draw_note_marks()
 	for ev in level.events:
-		if not ev.is_music_event():
-			_draw_event(ev)
+		_draw_event(ev)
 	_draw_playhead()
 	_draw_gutter()
 	draw_rect(Rect2(Vector2.ZERO, size), C_FRAME, false, 1.0)
@@ -390,7 +408,7 @@ func _draw_gutter() -> void:
 	var font := get_theme_default_font()
 	for lane in 3:
 		draw_string(font, Vector2(8, _lane_y(lane) + _lane_h() * 0.5 + 5), LevelEventSchema.LANE_NAMES[lane], HORIZONTAL_ALIGNMENT_LEFT, GUTTER - 10, 13, C_TEXT)
-	draw_string(font, Vector2(8, 20), "Distance", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.5, 0.6, 0.8))
+	draw_string(font, Vector2(8, 20), "Distance", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.74, 0.64, 0.8))
 
 func _draw_event(ev: LevelEvent) -> void:
 	var col := LevelEventSchema.get_color(ev.type)
@@ -399,11 +417,30 @@ func _draw_event(ev: LevelEvent) -> void:
 		return
 	var lit := ev == selected
 	var font := get_theme_default_font()
+	if ev.is_music_event():
+		var mx := r.get_center().x
+		var preset := String(ev.params.get("preset", ""))
+		var mcol: Color = LevelBeatStrip.PRESET_COLORS.get(preset, col)
+		draw_line(Vector2(mx, RULER_H), Vector2(mx, size.y), Color(mcol, 0.9), 3.0 if lit else 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(mx, RULER_H + 2), Vector2(mx + 80, RULER_H + 2), Vector2(mx + 72, RULER_H + 12), Vector2(mx + 80, RULER_H + 22), Vector2(mx, RULER_H + 22)]), Color(mcol, 0.85))
+		draw_string(font, Vector2(mx + 6, RULER_H + 17), "→ " + preset, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.05, 0.05, 0.1))
+		if lit:
+			draw_rect(r, Color(1, 0.92, 0.82, 0.8), false, 1.0)
+		return
 	match ev.type:
 		"obstacle":
 			draw_rect(r.grow(2.0), Color(0, 0, 0, 0.7))
 			draw_rect(r, col)
 			draw_string(font, Vector2(r.position.x, r.position.y - 4), String(ev.params.get("kind", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
+		"fragment":
+			var cyf := r.position.y + r.size.y * 0.5
+			var spacing_px := _x(ev.distance + float(ev.params.get("spacing", 6.0))) - _x(ev.distance)
+			draw_line(Vector2(r.position.x + 10.0, cyf), Vector2(r.end.x - 10.0, cyf), Color(col, 0.35), 2.0)
+			for k in int(ev.params.get("count", 5)):
+				var fx := r.position.x + 10.0 + spacing_px * k
+				draw_circle(Vector2(fx, cyf), 7.0, Color(0, 0, 0, 0.7))
+				draw_circle(Vector2(fx, cyf), 5.0, col)
+			draw_string(font, Vector2(r.position.x, r.position.y - 3), "x%d" % int(ev.params.get("count", 5)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
 		"wind_zone":
 			draw_rect(r, Color(col, 0.16))
 			draw_rect(r, Color(col, 0.7), false, 2.0)
@@ -450,4 +487,4 @@ func _draw_event(ev: LevelEvent) -> void:
 	if lit:
 		draw_rect(r.grow(4.0), C_SEL, false, 2.0)
 	elif ev == _hover:
-		draw_rect(r.grow(3.0), Color(1, 1, 1, 0.45), false, 1.0)
+		draw_rect(r.grow(3.0), Color(1, 0.92, 0.82, 0.45), false, 1.0)

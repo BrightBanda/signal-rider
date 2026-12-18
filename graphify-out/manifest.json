@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "levels/playtest.json": {
-    "mtime": 1797562400.0257492,
-    "seen": 1797562410.845651,
-    "ast_hash": "e1e19b8cf8cb11faa483a53f6fb437e9",
+    "mtime": 1797568794.7071545,
+    "seen": 1797568822.4107935,
+    "ast_hash": "5256b4d743c359a5886dbc0d9ac0e614",
     "semantic_hash": ""
   },
   "tools/codemap.py": {
@@ -174,15 +174,45 @@
     "semantic_hash": ""
   },
   "levels/road_to_the_mountain.json": {
-    "mtime": 1797562400.027749,
-    "seen": 1797562410.845657,
-    "ast_hash": "10dcbe55b78b06f8bc4ade72e3782717",
+    "mtime": 1797568794.7064922,
+    "seen": 1797568822.4107966,
+    "ast_hash": "b993f68b97f4a32f0df1975fadbb8dcc",
     "semantic_hash": ""
   },
   "levels/level_1.json": {
     "mtime": 1797561668.7152483,
     "seen": 1797562162.628831,
     "ast_hash": "052f103f76a4e4d27e1225a23e2e7efc",
+    "semantic_hash": ""
+  },
+  "assets/ui/icon_waveform.png": {
+    "mtime": 1797564574.3970416,
+    "seen": 1797568822.4108272,
+    "ast_hash": "accab2b8501ec83e69d5e0bf260afec2",
+    "semantic_hash": ""
+  },
+  "assets/ui/signal_rider_logo.png": {
+    "mtime": 1797564130.263605,
+    "seen": 1797568822.4108298,
+    "ast_hash": "1a3dc5532d007ccdc9443ece45c5b7f7",
+    "semantic_hash": ""
+  },
+  "assets/ui/slider_grabber.png": {
+    "mtime": 1797567789.097331,
+    "seen": 1797568822.4108322,
+    "ast_hash": "5fefc413331d0ba966f437816b9cc299",
+    "semantic_hash": ""
+  },
+  "assets/ui/slider_grabber_disabled.png": {
+    "mtime": 1797567789.1083312,
+    "seen": 1797568822.4108346,
+    "ast_hash": "04bb8af036086f8209eb6adc36b89afe",
+    "semantic_hash": ""
+  },
+  "assets/ui/slider_grabber_highlight.png": {
+    "mtime": 1797567789.1037118,
+    "seen": 1797568822.4108362,
+    "ast_hash": "0e2528079e533399246dc9b1183b5b47",
     "semantic_hash": ""
   },
   "package-lock.json": {

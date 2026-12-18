@@ -49,7 +49,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 304,
+   "lines": 327,
    "signals": [
     [
      "game_over",
@@ -71,6 +71,7 @@
     "_add_default_scenery",
     "_load_session_level",
     "_start_level",
+    "_apply_preview_start",
     "_apply_chart",
     "_resolve_audio_path",
     "_clear_preview_settings",
@@ -485,7 +486,7 @@
   "src/ui/beat_circle.gd": {
    "class": "BeatCircle",
    "extends": "Control",
-   "lines": 411,
+   "lines": 425,
    "signals": [],
    "funcs": [
     "set_sprint_mode",
@@ -519,10 +520,62 @@
     "_result_color"
    ]
   },
+  "src/ui/components/equalizer_bars.gd": {
+   "class": null,
+   "extends": "Control",
+   "lines": 49,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_draw"
+   ]
+  },
+  "src/ui/components/menu_backdrop.gd": {
+   "class": null,
+   "extends": "Control",
+   "lines": 42,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_update_resolution"
+   ]
+  },
+  "src/ui/components/menu_foreground.gd": {
+   "class": null,
+   "extends": "Control",
+   "lines": 272,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_draw",
+    "_draw_sky_details",
+    "_draw_far_acacias",
+    "_draw_main_acacia",
+    "_draw_acacia_silhouette",
+    "_draw_cyclist",
+    "_draw_grass",
+    "_draw_dust_back",
+    "_draw_dust_front",
+    "_draw_ellipse"
+   ]
+  },
+  "src/ui/components/menu_icons.gd": {
+   "class": null,
+   "extends": "Control",
+   "lines": 50,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_process",
+    "_draw"
+   ]
+  },
   "src/ui/hud/hud.gd": {
    "class": "HUD",
    "extends": "CanvasLayer",
-   "lines": 327,
+   "lines": 329,
    "signals": [
     [
      "pause_requested",
@@ -628,10 +681,15 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 88,
+   "lines": 173,
    "signals": [],
    "funcs": [
     "_ready",
+    "_nav_buttons",
+    "_setup_play_icon",
+    "_input",
+    "_on_button_hovered",
+    "_apply_responsive_layout",
     "_on_play_pressed",
     "_on_editor_pressed",
     "_on_level_editor_pressed",
@@ -772,7 +830,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 309,
+   "lines": 346,
    "signals": [
     [
      "event_started",
@@ -803,6 +861,8 @@
     "_prepare_world",
     "_spawn_if_near",
     "_lane_x",
+    "_spawn_fragments",
+    "skip_to",
     "_spawn_obstacle",
     "_spawn_rock",
     "_handle_obstacle"
@@ -1578,7 +1638,7 @@
   "editor/level/level_event_schema.gd": {
    "class": "LevelEventSchema",
    "extends": "RefCounted",
-   "lines": 122,
+   "lines": 133,
    "signals": [],
    "funcs": [
     "has_type",
@@ -1610,7 +1670,7 @@
   "editor/level/track_view.gd": {
    "class": "LevelTrackView",
    "extends": "Control",
-   "lines": 454,
+   "lines": 491,
    "signals": [
     [
      "place_requested",
@@ -1662,6 +1722,7 @@
     "_lane_y",
     "_lane_at",
     "_max_start",
+    "_distance_of",
     "_rect_of",
     "_event_at",
     "_on_resize_handle",
@@ -1681,7 +1742,7 @@
   "editor/level_editor.gd": {
    "class": "LevelEditor",
    "extends": "Control",
-   "lines": 1059,
+   "lines": 1088,
    "signals": [],
    "funcs": [
     "_ready",
@@ -1697,6 +1758,9 @@
     "_process",
     "_load_song",
     "_song_to_distance",
+    "_song_origin",
+    "_distance_to_beat",
+    "_beat_to_distance",
     "_on_track_seek",
     "_refresh_note_marks",
     "_sec_to_beat",
@@ -1706,6 +1770,7 @@
     "_seek_beat",
     "_update_play_button",
     "_show_song_position",
+    "_on_preview_from_here",
     "_on_preview",
     "_restore_session",
     "_build_palette",
@@ -2530,6 +2595,13 @@
    "Button",
    "pressed",
    "_on_quit_pressed"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "button",
+   null,
+   "mouse_entered",
+   "_on_button_hovered.bind"
   ],
   [
    "src/ui/menus/main_menu.gd",
@@ -3930,6 +4002,7 @@
    "NeonRim",
    "RhythmJudge",
    "Scenery",
+   "SignalFragment",
    "SprintJumpSystem",
    "WindLines",
    "WindSystem"
@@ -4005,6 +4078,7 @@
    "LevelEventSchema"
   ],
   "editor/level/track_view.gd": [
+   "LevelBeatStrip",
    "LevelData",
    "LevelEvent",
    "LevelEventSchema"
@@ -4163,7 +4237,10 @@
   },
   "src/ui/menus/main_menu.tscn": {
    "scripts": [
-    "res://src/ui/menus/main_menu.gd"
+    "res://src/ui/menus/main_menu.gd",
+    "res://src/ui/components/menu_backdrop.gd",
+    "res://src/ui/components/equalizer_bars.gd",
+    "res://src/ui/components/menu_icons.gd"
    ],
    "instances": []
   },
