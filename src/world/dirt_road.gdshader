@@ -8,6 +8,8 @@ shader_type spatial;
 uniform vec3 dirt_color : source_color = vec3(0.769, 0.692, 0.403);
 uniform vec3 sand_color : source_color = vec3(0.859, 0.806, 0.744);
 uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 glow_color : source_color = vec3(0.75, 0.3, 1.0);
+uniform float glow = 0.0;   // neon platform: lit surface with a grid
 
 varying vec3 world_pos;
 
@@ -52,6 +54,11 @@ void fragment() {
 	col = mix(col, dirt_color * 0.55, shoulder);
 
 	ALBEDO = col * 0.66 * tint;
+	// Neon look (ramps): the surface itself glows, with a bright grid.
+	vec2 grid = abs(fract(p * vec2(1.0 / 3.4, 0.5) + 0.5) - 0.5);
+	float lines = 1.0 - smoothstep(0.0, 0.05, min(grid.x, grid.y));
+	EMISSION = glow_color * glow * (0.45 + 1.6 * lines);
+	ALBEDO = mix(ALBEDO, glow_color * 0.35, glow * 0.8);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
 }

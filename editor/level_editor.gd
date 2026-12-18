@@ -156,8 +156,11 @@ func _build_ui() -> void:
 	# --- toolbar
 	var top := _panel()
 	root.add_child(top)
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 8)
+	# A flow container wraps onto a second row instead of pushing the
+	# inspector off the right edge of a small window.
+	var bar := HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 8)
+	bar.add_theme_constant_override("v_separation", 6)
 	top.add_child(bar)
 	bar.add_child(_button("← Menu", "Back to the main menu", _on_menu))
 	bar.add_child(VSeparator.new())
@@ -191,9 +194,8 @@ func _build_ui() -> void:
 	beat_snap_option.select(2)
 	beat_snap_option.item_selected.connect(func(i: int): beat_strip.snap_beats = beat_snap_option.get_item_id(i) / 100.0)
 	bar.add_child(beat_snap_option)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(spacer)
+	bar.add_child(VSeparator.new())
+	bar.add_child(_button("⛶ Full screen", "Toggle full screen (F11)", FullscreenToggle.toggle))
 	lbl_status = _label("Saved", 14, Color(0.4, 0.8, 0.5))
 	bar.add_child(lbl_status)
 
@@ -215,10 +217,12 @@ func _build_ui() -> void:
 	center.add_child(track_panel)
 	var track_box := VBoxContainer.new()
 	track_panel.add_child(track_box)
-	track_box.add_child(_label("Track  —  world events by distance and lane", 13, Color(0.6, 0.7, 0.9)))
+	var track_caption := _label("Track  —  world events by distance and lane", 13, Color(0.6, 0.7, 0.9))
+	track_caption.clip_text = true
+	track_box.add_child(track_caption)
 	track_view = LevelTrackView.new()
 	track_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	track_view.custom_minimum_size = Vector2(300, 220)
+	track_view.custom_minimum_size = Vector2(300, 150)
 	track_box.add_child(track_view)
 	track_scroll = _scrollbar()
 	track_scroll.value_changed.connect(func(v: float): track_view.set_start(v))
@@ -238,9 +242,14 @@ func _build_ui() -> void:
 	lbl_time = _label("0:00.0", 13, Color(0.0, 0.9, 1.0))
 	lbl_time.custom_minimum_size = Vector2(150, 0)
 	song_bar.add_child(lbl_time)
-	song_bar.add_child(_label("Song  —  music-timed events and chart notes by beat (click the bar numbers to seek)", 13, Color(0.6, 0.7, 0.9)))
+	# Clipped so this long caption can never force the window wider than the
+	# screen (which pushed the inspector off the right edge).
+	var song_caption := _label("Song  —  music-timed events and chart notes by beat (click the bar numbers to seek)", 13, Color(0.6, 0.7, 0.9))
+	song_caption.clip_text = true
+	song_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	song_bar.add_child(song_caption)
 	beat_strip = LevelBeatStrip.new()
-	beat_strip.custom_minimum_size = Vector2(300, 120)
+	beat_strip.custom_minimum_size = Vector2(300, 90)
 	beat_box.add_child(beat_strip)
 	beat_scroll = _scrollbar()
 	beat_scroll.value_changed.connect(func(v: float): beat_strip.set_start(v))

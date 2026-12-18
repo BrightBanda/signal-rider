@@ -176,7 +176,7 @@ func _validate_params(ev: LevelEvent, tag: String, errors: Array[String]) -> voi
 		if float(ev.params.get("min_launch", 0)) > float(ev.params.get("max_launch", 0)):
 			errors.append("%s: min launch cannot exceed max launch" % tag)
 		if float(ev.params["trigger_offset"]) < float(ev.params["sprint_zone_length"]) + 40.0:
-			errors.append("%s: the warning must cover the climb to the crest (zone + 40 m)" % tag)
+			errors.append("%s: the warning must cover the rise to the crest (zone + 40 m)" % tag)
 		if ev.distance - float(ev.params["trigger_offset"]) < 0.0:
 			errors.append("%s: the warning starts before the beginning of the track" % tag)
 

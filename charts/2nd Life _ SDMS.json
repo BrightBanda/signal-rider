@@ -2,9 +2,9 @@
 	"author": "",
 	"bpm": 120.0,
 	"clip_end_sec": 87.8806065614901,
-	"clip_start_sec": 71.0165737298637,
+	"clip_start_sec": 10.0,
 	"created_timestamp": 1797343431,
-	"modified_timestamp": 1797344171,
+	"modified_timestamp": 1797561812,
 	"notes": [
 		{
 			"beat": 28.0,
@@ -254,30 +254,14 @@
 			"type": "short"
 		},
 		{
-			"beat": 155.0,
-			"id": 155000,
-			"type": "short"
-		},
-		{
-			"beat": 155.5,
-			"id": 155500,
-			"type": "short"
-		},
-		{
-			"beat": 155.75,
-			"id": 155750,
-			"type": "short"
-		},
-		{
 			"beat": 156.5,
 			"id": 156500,
 			"type": "short"
 		},
 		{
-			"beat": 158.25,
-			"id": 158250,
-			"spacing": 0.5,
-			"type": "double"
+			"beat": 158.5,
+			"id": 158500,
+			"type": "short"
 		},
 		{
 			"beat": 160.5,

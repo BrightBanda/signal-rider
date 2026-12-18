@@ -200,6 +200,7 @@ func add_ramp(ev: LevelEvent) -> void:
 	mat.shader = load("res://src/world/dirt_road.gdshader")
 	m.material_override = mat
 	m.add_to_group("dirt_ramp")
+	m.material_overlay = NeonRim.get_material()
 	add_child(m)
 	m.global_position = Vector3(bike.lane_origin_x, 0.5, -ev.distance)
 

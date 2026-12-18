@@ -168,7 +168,9 @@ func apply_look(look: Dictionary) -> void:
 	NeonRim.set_intensity(float(look["hazard_glow"]))
 	var glow := float(look["lane_glow"])
 	for node in get_tree().get_nodes_in_group("dirt_ramp"):
-		((node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("tint", look["ground_tint"])
+		var ramp_mat := (node as MeshInstance3D).material_override as ShaderMaterial
+		ramp_mat.set_shader_parameter("tint", look["ground_tint"])
+		ramp_mat.set_shader_parameter("glow", clampf(glow / 3.0, 0.0, 1.0))
 	for node in get_tree().get_nodes_in_group("neon_edge"):
 		var edge := node as MeshInstance3D
 		edge.visible = glow > 0.05

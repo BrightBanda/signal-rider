@@ -2,6 +2,10 @@
  "main_scene": "res://src/ui/menus/main_menu.tscn",
  "autoloads": [
   [
+   "FullscreenHotkey",
+   "res://src/core/fullscreen_toggle.gd"
+  ],
+  [
    "MCPGameBridge",
    "res://addons/godot_mcp/game_bridge/mcp_game_bridge.gd"
   ]
@@ -29,6 +33,17 @@
     "nudge",
     "_ready",
     "_process"
+   ]
+  },
+  "src/core/fullscreen_toggle.gd": {
+   "class": "FullscreenToggle",
+   "extends": "Node",
+   "lines": 21,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_input",
+    "toggle"
    ]
   },
   "src/core/game_manager.gd": {
@@ -734,7 +749,7 @@
   "src/world/environment_system.gd": {
    "class": "EnvironmentSystem",
    "extends": "Node",
-   "lines": 182,
+   "lines": 184,
    "signals": [
     [
      "look_changed",
@@ -892,7 +907,7 @@
   "src/world/sprint_jump_system.gd": {
    "class": "SprintJumpSystem",
    "extends": "Node",
-   "lines": 313,
+   "lines": 314,
    "signals": [
     [
      "sprint_started",
@@ -1653,7 +1668,7 @@
   "editor/level_editor.gd": {
    "class": "LevelEditor",
    "extends": "Control",
-   "lines": 1013,
+   "lines": 1022,
    "signals": [],
    "funcs": [
     "_ready",
@@ -3903,6 +3918,7 @@
    "ChaseCamera",
    "LevelEvent",
    "MusicConductor",
+   "NeonRim",
    "RhythmJudge"
   ],
   "src/world/wind_lines.gd": [
@@ -3966,6 +3982,7 @@
   "editor/level_editor.gd": [
    "ChartData",
    "ChartSerializer",
+   "FullscreenToggle",
    "LevelBeatStrip",
    "LevelData",
    "LevelEvent",
