@@ -33,8 +33,12 @@ const C_GRID_MAJOR := Color(0.6, 0.7, 0.9, 0.35)
 const C_TEXT := Color(0.85, 0.9, 1.0)
 const C_FRAME := Color(0.2, 0.28, 0.42, 0.8)
 const C_SEL := Color(1, 1, 1)
+const C_NOTE_DOT := Color(1.0, 0.92, 0.55, 0.3)
 
 var level: LevelData = null
+## Where the chart's notes fall along the track, in metres (faint guide dots).
+var note_starts: PackedFloat32Array = PackedFloat32Array()
+var note_ends: PackedFloat32Array = PackedFloat32Array()
 var selected: LevelEvent = null
 var tool: String = "select"      # "select" or an event type name
 var snap_m: float = 1.0
@@ -54,6 +58,11 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_STOP
 	focus_mode = FOCUS_CLICK
+
+func set_note_marks(starts: PackedFloat32Array, ends: PackedFloat32Array) -> void:
+	note_starts = starts
+	note_ends = ends
+	queue_redraw()
 
 func set_level(l: LevelData) -> void:
 	level = l
@@ -269,11 +278,29 @@ func _draw() -> void:
 	if end_x < size.x:
 		draw_rect(Rect2(end_x, RULER_H, size.x - end_x, size.y - RULER_H), Color(0, 0, 0, 0.5))
 		draw_line(Vector2(end_x, RULER_H), Vector2(end_x, size.y), Color(1, 0.8, 0.3), 2.0)
+	_draw_note_marks()
 	for ev in level.events:
 		if not ev.is_music_event():
 			_draw_event(ev)
 	_draw_gutter()
 	draw_rect(Rect2(Vector2.ZERO, size), C_FRAME, false, 1.0)
+
+## Faint dots at the distance each chart note will be reached, in every lane,
+## so obstacles can be placed on the beat. Long notes get a faint bar.
+func _draw_note_marks() -> void:
+	var left := GUTTER
+	for i in note_starts.size():
+		var d := note_starts[i]
+		var end := note_ends[i] if i < note_ends.size() else d
+		if end < _start - 1.0 or d > _start + _visible + 1.0:
+			continue
+		var x := _x(d)
+		for lane in 3:
+			var y := _lane_y(lane) + _lane_h() * 0.5
+			if end - d > 0.5:
+				draw_line(Vector2(maxf(x, left), y), Vector2(maxf(_x(end), left), y), C_NOTE_DOT, 3.0)
+			if x >= left:
+				draw_circle(Vector2(x, y), 3.0, C_NOTE_DOT)
 
 func _draw_grid() -> void:
 	var font := get_theme_default_font()

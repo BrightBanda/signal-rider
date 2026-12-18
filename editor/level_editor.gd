@@ -338,12 +338,29 @@ func _load_song() -> void:
 			_player.stream = load(path) as AudioStream
 		_clip = Vector2(chart.clip_start_sec, chart.clip_end_sec)
 		beat_strip.notes = chart.notes
+		_refresh_note_marks()
 		beat_strip.clip_beats = Vector2(_sec_to_beat(_clip.x), _sec_to_beat(_clip.y) if _clip.y > 0.0 else -1.0)
 	else:
 		beat_strip.notes = []
+		track_view.set_note_marks(PackedFloat32Array(), PackedFloat32Array())
 		beat_strip.clip_beats = Vector2(0.0, -1.0)
 	btn_play.disabled = _player.stream == null
 	_stop_song()
+
+## The bike cruises at about this speed, so a note at time t is reached near
+## t * speed metres. Real speed varies a little with pedalling, so the dots
+## are a guide for placing events, not an exact position.
+const NOTE_GUIDE_SPEED: float = 20.0
+
+func _refresh_note_marks() -> void:
+	var starts := PackedFloat32Array()
+	var ends := PackedFloat32Array()
+	if chart != null:
+		var origin := maxf(chart.clip_start_sec, 0.0)
+		for n in chart.notes:
+			starts.append(maxf(_beat_to_sec(n.beat) - origin, 0.0) * NOTE_GUIDE_SPEED)
+			ends.append(maxf(_beat_to_sec(n.beat + n.duration) - origin, 0.0) * NOTE_GUIDE_SPEED)
+	track_view.set_note_marks(starts, ends)
 
 func _sec_to_beat(sec: float) -> float:
 	if chart == null:
