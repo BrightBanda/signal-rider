@@ -41,6 +41,9 @@ const OBSTACLE_COLORS := {
 @export var debug_print: bool = true
 
 var level: LevelData = null
+var speed_map: SpeedMap = SpeedMap.new()    # base metres <-> real metres
+var _base_distance: Dictionary = {}         # event id -> authored (base) distance
+var _lookahead: float = SPAWN_LOOKAHEAD
 var bike: Bike = null
 var conductor: MusicConductor = null
 var obstacles_root: Node3D = null
@@ -72,6 +75,7 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	bike = p_bike
 	conductor = p_conductor
 	obstacles_root = p_obstacles
+	_apply_speed_map()
 	_world_events.clear()
 	_music_events.clear()
 	_state.clear()
@@ -88,7 +92,7 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	_prepare_world()
 	if bike != null and conductor != null:
 		# The conductor's clip start is where the level's distance 0 is.
-		bike.enable_rail(conductor, maxf(conductor.clip_start_sec, 0.0))
+		bike.enable_rail(conductor, maxf(conductor.clip_start_sec, 0.0), speed_map)
 		if not bike.crashed.is_connected(_on_bike_crashed):
 			bike.crashed.connect(_on_bike_crashed)
 	scenery = Scenery.new()
@@ -158,7 +162,7 @@ func update(track_pos: float, beat_pos: float) -> void:
 		# Events are sorted by start, so once one is still pending and far
 		# ahead, later point events cannot be due yet - but zones may overlap,
 		# so keep scanning only while the lookahead window could matter.
-		if _state[ev.id] == State.PENDING and start_distance(ev) > track_pos + SPAWN_LOOKAHEAD:
+		if _state[ev.id] == State.PENDING and start_distance(ev) > track_pos + _lookahead:
 			break
 	if beat_pos >= 0.0:
 		for ev in _music_events:
@@ -250,7 +254,7 @@ func _prepare_world() -> void:
 func _spawn_if_near(ev: LevelEvent, track_pos: float) -> void:
 	if (ev.type != "obstacle" and ev.type != "fragment") or _spawned.has(ev.id):
 		return
-	if ev.distance - track_pos <= SPAWN_LOOKAHEAD:
+	if ev.distance - track_pos <= _lookahead:
 		if ev.type == "fragment":
 			_spawn_fragments(ev)
 		else:
@@ -258,6 +262,48 @@ func _spawn_if_near(ev: LevelEvent, track_pos: float) -> void:
 
 func _lane_x(lane: int) -> float:
 	return bike.get_lane_center_x(lane) if bike != null else (lane - 1) * 3.4
+
+## Level files are authored in "base" metres: song seconds x the rail speed, so
+## the same distance is the same song time at any speed. Where the song runs
+## faster the world is longer, so every world distance is converted once here
+## and the rest of the game works in real metres. Lengths that matter in time
+## (a sprint's downhill, a warning, an animal's lead) keep their duration.
+func _apply_speed_map() -> void:
+	_base_distance.clear()
+	if conductor != null:
+		var bpm := maxf(conductor.bpm, 1.0)
+		var offset := conductor.chart_offset_sec
+		var origin := maxf(conductor.clip_start_sec, 0.0)
+		var horizon := level.track_length / Bike.RAIL_SPEED + 60.0
+		speed_map = SpeedMap.from_events(level.events, func(beat: float) -> float: return beat * 60.0 / bpm + offset, origin, horizon)
+	else:
+		speed_map = SpeedMap.new()
+	_lookahead = SPAWN_LOOKAHEAD * maxf(speed_map.max_multiplier(), 1.0)
+	if not speed_map.has_changes():
+		for ev in level.events:
+			if not ev.is_music_event():
+				_base_distance[ev.id] = ev.distance
+		return
+	for ev in level.events:
+		if ev.is_music_event():
+			continue
+		var base := ev.distance
+		_base_distance[ev.id] = base
+		ev.distance = speed_map.base_to_real(base)
+		if LevelEventSchema.has_length(ev.type):
+			ev.length = speed_map.base_to_real(base + ev.length) - ev.distance
+		match ev.type:
+			"sprint_jump":
+				for key in ["trigger_offset", "sprint_zone_length"]:
+					var span := float(ev.params.get(key, 0.0))
+					ev.params[key] = ev.distance - speed_map.base_to_real(maxf(base - span, 0.0))
+			"animal_crossing":
+				var lead := float(ev.params.get("trigger_lead", 0.0))
+				ev.params["trigger_lead"] = ev.distance - speed_map.base_to_real(maxf(base - lead, 0.0))
+	for r in level.regions:
+		if r is Dictionary:
+			r["distance"] = speed_map.base_to_real(float(r.get("distance", 0.0)))
+	level.track_length = speed_map.base_to_real(level.track_length)
 
 ## The bike does not stop when it hits something: the obstacle just disappears
 ## for a second while the damage effects play.
@@ -276,10 +322,12 @@ func _spawn_fragments(ev: LevelEvent) -> void:
 	root.name = "Level_fragments_%d" % ev.id
 	var count := clampi(int(ev.params.get("count", 5)), 1, 40)
 	var spacing := float(ev.params.get("spacing", 6.0))
+	var base := float(_base_distance.get(ev.id, ev.distance))
 	for i in count:
 		var fragment := SignalFragment.new()
 		fragment.name = "Fragment_%d" % i
-		fragment.position = Vector3(_lane_x(ev.lane), 1.0, -(ev.distance + spacing * i))
+		var at := speed_map.base_to_real(base + spacing * i)
+		fragment.position = Vector3(_lane_x(ev.lane), 1.0, -at)
 		root.add_child(fragment)
 	add_child(root)
 	_spawned[ev.id] = root

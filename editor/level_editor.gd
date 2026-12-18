@@ -234,6 +234,7 @@ func _build_ui() -> void:
 	track_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	track_view.time_speed = NOTE_GUIDE_SPEED
 	track_view.distance_of_beat = _beat_to_distance
+	track_view.speed_bands = _speed_bands
 	track_view.beat_of_distance = _distance_to_beat
 	track_view.custom_minimum_size = Vector2(300, 150)
 	track_box.add_child(track_view)
@@ -408,6 +409,17 @@ func _beat_to_sec(beat: float) -> float:
 	if chart == null:
 		return 0.0
 	return beat * 60.0 / chart.bpm + chart.offset_sec
+
+## Stretches of the song that run faster or slower, in the track's own units
+## (base metres): [[d0, d1, speed_at_d0, speed_at_d1], ...].
+func _speed_bands() -> Array:
+	if level == null or chart == null:
+		return []
+	var map := SpeedMap.from_events(level.events, _beat_to_sec, _song_origin(), level.track_length / NOTE_GUIDE_SPEED + 60.0)
+	var out: Array = []
+	for seg in map.segments(level.track_length / NOTE_GUIDE_SPEED):
+		out.append([float(seg["t0"]) * NOTE_GUIDE_SPEED, float(seg["t1"]) * NOTE_GUIDE_SPEED, float(seg["m0"]), float(seg["m1"])])
+	return out
 
 func _toggle_song() -> void:
 	if _player.stream == null:

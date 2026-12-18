@@ -251,6 +251,8 @@ func _draw_notes() -> void:
 
 func _draw_marker(ev: LevelEvent, font: Font) -> void:
 	var col: Color = PRESET_COLORS.get(String(ev.params.get("preset", "neon")), LevelEventSchema.get_color(ev.type))
+	if ev.type == "speed_change":
+		col = LevelEventSchema.get_color(ev.type)
 	var r := _marker_rect(ev)
 	if r.end.x < GUTTER or r.position.x > size.x:
 		return
@@ -266,7 +268,12 @@ func _draw_marker(ev: LevelEvent, font: Font) -> void:
 	var pts := PackedVector2Array([Vector2(cx, r.position.y), Vector2(r.end.x, cy), Vector2(cx, r.end.y), Vector2(r.position.x, cy)])
 	draw_colored_polygon(pts, col)
 	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.8), 2.0)
-	draw_string(font, Vector2(cx + 14, cy + 5), "%s  @%.2f" % [String(ev.params.get("preset", "")).capitalize(), ev.beat], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.94, 0.86))
+	var name_text := String(ev.params.get("preset", "")).capitalize()
+	if ev.type == "speed_change":
+		name_text = "Speed ×%.2f" % float(ev.params.get("speed", 1.0))
+	elif float(ev.params.get("speed", 0.0)) > 0.0:
+		name_text += " ×%.2f" % float(ev.params.get("speed", 0.0))
+	draw_string(font, Vector2(cx + 14, cy + 5), "%s  @%.2f" % [name_text, ev.beat], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.94, 0.86))
 	if ev == selected:
 		draw_rect(r.grow(4.0), Color.WHITE, false, 2.0)
 	elif ev == _hover:

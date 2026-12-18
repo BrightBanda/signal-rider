@@ -143,13 +143,26 @@ var _rail_on: bool = false
 var _rail_conductor: MusicConductor = null
 var _rail_origin_sec: float = 0.0
 var _rail_pos: float = 0.0
+var _rail_t: float = 0.0
+var _rail_map: SpeedMap = null
 
 ## Lock the bike to the song. `origin_sec` is the song time at distance 0.
-func enable_rail(conductor: MusicConductor, origin_sec: float) -> void:
+func enable_rail(conductor: MusicConductor, origin_sec: float, speed_map: SpeedMap = null) -> void:
 	_rail_on = true
 	_rail_conductor = conductor
 	_rail_origin_sec = origin_sec
-	_rail_pos = get_track_position()
+	_rail_map = speed_map
+	_rail_t = 0.0
+	if conductor != null and conductor.playing:
+		_rail_t = conductor.get_absolute_song_position() - origin_sec
+	_rail_pos = _real_at(_rail_t)
+
+func _real_at(t: float) -> float:
+	return _rail_map.real_at_time(t) if _rail_map != null else t * RAIL_SPEED
+
+## How much faster than normal the song-locked speed is right now.
+func get_speed_multiplier() -> float:
+	return _rail_map.multiplier_at(_rail_t) if _rail_map != null else 1.0
 
 func is_on_rail() -> bool:
 	return _rail_on
@@ -157,7 +170,7 @@ func is_on_rail() -> bool:
 ## How fast the world really passes the rider (m/s). On the rail this is the
 ## fixed rail speed; otherwise it is the pedalled speed.
 func get_travel_speed() -> float:
-	return RAIL_SPEED if _rail_on else speed
+	return RAIL_SPEED * get_speed_multiplier() if _rail_on else speed
 
 func _ready() -> void:
 	# Ensure the required input actions exist with keyboard and controller
@@ -528,14 +541,18 @@ func _move_and_measure(delta: float = 0.0) -> void:
 ## Rail movement: follow the song clock (smoothed), pass straight through
 ## whatever is in the way, and report a crash instead of stopping.
 func _move_on_rail(delta: float) -> void:
-	_rail_pos += RAIL_SPEED * delta
+	_rail_t += delta
 	if _rail_conductor != null and _rail_conductor.playing:
-		var target := (_rail_conductor.get_absolute_song_position() - _rail_origin_sec) * RAIL_SPEED
-		var err := target - _rail_pos
-		if absf(err) > 2.0:
-			_rail_pos = target          # a seek, restart or long pause
+		var err := (_rail_conductor.get_absolute_song_position() - _rail_origin_sec) - _rail_t
+		if absf(err) > 0.1:
+			_rail_t += err              # a seek, restart or long pause
 		else:
-			_rail_pos += err * minf(delta * 6.0, 1.0)
+			_rail_t += err * minf(delta * 6.0, 1.0)
+	_rail_pos = _real_at(_rail_t)
+	# Faster sections show up as a faster-looking rider (speedometer, wheels, wind).
+	var mult := get_speed_multiplier()
+	if mult > 1.0:
+		speed = maxf(speed, minf(max_speed, cruise_speed * mult))
 	var target_z := -_rail_pos
 	var step := Vector3(0.0, 0.0, target_z - global_position.z)
 	if _crash_cooldown <= 0.0 and _stun_remaining <= 0.0 and step.z < 0.0:

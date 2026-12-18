@@ -164,6 +164,7 @@ func _apply_preview_start() -> void:
 	if conductor != null:
 		conductor.begin_clip(start_sec, conductor.clip_end_sec)
 		if level_runtime != null:
+			distance = level_runtime.speed_map.base_to_real(distance)   # the session holds base metres
 			level_runtime.skip_to(distance, conductor.get_beat_position(start_sec))
 	# The debug track selector parks the bike at the start on a deferred call,
 	# so wait for it before moving the bike.

@@ -559,7 +559,7 @@
 			"id": 76,
 			"lane": 1,
 			"params": {
-				"count": 5,
+				"count": 5.0,
 				"spacing": 6.0
 			},
 			"trigger": "WORLD_DISTANCE",
@@ -570,7 +570,7 @@
 			"id": 77,
 			"lane": 0,
 			"params": {
-				"count": 5,
+				"count": 5.0,
 				"spacing": 6.0
 			},
 			"trigger": "WORLD_DISTANCE",
@@ -581,7 +581,7 @@
 			"id": 78,
 			"lane": 1,
 			"params": {
-				"count": 5,
+				"count": 5.0,
 				"spacing": 6.0
 			},
 			"trigger": "WORLD_DISTANCE",
@@ -593,6 +593,7 @@
 			"params": {
 				"mode": "gradual_after",
 				"preset": "neon",
+				"speed": 3.0,
 				"transition_beats": 4.0
 			},
 			"trigger": "MUSIC_BEAT",

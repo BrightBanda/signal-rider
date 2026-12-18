@@ -84,6 +84,17 @@ const TYPES: Dictionary = {
 			{"key": "fail_speed_penalty", "label": "Failure speed penalty (%)", "kind": "float", "min": 0.0, "max": 60.0, "step": 1.0, "default": 15.0},
 		],
 	},
+	"speed_change": {
+		"label": "Speed Change",
+		"color": Color(1.0, 0.6, 0.2),
+		"trigger": TRIGGER_BEAT,    # beat = when the speed starts changing
+		"lane": false,
+		"length": false,
+		"params": [
+			{"key": "speed", "label": "Speed (x normal)", "kind": "float", "min": 0.25, "max": 3.0, "step": 0.05, "default": 1.5},
+			{"key": "transition_beats", "label": "Ease in over (beats)", "kind": "float", "min": 0.0, "max": 32.0, "step": 0.5, "default": 4.0},
+		],
+	},
 	"environment_shift": {
 		"label": "Environment Shift",
 		"color": Color(0.65, 0.45, 1.0),
@@ -94,6 +105,7 @@ const TYPES: Dictionary = {
 			{"key": "preset", "label": "Environment", "kind": "enum", "options": ["natural", "sunset", "neon", "night"], "default": "neon"},
 			{"key": "mode", "label": "Transition", "kind": "enum", "options": ["immediate", "gradual_before", "gradual_after"], "default": "gradual_after"},
 			{"key": "transition_beats", "label": "Transition length (beats)", "kind": "float", "min": 0.0, "max": 64.0, "step": 0.5, "default": 4.0},
+			{"key": "speed", "label": "Also set speed (x, 0 = leave)", "kind": "float", "min": 0.0, "max": 3.0, "step": 0.05, "default": 0.0, "optional": true},
 		],
 	},
 }

@@ -53,6 +53,7 @@ var playhead: float = -1.0
 ## Music-timed events (environment shifts) are shown on the track too, at the
 ## distance their beat falls. The editor supplies the two conversions.
 var distance_of_beat: Callable = Callable()
+var speed_bands: Callable = Callable()   # -> [[d0, d1, speed0, speed1]] in track metres
 var beat_of_distance: Callable = Callable()
 
 var _start: float = 0.0           # first visible metre
@@ -193,6 +194,24 @@ func _flag(font: Font, x: float, y: float, text: String, bg: Color, fg: Color, l
 	var rx := x - w if left else x
 	draw_rect(Rect2(rx, y - 13.0, w, 18.0), bg)
 	draw_string(font, Vector2(rx + 5.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, fg)
+
+## Shaded bands where the song runs faster (warm) or slower (cool). The track
+## is drawn in song time, so a fast section is the same width on screen but the
+## world passes quicker there.
+func _draw_speed_bands() -> void:
+	if not speed_bands.is_valid():
+		return
+	var font := get_theme_default_font()
+	for band in speed_bands.call():
+		var x0 := maxf(_x(float(band[0])), GUTTER)
+		var x1 := minf(_x(float(band[1])), size.x)
+		if x1 <= x0:
+			continue
+		var avg := (float(band[2]) + float(band[3])) * 0.5
+		var col := Color(1.0, 0.6, 0.2) if avg >= 1.0 else Color(0.4, 0.6, 1.0)
+		draw_rect(Rect2(x0, RULER_H, x1 - x0, size.y - RULER_H), Color(col, clampf(0.05 + absf(avg - 1.0) * 0.14, 0.04, 0.3)))
+		if x1 - x0 > 40.0:
+			draw_string(font, Vector2(x0 + 4.0, size.y - 8.0), "×%.2f" % float(band[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(col, 0.95))
 
 func _event_at(pos: Vector2) -> LevelEvent:
 	if level == null or pos.x < GUTTER:
@@ -346,6 +365,7 @@ func _draw() -> void:
 		draw_rect(Rect2(end_x, RULER_H, size.x - end_x, size.y - RULER_H), Color(0, 0, 0, 0.5))
 		draw_line(Vector2(end_x, RULER_H), Vector2(end_x, size.y), Color(1, 0.8, 0.3), 2.0)
 	_draw_time_lines()
+	_draw_speed_bands()
 	_draw_note_marks()
 	for ev in level.events:
 		_draw_event(ev)
@@ -442,10 +462,15 @@ func _draw_event(ev: LevelEvent) -> void:
 	if ev.is_music_event():
 		var mx := r.get_center().x
 		var preset := String(ev.params.get("preset", ""))
-		var mcol: Color = LevelBeatStrip.PRESET_COLORS.get(preset, col)
+		var mcol: Color = col if ev.type == "speed_change" else LevelBeatStrip.PRESET_COLORS.get(preset, col)
+		var flag_text := "→ " + preset
+		if ev.type == "speed_change":
+			flag_text = "×%.2f" % float(ev.params.get("speed", 1.0))
+		elif float(ev.params.get("speed", 0.0)) > 0.0:
+			flag_text += "  ×%.2f" % float(ev.params.get("speed", 0.0))
 		draw_line(Vector2(mx, RULER_H), Vector2(mx, size.y), Color(mcol, 0.9), 3.0 if lit else 2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(mx, RULER_H + 2), Vector2(mx + 80, RULER_H + 2), Vector2(mx + 72, RULER_H + 12), Vector2(mx + 80, RULER_H + 22), Vector2(mx, RULER_H + 22)]), Color(mcol, 0.85))
-		draw_string(font, Vector2(mx + 6, RULER_H + 17), "→ " + preset, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.05, 0.05, 0.1))
+		draw_colored_polygon(PackedVector2Array([Vector2(mx, RULER_H + 2), Vector2(mx + 120, RULER_H + 2), Vector2(mx + 112, RULER_H + 12), Vector2(mx + 120, RULER_H + 22), Vector2(mx, RULER_H + 22)]), Color(mcol, 0.85))
+		draw_string(font, Vector2(mx + 6, RULER_H + 17), flag_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.05, 0.05, 0.1))
 		if lit:
 			draw_rect(r, Color(1, 0.92, 0.82, 0.8), false, 1.0)
 		return

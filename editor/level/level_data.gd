@@ -150,6 +150,8 @@ func _validate_params(ev: LevelEvent, tag: String, errors: Array[String]) -> voi
 		var key := String(spec["key"])
 		known[key] = true
 		if not ev.params.has(key):
+			if bool(spec.get("optional", false)):
+				continue    # added after older levels were saved
 			errors.append("%s: missing parameter '%s'" % [tag, key])
 			continue
 		var value = ev.params[key]
