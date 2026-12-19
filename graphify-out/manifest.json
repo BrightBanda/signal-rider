@@ -312,9 +312,39 @@
     "semantic_hash": ""
   },
   "charts/Blinding Lights - The Weekend.json": {
-    "mtime": 1797686353.4316003,
-    "seen": 1797686584.0492067,
-    "ast_hash": "2af628581f2db2fda7298c6d36d1cd17",
+    "mtime": 1797690588.5740519,
+    "seen": 1797694873.576124,
+    "ast_hash": "f3a1d1a5d896376c848a93e83d6d967f",
+    "semantic_hash": ""
+  },
+  "levels/Blinding Lights - The Weekend.json": {
+    "mtime": 1797693725.0034502,
+    "seen": 1797694873.576136,
+    "ast_hash": "abc97cc761de062e012b35c38bc6c1f8",
+    "semantic_hash": ""
+  },
+  "assets/tutorial/hit.png": {
+    "mtime": 1797694716.2598138,
+    "seen": 1797694873.5761716,
+    "ast_hash": "a4184d03431c6fe6281c9a5afe820f2f",
+    "semantic_hash": ""
+  },
+  "assets/tutorial/jump.png": {
+    "mtime": 1797694750.8950276,
+    "seen": 1797694873.5761733,
+    "ast_hash": "bbcd4febb0f75e57de849f5b8a383152",
+    "semantic_hash": ""
+  },
+  "assets/tutorial/long.png": {
+    "mtime": 1797694727.8280175,
+    "seen": 1797694873.5761747,
+    "ast_hash": "1dcc141458a2e5b066b9b48e98ef2c54",
+    "semantic_hash": ""
+  },
+  "assets/tutorial/tuck.png": {
+    "mtime": 1797694738.6037083,
+    "seen": 1797694873.5761762,
+    "ast_hash": "45e244178b1e133bcd2bb378f269f106",
     "semantic_hash": ""
   },
   "package-lock.json": {

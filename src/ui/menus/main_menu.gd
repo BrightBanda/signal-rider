@@ -21,6 +21,8 @@ class_name MainMenu
 @onready var divider: HSeparator = $Sidebar/Margin/Content/Divider
 @onready var button_container: VBoxContainer = $Sidebar/Margin/Content/ButtonContainer
 @onready var btn_play: Button = $Sidebar/Margin/Content/ButtonContainer/BtnPlay
+var btn_tutorial: Button
+var _tutorial_instance: Control = null
 @onready var btn_editor: Button = $Sidebar/Margin/Content/ButtonContainer/BtnEditor
 @onready var btn_level_editor: Button = $Sidebar/Margin/Content/ButtonContainer/BtnLevelEditor
 @onready var btn_settings: Button = $Sidebar/Margin/Content/ButtonContainer/BtnSettings
@@ -78,6 +80,13 @@ func _ready() -> void:
 	SettingsStore.apply_audio(get_tree())
 	_hover_grace_ms = Time.get_ticks_msec() + 500
 
+	# "Tutorial" is the second option, copied from Settings so it matches.
+	btn_tutorial = btn_settings.duplicate() as Button
+	btn_tutorial.name = "BtnTutorial"
+	btn_tutorial.text = "TUTORIAL" if btn_settings.text == btn_settings.text.to_upper() else "Tutorial"
+	btn_play.get_parent().add_child(btn_tutorial)
+	btn_play.get_parent().move_child(btn_tutorial, btn_play.get_index() + 1)
+	btn_tutorial.pressed.connect(_show_tutorial)
 	btn_play.pressed.connect(_on_play_pressed)
 	btn_editor.pressed.connect(_on_editor_pressed)
 	btn_level_editor.pressed.connect(_on_level_editor_pressed)
@@ -106,9 +115,9 @@ func _ready() -> void:
 	_level_select_instance = null
 
 func _nav_buttons() -> Array[Button]:
-	var btns: Array[Button] = [btn_play, btn_settings, btn_quit]
+	var btns: Array[Button] = [btn_play, btn_tutorial, btn_settings, btn_quit]
 	if _is_debug_build:
-		btns = [btn_play, btn_editor, btn_level_editor, btn_settings, btn_quit]
+		btns = [btn_play, btn_tutorial, btn_editor, btn_level_editor, btn_settings, btn_quit]
 	return btns
 
 func _setup_play_icon() -> void:
@@ -164,7 +173,23 @@ func _apply_responsive_layout() -> void:
 	footer_icons.visible = false
 
 func _on_play_pressed() -> void:
+	# First time: show the tutorial, then carry on to the level list.
+	if not bool(SettingsStore.get_value("tutorial_seen")):
+		_show_tutorial(true)
+		return
 	_show_level_select()
+
+func _show_tutorial(then_level_select: bool = false) -> void:
+	if _tutorial_instance != null:
+		return
+	_tutorial_instance = TutorialMenu.new()
+	_tutorial_instance.closed.connect(func() -> void:
+		_tutorial_instance = null
+		if then_level_select:
+			_show_level_select()
+		else:
+			btn_tutorial.grab_focus())
+	add_child(_tutorial_instance)
 
 func _on_editor_pressed() -> void:
 	get_tree().change_scene_to_file("res://editor/chart_editor.tscn")

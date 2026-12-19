@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"music_volume": 0.7,
 	"sfx_volume": 0.8,
 	"note_hit_volume": 0.8,   # 0 turns the note hit sound off
+	"tutorial_seen": false,   # the tutorial opens by itself the first time Play is pressed
 	"vsync": true,
 	"fullscreen": false,
 	"video_configured": false,

@@ -302,7 +302,7 @@
   "src/core/settings_store.gd": {
    "class": "SettingsStore",
    "extends": "RefCounted",
-   "lines": 137,
+   "lines": 138,
    "signals": [],
    "funcs": [
     "_ensure_loaded",
@@ -813,7 +813,7 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 219,
+   "lines": 244,
    "signals": [],
    "funcs": [
     "_start_menu_music",
@@ -826,6 +826,7 @@
     "_on_button_hovered",
     "_apply_responsive_layout",
     "_on_play_pressed",
+    "_show_tutorial",
     "_on_editor_pressed",
     "_on_level_editor_pressed",
     "_on_settings_pressed",
@@ -902,6 +903,32 @@
     "_on_timing_window_changed",
     "_on_approach_changed",
     "_on_close_pressed"
+   ]
+  },
+  "src/ui/menus/tutorial_menu.gd": {
+   "class": "TutorialMenu",
+   "extends": "Control",
+   "lines": 342,
+   "signals": [
+    [
+     "closed",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "_unhandled_input",
+    "_close",
+    "_build",
+    "_fit_lore_card",
+    "_make_lore",
+    "_heading",
+    "_card_style",
+    "_make_card",
+    "_make_tip",
+    "_body",
+    "_key_row",
+    "_chip"
    ]
   },
   "src/world/african_pattern.gd": {
@@ -2999,6 +3026,13 @@
   ],
   [
    "src/ui/menus/main_menu.gd",
+   "btn_tutorial",
+   "Button",
+   "pressed",
+   "_show_tutorial"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
    "btn_play",
    "Button",
    "pressed",
@@ -3038,6 +3072,13 @@
    null,
    "mouse_entered",
    "_on_button_hovered.bind"
+  ],
+  [
+   "src/ui/menus/main_menu.gd",
+   "_tutorial_instance",
+   "Control",
+   "closed",
+   "func"
   ],
   [
    "src/ui/menus/main_menu.gd",
@@ -3192,6 +3233,20 @@
    "ConfirmationDialog",
    "confirmed",
    "func"
+  ],
+  [
+   "src/ui/menus/tutorial_menu.gd",
+   "_close_btn",
+   "Button",
+   "pressed",
+   "_close"
+  ],
+  [
+   "src/ui/menus/tutorial_menu.gd",
+   "ride",
+   "Button",
+   "pressed",
+   "_close"
   ],
   [
    "src/world/level_runtime.gd",
@@ -4490,10 +4545,14 @@
   ],
   "src/ui/menus/main_menu.gd": [
    "LevelData",
-   "SettingsStore"
+   "SettingsStore",
+   "TutorialMenu"
   ],
   "src/ui/menus/settings_menu.gd": [
    "SaveStore",
+   "SettingsStore"
+  ],
+  "src/ui/menus/tutorial_menu.gd": [
    "SettingsStore"
   ],
   "src/world/african_pattern.gd": [

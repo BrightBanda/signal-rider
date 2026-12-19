@@ -1,0 +1,827 @@
+{
+	"author": "",
+	"bpm": 120.0,
+	"clip_end_sec": 0.0,
+	"clip_start_sec": 38.6137904269082,
+	"created_timestamp": 1797695892,
+	"modified_timestamp": 1797697228,
+	"notes": [
+		{
+			"beat": 6.25,
+			"id": 6250,
+			"type": "short"
+		},
+		{
+			"beat": 7.125,
+			"id": 7250,
+			"type": "short"
+		},
+		{
+			"beat": 8.0,
+			"id": 8250,
+			"type": "short"
+		},
+		{
+			"beat": 9.0,
+			"id": 9000,
+			"type": "short"
+		},
+		{
+			"beat": 10.0,
+			"id": 10000,
+			"type": "short"
+		},
+		{
+			"beat": 10.875,
+			"id": 10750,
+			"type": "short"
+		},
+		{
+			"beat": 11.875,
+			"id": 11750,
+			"type": "short"
+		},
+		{
+			"beat": 12.75,
+			"id": 12750,
+			"type": "short"
+		},
+		{
+			"beat": 13.625,
+			"id": 13500,
+			"type": "short"
+		},
+		{
+			"beat": 14.625,
+			"id": 14500,
+			"type": "short"
+		},
+		{
+			"beat": 15.5,
+			"id": 15500,
+			"type": "short"
+		},
+		{
+			"beat": 16.5,
+			"id": 16500,
+			"type": "short"
+		},
+		{
+			"beat": 17.5,
+			"id": 17500,
+			"type": "short"
+		},
+		{
+			"beat": 18.375,
+			"id": 18250,
+			"type": "short"
+		},
+		{
+			"beat": 19.375,
+			"id": 19250,
+			"type": "short"
+		},
+		{
+			"beat": 20.25,
+			"id": 20250,
+			"type": "short"
+		},
+		{
+			"beat": 21.25,
+			"id": 21000,
+			"type": "short"
+		},
+		{
+			"beat": 22.25,
+			"id": 22000,
+			"type": "short"
+		},
+		{
+			"beat": 23.125,
+			"id": 23000,
+			"type": "short"
+		},
+		{
+			"beat": 24.0,
+			"id": 23750,
+			"type": "short"
+		},
+		{
+			"beat": 25.0,
+			"id": 24750,
+			"type": "short"
+		},
+		{
+			"beat": 25.875,
+			"id": 25750,
+			"type": "short"
+		},
+		{
+			"beat": 26.875,
+			"id": 26750,
+			"type": "short"
+		},
+		{
+			"beat": 27.75,
+			"id": 27500,
+			"type": "short"
+		},
+		{
+			"beat": 28.75,
+			"id": 28500,
+			"type": "short"
+		},
+		{
+			"beat": 29.75,
+			"id": 29500,
+			"type": "short"
+		},
+		{
+			"beat": 30.625,
+			"id": 30500,
+			"type": "short"
+		},
+		{
+			"beat": 31.625,
+			"id": 31500,
+			"type": "short"
+		},
+		{
+			"beat": 32.5,
+			"id": 32250,
+			"type": "short"
+		},
+		{
+			"beat": 36.25,
+			"id": 36375,
+			"type": "short"
+		},
+		{
+			"beat": 37.125,
+			"id": 37250,
+			"type": "short"
+		},
+		{
+			"beat": 38.0,
+			"id": 38125,
+			"type": "short"
+		},
+		{
+			"beat": 38.875,
+			"id": 39000,
+			"type": "short"
+		},
+		{
+			"beat": 39.875,
+			"id": 39875,
+			"type": "short"
+		},
+		{
+			"beat": 40.875,
+			"id": 40875,
+			"type": "short"
+		},
+		{
+			"beat": 41.75,
+			"id": 41750,
+			"type": "short"
+		},
+		{
+			"beat": 42.625,
+			"id": 42625,
+			"type": "short"
+		},
+		{
+			"beat": 43.625,
+			"id": 43625,
+			"type": "short"
+		},
+		{
+			"beat": 44.5,
+			"id": 44500,
+			"type": "short"
+		},
+		{
+			"beat": 45.625,
+			"id": 45500,
+			"type": "short"
+		},
+		{
+			"beat": 46.375,
+			"id": 46375,
+			"type": "short"
+		},
+		{
+			"beat": 47.375,
+			"id": 47375,
+			"type": "short"
+		},
+		{
+			"beat": 48.25,
+			"id": 48250,
+			"type": "short"
+		},
+		{
+			"beat": 49.25,
+			"id": 49250,
+			"type": "short"
+		},
+		{
+			"beat": 50.25,
+			"id": 50250,
+			"type": "short"
+		},
+		{
+			"beat": 51.125,
+			"id": 51125,
+			"type": "short"
+		},
+		{
+			"beat": 52.125,
+			"id": 52125,
+			"type": "short"
+		},
+		{
+			"beat": 53.0,
+			"id": 53000,
+			"type": "short"
+		},
+		{
+			"beat": 53.875,
+			"id": 53875,
+			"type": "short"
+		},
+		{
+			"beat": 54.875,
+			"id": 54875,
+			"type": "short"
+		},
+		{
+			"beat": 55.875,
+			"id": 55875,
+			"type": "short"
+		},
+		{
+			"beat": 56.75,
+			"id": 56750,
+			"type": "short"
+		},
+		{
+			"beat": 57.625,
+			"id": 57750,
+			"type": "short"
+		},
+		{
+			"beat": 58.5,
+			"id": 58625,
+			"type": "short"
+		},
+		{
+			"beat": 59.5,
+			"id": 59500,
+			"type": "short"
+		},
+		{
+			"beat": 60.5,
+			"id": 60500,
+			"type": "short"
+		},
+		{
+			"beat": 61.5,
+			"id": 61375,
+			"type": "short"
+		},
+		{
+			"beat": 62.375,
+			"id": 62375,
+			"type": "short"
+		},
+		{
+			"beat": 63.25,
+			"id": 63250,
+			"type": "short"
+		},
+		{
+			"beat": 64.25,
+			"id": 64250,
+			"type": "short"
+		},
+		{
+			"beat": 65.125,
+			"id": 65125,
+			"type": "short"
+		},
+		{
+			"beat": 66.0,
+			"duration": 4.0,
+			"id": 66000,
+			"type": "long"
+		},
+		{
+			"beat": 81.125,
+			"id": 81000,
+			"type": "short"
+		},
+		{
+			"beat": 82.125,
+			"id": 82125,
+			"type": "short"
+		},
+		{
+			"beat": 83.125,
+			"id": 83125,
+			"type": "short"
+		},
+		{
+			"beat": 83.875,
+			"id": 83875,
+			"type": "short"
+		},
+		{
+			"beat": 84.75,
+			"id": 84875,
+			"type": "short"
+		},
+		{
+			"beat": 85.5,
+			"id": 85625,
+			"type": "short"
+		},
+		{
+			"beat": 86.0,
+			"id": 86000,
+			"type": "short"
+		},
+		{
+			"beat": 86.625,
+			"id": 86625,
+			"type": "short"
+		},
+		{
+			"beat": 88.5,
+			"id": 88750,
+			"type": "short"
+		},
+		{
+			"beat": 89.0,
+			"id": 89750,
+			"type": "short"
+		},
+		{
+			"beat": 89.75,
+			"id": 90625,
+			"type": "short"
+		},
+		{
+			"beat": 90.75,
+			"id": 90750,
+			"type": "short"
+		},
+		{
+			"beat": 92.0,
+			"id": 92000,
+			"type": "short"
+		},
+		{
+			"beat": 92.25,
+			"id": 92250,
+			"type": "short"
+		},
+		{
+			"beat": 92.875,
+			"id": 92875,
+			"type": "short"
+		},
+		{
+			"beat": 93.5,
+			"id": 93500,
+			"type": "short"
+		},
+		{
+			"beat": 94.25,
+			"id": 94500,
+			"type": "short"
+		},
+		{
+			"beat": 96.25,
+			"id": 96250,
+			"type": "short"
+		},
+		{
+			"beat": 97.25,
+			"id": 97250,
+			"type": "short"
+		},
+		{
+			"beat": 98.0,
+			"id": 98125,
+			"type": "short"
+		},
+		{
+			"beat": 99.0,
+			"id": 99000,
+			"type": "short"
+		},
+		{
+			"beat": 99.75,
+			"id": 99750,
+			"type": "short"
+		},
+		{
+			"beat": 100.5,
+			"id": 100500,
+			"type": "short"
+		},
+		{
+			"beat": 101.125,
+			"id": 101125,
+			"type": "short"
+		},
+		{
+			"beat": 102.0,
+			"id": 102000,
+			"type": "short"
+		},
+		{
+			"beat": 103.875,
+			"id": 103875,
+			"type": "short"
+		},
+		{
+			"beat": 104.25,
+			"id": 104250,
+			"type": "short"
+		},
+		{
+			"beat": 105.125,
+			"id": 105125,
+			"type": "short"
+		},
+		{
+			"beat": 105.75,
+			"id": 105875,
+			"type": "short"
+		},
+		{
+			"beat": 107.125,
+			"id": 107125,
+			"type": "short"
+		},
+		{
+			"beat": 107.75,
+			"id": 108125,
+			"type": "short"
+		},
+		{
+			"beat": 108.75,
+			"id": 109125,
+			"type": "short"
+		},
+		{
+			"beat": 109.25,
+			"id": 109250,
+			"type": "short"
+		},
+		{
+			"beat": 111.125,
+			"id": 111125,
+			"type": "short"
+		},
+		{
+			"beat": 112.125,
+			"id": 112125,
+			"type": "short"
+		},
+		{
+			"beat": 113.125,
+			"id": 113125,
+			"type": "short"
+		},
+		{
+			"beat": 114.0,
+			"id": 114000,
+			"type": "short"
+		},
+		{
+			"beat": 114.5,
+			"id": 114750,
+			"type": "short"
+		},
+		{
+			"beat": 115.5,
+			"id": 115500,
+			"type": "short"
+		},
+		{
+			"beat": 116.0,
+			"id": 116000,
+			"type": "short"
+		},
+		{
+			"beat": 116.75,
+			"id": 116875,
+			"type": "short"
+		},
+		{
+			"beat": 118.75,
+			"id": 118875,
+			"type": "short"
+		},
+		{
+			"beat": 119.25,
+			"id": 119250,
+			"type": "short"
+		},
+		{
+			"beat": 119.875,
+			"id": 119875,
+			"type": "short"
+		},
+		{
+			"beat": 120.5,
+			"id": 120750,
+			"type": "short"
+		},
+		{
+			"beat": 122.0,
+			"id": 122000,
+			"type": "short"
+		},
+		{
+			"beat": 122.5,
+			"id": 122625,
+			"type": "short"
+		},
+		{
+			"beat": 123.0,
+			"id": 123125,
+			"type": "short"
+		},
+		{
+			"beat": 123.625,
+			"id": 123625,
+			"type": "short"
+		},
+		{
+			"beat": 124.0,
+			"id": 124000,
+			"type": "short"
+		},
+		{
+			"beat": 124.5,
+			"id": 124500,
+			"type": "short"
+		},
+		{
+			"beat": 126.25,
+			"id": 126250,
+			"type": "short"
+		},
+		{
+			"beat": 127.0,
+			"id": 127250,
+			"type": "short"
+		},
+		{
+			"beat": 128.0,
+			"id": 128125,
+			"type": "short"
+		},
+		{
+			"beat": 129.0,
+			"id": 129125,
+			"type": "short"
+		},
+		{
+			"beat": 129.75,
+			"id": 129875,
+			"type": "short"
+		},
+		{
+			"beat": 130.5,
+			"id": 130500,
+			"type": "short"
+		},
+		{
+			"beat": 131.0,
+			"id": 131000,
+			"type": "short"
+		},
+		{
+			"beat": 131.5,
+			"id": 131500,
+			"type": "short"
+		},
+		{
+			"beat": 131.875,
+			"id": 131875,
+			"type": "short"
+		},
+		{
+			"beat": 133.5,
+			"id": 133750,
+			"type": "short"
+		},
+		{
+			"beat": 134.0,
+			"id": 134250,
+			"type": "short"
+		},
+		{
+			"beat": 134.75,
+			"id": 134750,
+			"type": "short"
+		},
+		{
+			"beat": 135.25,
+			"id": 135250,
+			"type": "short"
+		},
+		{
+			"beat": 135.75,
+			"id": 135750,
+			"type": "short"
+		},
+		{
+			"beat": 137.0,
+			"id": 137000,
+			"type": "short"
+		},
+		{
+			"beat": 137.625,
+			"id": 137625,
+			"type": "short"
+		},
+		{
+			"beat": 138.125,
+			"id": 138125,
+			"type": "short"
+		},
+		{
+			"beat": 138.5,
+			"id": 138500,
+			"type": "short"
+		},
+		{
+			"beat": 139.0,
+			"id": 139000,
+			"type": "short"
+		},
+		{
+			"beat": 139.5,
+			"id": 139625,
+			"type": "short"
+		},
+		{
+			"beat": 141.25,
+			"id": 141250,
+			"type": "short"
+		},
+		{
+			"beat": 142.25,
+			"id": 142250,
+			"type": "short"
+		},
+		{
+			"beat": 143.25,
+			"id": 143250,
+			"type": "short"
+		},
+		{
+			"beat": 144.0,
+			"id": 144000,
+			"type": "short"
+		},
+		{
+			"beat": 145.0,
+			"id": 145000,
+			"type": "short"
+		},
+		{
+			"beat": 145.75,
+			"id": 145750,
+			"type": "short"
+		},
+		{
+			"beat": 146.75,
+			"id": 146750,
+			"type": "short"
+		},
+		{
+			"beat": 147.75,
+			"id": 147750,
+			"type": "short"
+		},
+		{
+			"beat": 148.75,
+			"id": 148750,
+			"type": "short"
+		},
+		{
+			"beat": 149.5,
+			"id": 149500,
+			"type": "short"
+		},
+		{
+			"beat": 150.5,
+			"id": 150500,
+			"type": "short"
+		},
+		{
+			"beat": 151.5,
+			"id": 151500,
+			"type": "short"
+		},
+		{
+			"beat": 152.25,
+			"id": 152250,
+			"type": "short"
+		},
+		{
+			"beat": 153.25,
+			"id": 153250,
+			"type": "short"
+		},
+		{
+			"beat": 154.25,
+			"id": 154250,
+			"type": "short"
+		},
+		{
+			"beat": 155.25,
+			"id": 155250,
+			"type": "short"
+		},
+		{
+			"beat": 156.0,
+			"id": 156000,
+			"type": "short"
+		},
+		{
+			"beat": 156.75,
+			"id": 157000,
+			"type": "short"
+		},
+		{
+			"beat": 157.5,
+			"id": 157750,
+			"type": "short"
+		},
+		{
+			"beat": 158.0,
+			"id": 158250,
+			"type": "short"
+		},
+		{
+			"beat": 158.5,
+			"id": 158750,
+			"type": "short"
+		},
+		{
+			"beat": 159.0,
+			"id": 159000,
+			"type": "short"
+		},
+		{
+			"beat": 159.5,
+			"id": 159500,
+			"type": "short"
+		},
+		{
+			"beat": 160.0,
+			"id": 160000,
+			"type": "short"
+		},
+		{
+			"beat": 160.25,
+			"id": 160250,
+			"type": "short"
+		},
+		{
+			"beat": 160.75,
+			"id": 160750,
+			"type": "short"
+		},
+		{
+			"beat": 161.25,
+			"id": 161250,
+			"type": "short"
+		},
+		{
+			"beat": 161.75,
+			"duration": 2.0,
+			"id": 161750,
+			"type": "long"
+		}
+	],
+	"offset_sec": 0.0,
+	"song": "Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3",
+	"song_length_beats": 402.361968994141,
+	"song_length_sec": 201.18098449707,
+	"song_path": "res://src/music/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3",
+	"time_signature": [
+		4.0,
+		4.0
+	],
+	"version": 1
+}
