@@ -212,7 +212,7 @@ static func list_levels() -> Array[String]:
 	if dir == null:
 		return out
 	for f in dir.get_files():
-		if f.ends_with(".json"):
+		if f.ends_with(".json") and not f.begins_with("_"):   # "_playlist.json" is not a level
 			out.append(LEVELS_DIR.path_join(f))
 	out.sort()
 	return out

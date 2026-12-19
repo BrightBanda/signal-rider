@@ -1,0 +1,844 @@
+{
+	"chart_path": "res://charts/Animals - Martin Gatrix.json",
+	"environment": "natural",
+	"events": [
+		{
+			"distance": 98.0,
+			"id": 45,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 116.0,
+			"id": 46,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 134.0,
+			"id": 47,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 178.0,
+			"id": 48,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 196.0,
+			"id": 49,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 214.0,
+			"id": 50,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 245.0,
+			"id": 51,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "dead_tree",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 277.0,
+			"id": 52,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 286.0,
+			"id": 57,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 294.0,
+			"id": 53,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 301.0,
+			"id": 58,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 308.0,
+			"id": 54,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 323.0,
+			"id": 56,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "deer"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 323.0,
+			"id": 55,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "deer"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 361.0,
+			"id": 59,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "deer"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 361.0,
+			"id": 60,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "deer"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 400.0,
+			"id": 61,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 436.0,
+			"id": 62,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 467.0,
+			"id": 63,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "dead_tree",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 514.0,
+			"id": 65,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 548.0,
+			"id": 68,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 586.0,
+			"id": 69,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 618.0,
+			"id": 70,
+			"lane": 2,
+			"params": {
+				"count": 3,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 694.0,
+			"id": 1,
+			"length": 107.0,
+			"params": {
+				"direction": "left",
+				"strength": 0.8,
+				"tuck_reduction": 0.6
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "wind_zone"
+		},
+		{
+			"distance": 701.0,
+			"id": 71,
+			"lane": 2,
+			"params": {
+				"approach_speed": 10.0,
+				"direction": "away_from_player",
+				"trigger_lead": 90.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 701.0,
+			"id": 2,
+			"lane": 0,
+			"params": {
+				"count": 7,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 729.0,
+			"id": 72,
+			"lane": 1,
+			"params": {
+				"approach_speed": 10.0,
+				"direction": "away_from_player",
+				"trigger_lead": 90.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 845.0,
+			"id": 4,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 888.0,
+			"id": 5,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 948.0,
+			"id": 6,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "dead_tree",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1009.0,
+			"id": 7,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1046.0,
+			"id": 8,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1094.0,
+			"id": 9,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1133.0,
+			"id": 10,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1189.0,
+			"id": 12,
+			"lane": 2,
+			"params": {
+				"count": 7,
+				"kind": "rock",
+				"spacing": 8.5
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1189.0,
+			"id": 13,
+			"lane": 0,
+			"params": {
+				"count": 7,
+				"kind": "rock",
+				"spacing": 8.5
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1284.0,
+			"id": 15,
+			"lane": 2,
+			"params": {
+				"count": 7,
+				"kind": "rock",
+				"spacing": 8.5
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1284.0,
+			"id": 14,
+			"lane": 1,
+			"params": {
+				"count": 7,
+				"kind": "rock",
+				"spacing": 8.5
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1386.0,
+			"id": 16,
+			"lane": 0,
+			"params": {
+				"count": 7,
+				"kind": "rock",
+				"spacing": 8.5
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1478.0,
+			"id": 18,
+			"lane": 1,
+			"params": {
+				"approach_speed": 35.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1509.0,
+			"id": 19,
+			"lane": 1,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1535.0,
+			"id": 28,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1563.0,
+			"id": 29,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1710.0,
+			"id": 17,
+			"params": {
+				"fail_outcome": "stumble",
+				"fail_speed_penalty": 45.0,
+				"max_effort": 20,
+				"max_launch": 9.0,
+				"min_launch": 4.0,
+				"required_effort": 14,
+				"sprint_zone_length": 70.0,
+				"trigger_offset": 130.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "sprint_jump"
+		},
+		{
+			"distance": 1750.0,
+			"id": 22,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1782.0,
+			"id": 23,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1807.0,
+			"id": 25,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1807.0,
+			"id": 24,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1850.0,
+			"id": 27,
+			"lane": 2,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1850.0,
+			"id": 30,
+			"lane": 0,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1883.0,
+			"id": 33,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1921.0,
+			"id": 35,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "dead_tree",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1972.0,
+			"id": 37,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1990.0,
+			"id": 38,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 2005.0,
+			"id": 39,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 2045.0,
+			"id": 40,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2082.0,
+			"id": 41,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2118.0,
+			"id": 42,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "wrecked_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2134.0,
+			"id": 73,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2137.0,
+			"id": 43,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2167.0,
+			"id": 80,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "deer"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 2168.0,
+			"id": 74,
+			"lane": 2,
+			"params": {
+				"count": 2,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2222.0,
+			"id": 44,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 2249.0,
+			"id": 75,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 2250.0,
+			"id": 76,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 2262.0,
+			"id": 77,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 2274.0,
+			"id": 78,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 2284.0,
+			"id": 79,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		}
+	],
+	"id": "animals_martin_gatrix",
+	"name": "Animals - Martin Gatrix",
+	"song_path": "res://src/music/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3",
+	"track_length": 2500.0,
+	"version": 1
+}

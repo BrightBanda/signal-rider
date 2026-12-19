@@ -1,10 +1,10 @@
 {
 	"author": "",
 	"bpm": 120.0,
-	"clip_end_sec": 0.0,
-	"clip_start_sec": 38.6137904269082,
+	"clip_end_sec": 118.38109132491,
+	"clip_start_sec": 0.0,
 	"created_timestamp": 1797695892,
-	"modified_timestamp": 1797697228,
+	"modified_timestamp": 1797700460,
 	"notes": [
 		{
 			"beat": 6.25,
@@ -811,6 +811,442 @@
 			"beat": 161.75,
 			"duration": 2.0,
 			"id": 161750,
+			"type": "long"
+		},
+		{
+			"beat": 171.25,
+			"id": 171250,
+			"type": "short"
+		},
+		{
+			"beat": 172.0625,
+			"id": 172250,
+			"type": "short"
+		},
+		{
+			"beat": 172.9375,
+			"id": 173000,
+			"type": "short"
+		},
+		{
+			"beat": 173.875,
+			"id": 174000,
+			"type": "short"
+		},
+		{
+			"beat": 174.8125,
+			"id": 175000,
+			"type": "short"
+		},
+		{
+			"beat": 175.625,
+			"id": 175750,
+			"type": "short"
+		},
+		{
+			"beat": 176.75,
+			"id": 176750,
+			"type": "short"
+		},
+		{
+			"beat": 177.6875,
+			"id": 177750,
+			"type": "short"
+		},
+		{
+			"beat": 178.625,
+			"id": 178750,
+			"type": "short"
+		},
+		{
+			"beat": 179.625,
+			"id": 179750,
+			"type": "short"
+		},
+		{
+			"beat": 180.5,
+			"id": 180500,
+			"type": "short"
+		},
+		{
+			"beat": 181.5,
+			"id": 181500,
+			"type": "short"
+		},
+		{
+			"beat": 182.375,
+			"id": 182500,
+			"type": "short"
+		},
+		{
+			"beat": 183.25,
+			"id": 183250,
+			"type": "short"
+		},
+		{
+			"beat": 184.25,
+			"id": 184250,
+			"type": "short"
+		},
+		{
+			"beat": 185.0,
+			"duration": 1.0,
+			"id": 185000,
+			"type": "long"
+		},
+		{
+			"beat": 187.25,
+			"id": 187250,
+			"type": "short"
+		},
+		{
+			"beat": 188.25,
+			"id": 188250,
+			"type": "short"
+		},
+		{
+			"beat": 189.0,
+			"id": 189000,
+			"type": "short"
+		},
+		{
+			"beat": 190.0,
+			"id": 190000,
+			"type": "short"
+		},
+		{
+			"beat": 190.75,
+			"id": 190750,
+			"type": "short"
+		},
+		{
+			"beat": 191.75,
+			"id": 191750,
+			"type": "short"
+		},
+		{
+			"beat": 192.75,
+			"id": 192750,
+			"type": "short"
+		},
+		{
+			"beat": 193.75,
+			"id": 193750,
+			"type": "short"
+		},
+		{
+			"beat": 194.5,
+			"id": 194500,
+			"type": "short"
+		},
+		{
+			"beat": 195.5,
+			"id": 195500,
+			"type": "short"
+		},
+		{
+			"beat": 196.5,
+			"id": 196500,
+			"type": "short"
+		},
+		{
+			"beat": 197.25,
+			"duration": 3.25,
+			"id": 197250,
+			"type": "long"
+		},
+		{
+			"beat": 201.6875,
+			"id": 202000,
+			"type": "short"
+		},
+		{
+			"beat": 202.25,
+			"id": 202750,
+			"type": "short"
+		},
+		{
+			"beat": 202.4375,
+			"id": 202500,
+			"type": "short"
+		},
+		{
+			"beat": 203.0,
+			"id": 203000,
+			"type": "short"
+		},
+		{
+			"beat": 203.1875,
+			"id": 204000,
+			"type": "short"
+		},
+		{
+			"beat": 203.8125,
+			"id": 203938,
+			"type": "short"
+		},
+		{
+			"beat": 204.75,
+			"id": 204750,
+			"type": "short"
+		},
+		{
+			"beat": 205.0,
+			"id": 205000,
+			"type": "short"
+		},
+		{
+			"beat": 205.75,
+			"id": 206000,
+			"type": "short"
+		},
+		{
+			"beat": 205.875,
+			"id": 205875,
+			"type": "short"
+		},
+		{
+			"beat": 206.75,
+			"id": 207000,
+			"type": "short"
+		},
+		{
+			"beat": 206.875,
+			"id": 206813,
+			"type": "short"
+		},
+		{
+			"beat": 207.75,
+			"id": 207750,
+			"type": "short"
+		},
+		{
+			"beat": 208.25,
+			"id": 208625,
+			"type": "short"
+		},
+		{
+			"beat": 209.1875,
+			"id": 209750,
+			"type": "short"
+		},
+		{
+			"beat": 209.6875,
+			"id": 209688,
+			"type": "short"
+		},
+		{
+			"beat": 209.8125,
+			"id": 209813,
+			"type": "short"
+		},
+		{
+			"beat": 210.6875,
+			"id": 210750,
+			"type": "short"
+		},
+		{
+			"beat": 210.8125,
+			"id": 211000,
+			"type": "short"
+		},
+		{
+			"beat": 211.5,
+			"id": 211750,
+			"type": "short"
+		},
+		{
+			"beat": 211.875,
+			"id": 212000,
+			"type": "short"
+		},
+		{
+			"beat": 212.8125,
+			"id": 212500,
+			"type": "short"
+		},
+		{
+			"beat": 213.4375,
+			"id": 213500,
+			"type": "short"
+		},
+		{
+			"beat": 213.5625,
+			"id": 213750,
+			"type": "short"
+		},
+		{
+			"beat": 214.3125,
+			"id": 214250,
+			"type": "short"
+		},
+		{
+			"beat": 214.4375,
+			"id": 214500,
+			"type": "short"
+		},
+		{
+			"beat": 215.125,
+			"duration": 0.75,
+			"id": 215250,
+			"type": "long"
+		},
+		{
+			"beat": 216.6875,
+			"id": 216750,
+			"type": "short"
+		},
+		{
+			"beat": 217.25,
+			"id": 217250,
+			"type": "short"
+		},
+		{
+			"beat": 217.375,
+			"id": 217313,
+			"type": "short"
+		},
+		{
+			"beat": 217.75,
+			"id": 217750,
+			"type": "short"
+		},
+		{
+			"beat": 218.0,
+			"id": 218000,
+			"type": "short"
+		},
+		{
+			"beat": 218.25,
+			"id": 218250,
+			"type": "short"
+		},
+		{
+			"beat": 218.75,
+			"id": 218750,
+			"type": "short"
+		},
+		{
+			"beat": 219.25,
+			"id": 219250,
+			"type": "short"
+		},
+		{
+			"beat": 219.5,
+			"id": 219500,
+			"type": "short"
+		},
+		{
+			"beat": 220.0,
+			"id": 220000,
+			"type": "short"
+		},
+		{
+			"beat": 220.5,
+			"id": 220500,
+			"type": "short"
+		},
+		{
+			"beat": 221.0,
+			"id": 221000,
+			"type": "short"
+		},
+		{
+			"beat": 221.25,
+			"id": 221250,
+			"type": "short"
+		},
+		{
+			"beat": 221.5,
+			"id": 221500,
+			"type": "short"
+		},
+		{
+			"beat": 222.0,
+			"id": 222000,
+			"type": "short"
+		},
+		{
+			"beat": 222.25,
+			"id": 222250,
+			"type": "short"
+		},
+		{
+			"beat": 222.5,
+			"id": 222500,
+			"type": "short"
+		},
+		{
+			"beat": 223.0,
+			"id": 223000,
+			"type": "short"
+		},
+		{
+			"beat": 223.5,
+			"id": 223500,
+			"type": "short"
+		},
+		{
+			"beat": 224.25,
+			"id": 224250,
+			"type": "short"
+		},
+		{
+			"beat": 224.75,
+			"id": 224750,
+			"type": "short"
+		},
+		{
+			"beat": 225.0,
+			"id": 225000,
+			"type": "short"
+		},
+		{
+			"beat": 225.5,
+			"id": 225500,
+			"type": "short"
+		},
+		{
+			"beat": 225.75,
+			"id": 225750,
+			"type": "short"
+		},
+		{
+			"beat": 226.0,
+			"id": 226000,
+			"type": "short"
+		},
+		{
+			"beat": 226.25,
+			"id": 226250,
+			"type": "short"
+		},
+		{
+			"beat": 227.25,
+			"duration": 0.5,
+			"id": 227250,
+			"type": "long"
+		},
+		{
+			"beat": 228.25,
+			"duration": 0.5,
+			"id": 228250,
+			"type": "long"
+		},
+		{
+			"beat": 229.0,
+			"id": 229000,
+			"type": "short"
+		},
+		{
+			"beat": 229.25,
+			"id": 229250,
+			"type": "short"
+		},
+		{
+			"beat": 230.25,
+			"duration": 6.5,
+			"id": 230250,
 			"type": "long"
 		}
 	],

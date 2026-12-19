@@ -16,11 +16,9 @@ const MODELS := {
 	"broken_car": {"path": "res://src/props/Broken Car by Quaternius - Y67erogmR9.glb", "length": 4.4},
 	"wrecked_car": {"path": "res://src/props/Wrecked Car by Google Data Arts Team - tOUw0DE3V2.glb", "length": 4.8},
 	"caravan": {"path": "res://src/props/Caravan by Poly by Google - 77t77GQMubf.glb", "length": 6.2},
-	# No path: the first .glb in src/props whose name contains the keyword is used
-	# once you add one. Until then these kinds keep their plain built-in look.
-	"truck": {"keyword": "truck", "length": 8.5},
+	"truck": {"path": "res://src/props/Truck by Quaternius - cXw6oiFtZ8.glb", "length": 8.5},
 	"dead_tree": {"path": "res://src/props/Dead tree by Poly by Google - aPFov1IaCWu.glb", "height": 7.2},   # long enough to span two lanes once it lies down
-	"cart": {"keyword": "cart", "length": 3.2},
+	"cart": {"path": "res://src/props/Broken Cart by Quaternius - NBDHe8J7f9.glb", "length": 3.2},
 }
 
 static var _bounds: Dictionary = {}

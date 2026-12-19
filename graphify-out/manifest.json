@@ -347,6 +347,12 @@
     "ast_hash": "45e244178b1e133bcd2bb378f269f106",
     "semantic_hash": ""
   },
+  "charts/Animals - Martin Gatrix.json": {
+    "mtime": 1797697228.4201458,
+    "seen": 1797697708.3031626,
+    "ast_hash": "96907f78b85c77a2c0834211f92e2102",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
     "mtime": 1797232620.0908337,
     "seen": 1797337755.877715,

@@ -142,6 +142,18 @@
     "go_to_main_menu"
    ]
   },
+  "src/core/level_playlist.gd": {
+   "class": "LevelPlaylist",
+   "extends": "RefCounted",
+   "lines": 58,
+   "signals": [],
+   "funcs": [
+    "_read",
+    "is_hidden",
+    "arrange",
+    "save"
+   ]
+  },
   "src/core/music_conductor.gd": {
    "class": "MusicConductor",
    "extends": "AudioStreamPlayer",
@@ -780,7 +792,7 @@
   "src/ui/menus/level_select.gd": {
    "class": "LevelSelect",
    "extends": "Control",
-   "lines": 292,
+   "lines": 355,
    "signals": [
     [
      "level_selected",
@@ -799,6 +811,11 @@
     "_load_chart_info",
     "_sort_by_song_name",
     "_build_list_view",
+    "_build_order_bar",
+    "_selected_level",
+    "_move_selected",
+    "_toggle_hidden",
+    "_save_playlist",
     "_make_cells",
     "_populate_list",
     "_on_row_pressed",
@@ -981,7 +998,7 @@
   "src/world/car_models.gd": {
    "class": "CarModels",
    "extends": "RefCounted",
-   "lines": 135,
+   "lines": 133,
    "signals": [],
    "funcs": [
     "has_model",
@@ -3005,6 +3022,20 @@
   ],
   [
    "src/ui/menus/level_select.gd",
+   "b",
+   "Button",
+   "pressed",
+   "_move_selected.bind"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
+   "hide_btn",
+   "Button",
+   "pressed",
+   "_toggle_hidden"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
    "row",
    "Button",
    "focus_entered",
@@ -4541,6 +4572,7 @@
   "src/ui/menus/level_select.gd": [
    "Bike",
    "LevelData",
+   "LevelPlaylist",
    "SaveStore"
   ],
   "src/ui/menus/main_menu.gd": [

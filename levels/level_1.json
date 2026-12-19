@@ -199,7 +199,7 @@
 			"id": 80,
 			"lane": 0,
 			"params": {
-				"count": 4,
+				"count": 4.0,
 				"kind": "rock",
 				"spacing": 2.5
 			},
@@ -211,7 +211,7 @@
 			"id": 81,
 			"lane": 1,
 			"params": {
-				"count": 4,
+				"count": 4.0,
 				"kind": "rock",
 				"spacing": 2.5
 			},
@@ -223,7 +223,7 @@
 			"id": 82,
 			"lane": 2,
 			"params": {
-				"count": 4,
+				"count": 4.0,
 				"kind": "rock",
 				"spacing": 2.5
 			},
@@ -569,8 +569,8 @@
 			"type": "environment_shift"
 		}
 	],
-	"id": "level_1",
-	"name": "LEVEL 1",
+	"id": "smds_2nd_life",
+	"name": "SMDS - 2nd Life",
 	"song_path": "res://src/music/2nd Life _ SDMS.ogg",
 	"track_length": 2000.0,
 	"version": 1

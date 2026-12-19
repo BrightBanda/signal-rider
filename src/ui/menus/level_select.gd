@@ -66,7 +66,8 @@ func _scan_charts() -> void:
 
 ## Levels made in the Level Editor are listed after the plain charts.
 func _scan_levels() -> void:
-	for path in LevelData.list_levels():
+	# Release builds follow the playlist: its order, without the hidden levels.
+	for path in LevelPlaylist.arrange(LevelData.list_levels(), _is_debug_build):
 		var level := LevelData.load_from(path)
 		if level == null:
 			continue
@@ -76,6 +77,7 @@ func _scan_levels() -> void:
 		_charts.append({
 			"path": path,
 			"is_level": true,
+			"hidden": LevelPlaylist.is_hidden(path),
 			"song": level.level_name,
 			"play_time": level.track_length / Bike.RAIL_SPEED,
 			"song_path": level.song_path,
@@ -134,6 +136,8 @@ const COL_SCORE := 110
 const COL_GRADE := 58
 
 var _rows: Array[Button] = []
+var _keep_index := -1
+var _order_bar: HBoxContainer
 var _list_box: VBoxContainer
 
 ## One scrolling list: a header, then a row per level (name, time, best score, grade).
@@ -160,9 +164,63 @@ func _build_list_view() -> void:
 	holder.add_child(_list_box)
 	chart_list.get_parent().add_child(scroll)
 	chart_list.get_parent().move_child(scroll, chart_list.get_index() + 1)
+	if _is_debug_build:
+		_build_order_bar()
 	var title := get_node_or_null("Center/Panel/Margin/Content/Header/Title") as Label
 	if title != null:
 		title.text = "SELECT LEVEL"
+
+## Playlist tools, only when running from the Godot editor: they decide which
+## Level Editor levels ship in the release build, and in what order.
+func _build_order_bar() -> void:
+	_order_bar = HBoxContainer.new()
+	_order_bar.add_theme_constant_override("separation", 8)
+	var label := Label.new()
+	label.text = "Release playlist:"
+	label.theme_type_variation = &"small_note"
+	_order_bar.add_child(label)
+	for spec in [["▲ Move up", -1], ["▼ Move down", 1]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.pressed.connect(_move_selected.bind(int(spec[1])))
+		_order_bar.add_child(b)
+	var hide_btn := Button.new()
+	hide_btn.text = "Hide / Show"
+	hide_btn.tooltip_text = "Hidden levels are left out of the release build"
+	hide_btn.pressed.connect(_toggle_hidden)
+	_order_bar.add_child(hide_btn)
+	btn_play.get_parent().add_child(_order_bar)
+	btn_play.get_parent().move_child(_order_bar, btn_play.get_index())
+
+func _selected_level() -> bool:
+	return _selected_index >= 0 and _selected_index < _charts.size() and bool(_charts[_selected_index].get("is_level", false))
+
+func _move_selected(delta: int) -> void:
+	var other := _selected_index + delta
+	if not _selected_level() or other < 0 or other >= _charts.size() or not bool(_charts[other].get("is_level", false)):
+		return
+	var tmp: Dictionary = _charts[_selected_index]
+	_charts[_selected_index] = _charts[other]
+	_charts[other] = tmp
+	_save_playlist(other)
+
+func _toggle_hidden() -> void:
+	if not _selected_level():
+		return
+	_charts[_selected_index]["hidden"] = not bool(_charts[_selected_index].get("hidden", false))
+	_save_playlist(_selected_index)
+
+func _save_playlist(select_index: int) -> void:
+	var ordered: Array = []
+	var hidden: Array = []
+	for c in _charts:
+		if bool(c.get("is_level", false)):
+			ordered.append(c["path"])
+			if bool(c.get("hidden", false)):
+				hidden.append(c["path"])
+	LevelPlaylist.save(ordered, hidden)
+	_keep_index = select_index
+	_populate_list()
 
 func _make_cells(name_text: String, time_text: String, score_text: String, grade_text: String, header: bool) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -195,6 +253,7 @@ func _make_cells(name_text: String, time_text: String, score_text: String, grade
 
 func _populate_list() -> void:
 	for r in _rows:
+		_list_box.remove_child(r)
 		r.queue_free()
 	_rows.clear()
 	for i in _charts.size():
@@ -206,11 +265,13 @@ func _populate_list() -> void:
 		row.toggle_mode = true
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.tooltip_text = String(chart["path"])
-		var cells := _make_cells(String(chart["song"]), _format_time(secs),
+		var cells := _make_cells(String(chart["song"]) + ("   (hidden in the release build)" if bool(chart.get("hidden", false)) else ""), _format_time(secs),
 			_format_number(int(best["score"])) if not best.is_empty() else "—",
 			String(best["grade"]) if not best.is_empty() else "—", false)
 		cells.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
 		row.add_child(cells)
+		if bool(chart.get("hidden", false)):
+			row.modulate = Color(1, 1, 1, 0.45)
 		row.focus_entered.connect(_on_item_selected.bind(i))
 		row.pressed.connect(_on_row_pressed.bind(i))
 		row.gui_input.connect(func(e: InputEvent) -> void:
@@ -225,8 +286,10 @@ func _populate_list() -> void:
 		info_details.text = "Add a .json chart to res://charts/ or create one in the Chart Editor." if _is_debug_build else "Levels made in the Level Editor appear here."
 		return
 
-	_on_item_selected(0)
-	_rows[0].grab_focus()
+	var pick := clampi(_keep_index, 0, _rows.size() - 1) if _keep_index >= 0 else 0
+	_keep_index = -1
+	_on_item_selected(pick)
+	_rows[pick].grab_focus()
 
 func _on_row_pressed(index: int) -> void:
 	_on_item_selected(index)
