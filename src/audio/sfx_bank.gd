@@ -20,15 +20,32 @@ const NAMES: Array[String] = [
 	"death_shatter", "checkpoint", "wind_gust", "brake_squeal", "jump_spring",
 ]
 
+## Recorded effects that replace the synthesised ones (and add new names).
+const FILES := {
+	"note_hit": "res://src/audio/sfx/litupsubway-key-collect-sfx-522219.mp3",
+	"ching": "res://src/audio/sfx/near_miss_sound.mp3",
+	"pickup_chime": "res://src/audio/sfx/orb pickup.mp3",
+	"jump_spring": "res://src/audio/sfx/jump woosh sound.mp3",
+	"wind_gust": "res://src/audio/sfx/wind_zone_sound.mp3",
+	"car_pass": "res://src/audio/sfx/car_passing_by_sound.mp3",
+}
+
 static var _cache: Dictionary = {}
 
 static func warm() -> void:
 	for n in NAMES:
 		get_stream(n)
+	for n in FILES:
+		get_stream(n)
 
-static func get_stream(sfx_name: String) -> AudioStreamWAV:
+static func get_stream(sfx_name: String) -> AudioStream:
 	if _cache.has(sfx_name):
 		return _cache[sfx_name]
+	if FILES.has(sfx_name) and ResourceLoader.exists(FILES[sfx_name]):
+		var rec := load(FILES[sfx_name]) as AudioStream
+		if rec != null:
+			_cache[sfx_name] = rec
+			return rec
 	var data := _synth(sfx_name)
 	if data.is_empty():
 		return null

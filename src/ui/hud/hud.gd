@@ -43,6 +43,7 @@ const GAME_THEME := preload("res://src/ui/themes/game_theme.tres")
 signal pause_requested
 signal retry_requested
 signal main_menu_requested
+signal level_select_requested
 
 func _ready() -> void:
 	# Apply saved settings now that the gameplay nodes exist.
@@ -59,6 +60,11 @@ func _ready() -> void:
 	if _signal_system != null:
 		_signal_system.signal_collected.connect(_on_signal_collected)
 		_signal_system.signal_spawned.connect(_on_signal_spawned)
+		if _signal_system.has_signal("fragments_reset"):
+			_signal_system.fragments_reset.connect(func() -> void:
+				_fragments_collected = 0
+				_fragments_total = 0
+				_update_signal_display())
 		if _signal_system.has_signal("near_miss"):
 			_signal_system.near_miss.connect(_on_near_miss)
 		_fragments_collected = _signal_system.get_collected_count()
@@ -104,6 +110,9 @@ func _toggle_pause() -> void:
 	_pause_menu.resume_requested.connect(_on_pause_resume)
 	_pause_menu.restart_requested.connect(_on_pause_restart)
 	_pause_menu.main_menu_requested.connect(_on_pause_main_menu)
+	_pause_menu.level_select_requested.connect(func() -> void:
+		_pause_menu = null
+		level_select_requested.emit())
 	add_child(_pause_menu)
 
 func _on_pause_resume() -> void:
@@ -123,6 +132,9 @@ func _on_game_over(stats: Dictionary) -> void:
 	_game_over_menu = game_over_scene.instantiate() as Control
 	_game_over_menu.retry_requested.connect(_on_game_over_retry)
 	_game_over_menu.main_menu_requested.connect(_on_game_over_main_menu)
+	_game_over_menu.level_select_requested.connect(func() -> void:
+		_game_over_menu = null
+		level_select_requested.emit())
 	add_child(_game_over_menu)
 	_game_over_menu.set_stats(stats)
 

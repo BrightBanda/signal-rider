@@ -27,8 +27,8 @@ const TYPES: Dictionary = {
 		"lane": true,        # sits in one lane
 		"length": false,
 		"params": [
-			{"key": "kind", "label": "Kind", "kind": "enum", "options": ["rock", "pothole", "cart", "broken_car", "wrecked_car", "caravan"], "default": "rock"},
-			{"key": "count", "label": "Obstacles in the row (caravan blocks 2 lanes)", "kind": "int", "min": 1, "max": 20, "step": 1, "default": 1, "optional": true},
+			{"key": "kind", "label": "Kind", "kind": "enum", "options": ["rock", "pothole", "cart", "broken_car", "wrecked_car", "caravan", "dead_tree"], "default": "rock"},
+			{"key": "count", "label": "Obstacles in the row (caravan, dead tree block 2 lanes)", "kind": "int", "min": 1, "max": 20, "step": 1, "default": 1, "optional": true},
 			{"key": "spacing", "label": "Spacing (m)", "kind": "float", "min": 2.0, "max": 100.0, "step": 0.5, "default": 14.0, "optional": true},
 		],
 	},

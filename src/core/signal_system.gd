@@ -26,6 +26,7 @@ signal died
 # Fragment collection tracking
 signal fragment_collected
 signal fragment_spawned
+signal fragments_reset
 # Backward-compatible names used by the HUD.
 signal signal_collected
 signal signal_spawned
@@ -255,3 +256,4 @@ func get_total_count() -> int:
 func reset_fragment_counters() -> void:
 	_fragments_collected = 0
 	_fragments_total = 0
+	fragments_reset.emit()

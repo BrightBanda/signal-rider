@@ -19,6 +19,7 @@ const MODELS := {
 	# No path: the first .glb in src/props whose name contains the keyword is used
 	# once you add one. Until then these kinds keep their plain built-in look.
 	"truck": {"keyword": "truck", "length": 8.5},
+	"dead_tree": {"path": "res://src/props/Dead tree by Poly by Google - aPFov1IaCWu.glb", "height": 5.5},
 	"cart": {"keyword": "cart", "length": 3.2},
 }
 
@@ -58,7 +59,8 @@ static func build(key: String) -> Dictionary:
 		return {}
 	var model := packed.instantiate() as Node3D
 	var box := _model_bounds(key, model)
-	var s := float(MODELS[key]["length"]) / maxf(box.size.z, 0.001)
+	var def: Dictionary = MODELS[key]
+	var s := float(def["height"]) / maxf(box.size.y, 0.001) if def.has("height") else float(def["length"]) / maxf(box.size.z, 0.001)
 	var holder := Node3D.new()
 	holder.name = "Car_" + key
 	holder.add_child(model)

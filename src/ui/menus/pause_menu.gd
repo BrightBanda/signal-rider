@@ -10,6 +10,7 @@ class_name PauseMenu
 signal resume_requested
 signal restart_requested
 signal main_menu_requested
+signal level_select_requested
 
 @onready var btn_resume: Button = $Center/Panel/Margin/Content/BtnResume
 @onready var btn_restart: Button = $Center/Panel/Margin/Content/BtnRestart
@@ -28,6 +29,12 @@ func _ready() -> void:
 	btn_restart.pressed.connect(_on_restart_pressed)
 	btn_settings.pressed.connect(_on_settings_pressed)
 	btn_main_menu.pressed.connect(_on_main_menu_pressed)
+	var btn_levels := Button.new()
+	btn_levels.text = "Level Select"
+	btn_levels.custom_minimum_size = btn_main_menu.custom_minimum_size
+	btn_main_menu.get_parent().add_child(btn_levels)
+	btn_main_menu.get_parent().move_child(btn_levels, btn_main_menu.get_index())
+	btn_levels.pressed.connect(_on_level_select_pressed)
 
 	# Pause the game when opened.
 	_was_paused = get_tree().paused
@@ -62,6 +69,10 @@ func _on_settings_pressed() -> void:
 func _on_settings_closed() -> void:
 	_settings_instance = null
 	btn_settings.grab_focus()
+
+func _on_level_select_pressed() -> void:
+	_close()
+	level_select_requested.emit()
 
 func _on_main_menu_pressed() -> void:
 	_close()

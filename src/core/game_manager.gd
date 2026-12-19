@@ -53,6 +53,8 @@ func _ready() -> void:
 			hud.retry_requested.connect(restart)
 		if hud.has_signal("main_menu_requested"):
 			hud.main_menu_requested.connect(go_to_main_menu)
+		if hud.has_signal("level_select_requested"):
+			hud.level_select_requested.connect(go_to_level_select)
 	
 	if signal_system != null and signal_system.has_signal("died"):
 		signal_system.died.connect(_on_signal_died)
@@ -151,6 +153,14 @@ func _start_level(level: LevelData) -> void:
 			_apply_chart(chart, false)
 	else:
 		push_warning("GameManager: level '%s' has no chart; playing without notes or music." % level.level_name)
+	# The scene ships a few test fragments; a level brings its own, so drop them
+	# (otherwise levels without fragments still show "0 / 5").
+	var pickups := get_node_or_null("../Pickups")
+	if pickups != null:
+		for c in pickups.get_children():
+			c.queue_free()
+	if signal_system != null:
+		signal_system.reset_fragment_counters()
 	level_runtime = LevelRuntime.new()
 	level_runtime.name = "LevelRuntime"
 	get_parent().add_child(level_runtime)
@@ -327,6 +337,10 @@ func is_game_over() -> bool:
 func restart() -> void:
 	get_tree().paused = false
 	GameLoader.reload_current()
+
+func go_to_level_select() -> void:
+	GameLoader.open_level_select = true
+	go_to_main_menu()
 
 func go_to_main_menu() -> void:
 	get_tree().paused = false

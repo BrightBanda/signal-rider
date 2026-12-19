@@ -77,7 +77,8 @@ func _scan_levels() -> void:
 		_charts.append({
 			"path": path,
 			"is_level": true,
-			"song": "Level: %s" % level.level_name,
+			"song": level.level_name,
+			"play_time": level.track_length / Bike.RAIL_SPEED,
 			"song_path": level.song_path,
 			"bpm": float(chart_info["bpm"]) if chart_info != null else 0.0,
 			"duration": float(chart_info["duration"]) if chart_info != null else 0.0,
@@ -128,13 +129,16 @@ func _sort_by_song_name(a: Dictionary, b: Dictionary) -> int:
 func _populate_list() -> void:
 	chart_list.clear()
 	for chart in _charts:
-		var duration_str := _format_time(float(chart["duration"]))
-		var index := chart_list.add_item("%s  —  %d BPM  —  %s  —  %d notes" % [
-			String(chart["song"]),
-			int(chart["bpm"]),
-			duration_str,
-			int(chart["note_count"]),
-		])
+		var index: int
+		if bool(chart.get("is_level", false)):
+			index = chart_list.add_item("%s  —  %s" % [String(chart["song"]), _format_time(float(chart["play_time"]))])
+		else:
+			index = chart_list.add_item("%s  —  %d BPM  —  %s  —  %d notes" % [
+				String(chart["song"]),
+				int(chart["bpm"]),
+				_format_time(float(chart["duration"])),
+				int(chart["note_count"]),
+			])
 		chart_list.set_item_tooltip(index, String(chart["path"]))
 
 	if _charts.is_empty():
@@ -162,6 +166,9 @@ func _on_item_selected(index: int) -> void:
 	btn_play.disabled = false
 	info_song.text = String(chart["song"])
 
+	if bool(chart.get("is_level", false)):
+		info_details.text = "Time: %s" % _format_time(float(chart["play_time"]))
+		return
 	var details := "BPM: %d   |   Duration: %s   |   Notes: %d" % [
 		int(chart["bpm"]),
 		_format_time(float(chart["duration"])),

@@ -10,7 +10,11 @@ const BUS := "SFX"
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
-var _drone: AudioStreamPlayer
+var _hold_active := false
+var _hold_timer := 0.0
+var _hold_step := 0
+const HOLD_INTERVAL := 0.16
+const HOLD_PITCHES := [1.0, 1.12, 1.26, 1.12]
 var _heartbeat_t := 0.0
 var _signal_system: Node
 var _last_state := ""
@@ -27,11 +31,6 @@ func _ready() -> void:
 		p.bus = BUS
 		add_child(p)
 		_voices.append(p)
-	_drone = AudioStreamPlayer.new()
-	_drone.bus = BUS
-	_drone.stream = SfxBank.get_stream("hold_drone")
-	_drone.volume_db = -14.0
-	add_child(_drone)
 	# Everything below is wired after the scene's own _ready calls.
 	_wire.call_deferred()
 
@@ -63,15 +62,15 @@ func _wire() -> void:
 	var judge := scene.get_node_or_null("RhythmJudge") as RhythmJudge
 	if judge != null:
 		judge.note_resolved.connect(_on_note)
-		judge.note_hold_started.connect(func(_n: Dictionary) -> void: _drone.play())
+		judge.note_hold_started.connect(_on_hold_started)
 		judge.tap_ignored.connect(func(_b: float) -> void: play("muffled_click", -2.0))
 	_signal_system = scene.get_node_or_null("SignalSystem")
 	if _signal_system != null:
 		_signal_system.near_miss.connect(func() -> void: play("ching"))
-		_signal_system.picked_up.connect(func() -> void: play("pickup_chime"))
-		_signal_system.fragment_collected.connect(func() -> void: play("pickup_chime", -6.0, 1.3))
+		_signal_system.picked_up.connect(func() -> void: play("pickup_chime", -12.0))
+		_signal_system.fragment_collected.connect(func() -> void: play("pickup_chime", -16.0, 1.3))
 		_signal_system.died.connect(func() -> void:
-			_drone.stop()
+			_hold_active = false
 			play("death_shatter"))
 	var runtime := get_tree().get_first_node_in_group("level_runtime")
 	if runtime != null:
@@ -80,21 +79,36 @@ func _wire() -> void:
 		if runtime.has_signal("event_started"):
 			runtime.event_started.connect(func(ev: LevelEvent) -> void:
 				if ev.type == "checkpoint":
-					play("checkpoint"))
+					play("checkpoint")
+				elif ev.type == "oncoming_vehicle" and String(ev.params.get("vehicle", "")) != "deer":
+					play("car_pass", -6.0))
+
+func _on_hold_started(_note: Dictionary) -> void:
+	_hold_active = true
+	_hold_timer = HOLD_INTERVAL
+	_hold_step = 0
+	play("note_hit")
 
 func _on_note(note: Dictionary, result: String) -> void:
 	var is_hold := String(note.get("type", "short")) != "short"
 	if is_hold:
-		_drone.stop()
+		_hold_active = false
 	match result:
 		"perfect", "good", "early", "late":
-			play("drum_hit", -3.0 if result != "perfect" else 0.0)
+			play("note_hit", 0.0 if result == "perfect" else -3.0, 1.0 if result == "perfect" else 0.93)
 		"complete":
-			play("cymbal", -4.0)
+			play("note_hit", 0.0, 1.5)
+			play("cymbal", -10.0)
 		"early_release":
 			play("record_scratch")
 
 func _process(delta: float) -> void:
+	if _hold_active:
+		_hold_timer -= delta
+		if _hold_timer <= 0.0:
+			_hold_timer += HOLD_INTERVAL
+			_hold_step += 1
+			play("note_hit", -5.0, HOLD_PITCHES[_hold_step % HOLD_PITCHES.size()])
 	# The orb's heartbeat: steady while the signal is critical.
 	if _signal_system == null or not _signal_system.has_method("get_state"):
 		return

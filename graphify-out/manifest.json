@@ -257,6 +257,54 @@
     "ast_hash": "d25eac695e9d2ce89d8c846e496ad7ca",
     "semantic_hash": ""
   },
+  "src/props/Dead tree by Poly by Google - aPFov1IaCWu_PUSHILIN_dead_tree.png": {
+    "mtime": 1797681315.733714,
+    "seen": 1797681436.1991754,
+    "ast_hash": "8e24d75a344316a00bc15dcd551a77f6",
+    "semantic_hash": ""
+  },
+  "src/props/Truck by Quaternius - cXw6oiFtZ8_Zombie_Atlas.png": {
+    "mtime": 1797681315.9469151,
+    "seen": 1797681436.1992168,
+    "ast_hash": "90af1a78ce936363a289e4c470b44d31",
+    "semantic_hash": ""
+  },
+  "src/audio/sfx/car_passing_by_sound.mp3": {
+    "mtime": 1797680612.6888626,
+    "seen": 1797681436.199235,
+    "ast_hash": "434186edb9b6eee368dd7ccf02dca789",
+    "semantic_hash": ""
+  },
+  "src/audio/sfx/jump woosh sound.mp3": {
+    "mtime": 1797680565.7734392,
+    "seen": 1797681436.199238,
+    "ast_hash": "958be78550c1c85c2d25efb651e551ae",
+    "semantic_hash": ""
+  },
+  "src/audio/sfx/litupsubway-key-collect-sfx-522219.mp3": {
+    "mtime": 1797680952.223928,
+    "seen": 1797681436.1999216,
+    "ast_hash": "5434d79468a87a3ef63667c96aafecc2",
+    "semantic_hash": ""
+  },
+  "src/audio/sfx/near_miss_sound.mp3": {
+    "mtime": 1797680669.7513778,
+    "seen": 1797681436.1999297,
+    "ast_hash": "bff474bce48043e5b7e37bd5b69bcc26",
+    "semantic_hash": ""
+  },
+  "src/audio/sfx/orb pickup.mp3": {
+    "mtime": 1797680983.356209,
+    "seen": 1797681436.1999333,
+    "ast_hash": "4c2193921ce5fe13ef4ba671223a9c30",
+    "semantic_hash": ""
+  },
+  "src/audio/sfx/wind_zone_sound.mp3": {
+    "mtime": 1797680720.4128351,
+    "seen": 1797681436.1999362,
+    "ast_hash": "06c36db854539eb9722ca244b4227531",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
     "mtime": 1797232620.0908337,
     "seen": 1797337755.877715,

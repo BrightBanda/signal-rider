@@ -420,8 +420,8 @@ func _spawn_one_obstacle(ev: LevelEvent) -> void:
 	if kind == "rock" and scenery != null:
 		_spawn_rock(ev, size)
 		return
-	if kind == "caravan":
-		_spawn_caravan(ev)
+	if kind == "caravan" or kind == "dead_tree":
+		_spawn_caravan(ev, kind)
 		return
 	if CarModels.has_model(kind):
 		_spawn_car_wreck(ev, kind)
@@ -471,23 +471,27 @@ func _spawn_car_wreck(ev: LevelEvent, kind: String) -> void:
 ## A caravan parked across the road: it blocks two neighbouring lanes (the lane
 ## it is placed in and the one to its right; in the right lane, the two on the
 ## right). The model's length runs across the road.
-func _spawn_caravan(ev: LevelEvent) -> void:
-	var car := CarModels.build("caravan")
+func _spawn_caravan(ev: LevelEvent, key: String = "caravan") -> void:
+	var car := CarModels.build(key)
 	if car.is_empty():
 		return
 	var size: Vector3 = car["size"]
 	var left := mini(ev.lane, 1)
 	var centre_x := (_lane_x(left) + _lane_x(left + 1)) * 0.5
 	var body := StaticBody3D.new()
-	body.name = "Level_caravan_%d" % ev.id
+	body.name = "Level_%s_%d" % [key, ev.id]
 	var shape := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(size.z * 0.98, size.y, size.x * 0.95)   # long side across the road
+	if key == "caravan":
+		bs.size = Vector3(size.z * 0.98, size.y, size.x * 0.95)   # long side across the road
+	else:
+		bs.size = Vector3(maxf(size.x, 5.0), size.y, maxf(size.z, 1.5))   # a tree spans both lanes
 	shape.shape = bs
 	body.add_child(shape)
 	var visual := car["node"] as Node3D
 	visual.position.y = -size.y * 0.5
-	visual.rotation.y = PI * 0.5
+	if key == "caravan":
+		visual.rotation.y = PI * 0.5
 	body.add_child(visual)
 	NeonRim.apply_to(body)
 	obstacles_root.add_child(body)

@@ -31,6 +31,8 @@ const FADE := 0.4
 const MENU_SCENE := "res://src/ui/menus/main_menu.tscn"
 
 var _sfx_task: int = -1
+## Set to make the main menu open its level list as soon as it appears.
+var open_level_select: bool = false
 var holding: bool = false
 var busy: bool = false
 var _kept: Array = []        # preloaded resources, kept alive until the next load

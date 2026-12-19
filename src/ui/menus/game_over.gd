@@ -9,6 +9,7 @@ class_name GameOver
 
 signal retry_requested
 signal main_menu_requested
+signal level_select_requested
 
 @onready var stat_score: Label = $Center/Panel/Margin/Content/StatsContainer/StatScore
 @onready var stat_combo: Label = $Center/Panel/Margin/Content/StatsContainer/StatCombo
@@ -25,6 +26,12 @@ func _ready() -> void:
 
 	btn_retry.pressed.connect(_on_retry_pressed)
 	btn_main_menu.pressed.connect(_on_main_menu_pressed)
+	var btn_levels := Button.new()
+	btn_levels.text = "Level Select"
+	btn_levels.custom_minimum_size = btn_main_menu.custom_minimum_size
+	btn_main_menu.get_parent().add_child(btn_levels)
+	btn_main_menu.get_parent().move_child(btn_levels, btn_main_menu.get_index())
+	btn_levels.pressed.connect(_on_level_select_pressed)
 
 	get_tree().paused = true
 	btn_retry.grab_focus()
@@ -53,6 +60,7 @@ func set_stats(stats: Dictionary) -> void:
 	stat_score.text = "Score: %s" % _format_number(score)
 	stat_combo.text = "Max Combo: %d" % max_combo
 	stat_accuracy.text = "Accuracy: %.1f%%" % (accuracy * 100.0)
+	stat_signal.visible = signal_total > 0   # no fragments in this level: nothing to report
 	stat_signal.text = "Fragments: %d / %d" % [signal_collected, signal_total]
 	stat_distance.text = "Distance: %.0f m" % distance
 	stat_time.text = "Time: %s" % _format_time(time_sec)
@@ -113,6 +121,11 @@ func _format_time(sec: float) -> String:
 func _on_retry_pressed() -> void:
 	get_tree().paused = false
 	retry_requested.emit()
+	queue_free()
+
+func _on_level_select_pressed() -> void:
+	get_tree().paused = false
+	level_select_requested.emit()
 	queue_free()
 
 func _on_main_menu_pressed() -> void:

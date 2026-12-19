@@ -40,6 +40,9 @@ var _hover_grace_ms: int = 0
 @export var level_select_menu_scene: PackedScene = preload("res://src/ui/menus/level_select.tscn")
 
 func _ready() -> void:
+	if GameLoader.open_level_select:
+		GameLoader.open_level_select = false
+		_show_level_select.call_deferred()
 	SettingsStore.apply_video()
 	SettingsStore.apply_audio(get_tree())
 	_hover_grace_ms = Time.get_ticks_msec() + 500

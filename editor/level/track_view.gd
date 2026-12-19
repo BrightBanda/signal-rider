@@ -180,7 +180,7 @@ func _rect_of(ev: LevelEvent) -> Rect2:
 			var n := int(ev.params.get("count", 1))
 			if n > 1:
 				row = maxf(_x(ev.distance + float(ev.params.get("spacing", 14.0)) * (n - 1)) - x, 0.0)
-			if String(ev.params.get("kind", "")) == "caravan":   # blocks two lanes
+			if String(ev.params.get("kind", "")) in ["caravan", "dead_tree"]:   # blocks two lanes
 				return Rect2(x - w * 0.5, _lane_y(mini(ev.lane, 1)) + 6.0, w + row, lh * 2.0 - 12.0)
 			return Rect2(x - w * 0.5, _lane_y(ev.lane) + lh * 0.5 - 14.0, w + row, 28.0)
 		"fragment":

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://4x2uf7knlqto"
+path="res://.godot/imported/jump woosh sound.mp3-1ed11650151388247728a932bf059f34.mp3str"
+
+[deps]
+
+source_file="res://src/audio/sfx/jump woosh sound.mp3"
+dest_files=["res://.godot/imported/jump woosh sound.mp3-1ed11650151388247728a932bf059f34.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

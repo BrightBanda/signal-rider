@@ -18,7 +18,7 @@
   "src/audio/sfx_bank.gd": {
    "class": "SfxBank",
    "extends": "RefCounted",
-   "lines": 146,
+   "lines": 163,
    "signals": [],
    "funcs": [
     "warm",
@@ -31,12 +31,13 @@
   "src/audio/sfx_player.gd": {
    "class": "SfxPlayer",
    "extends": "Node",
-   "lines": 108,
+   "lines": 122,
    "signals": [],
    "funcs": [
     "_ready",
     "play",
     "_wire",
+    "_on_hold_started",
     "_on_note",
     "_process"
    ]
@@ -79,7 +80,7 @@
   "src/core/game_loader.gd": {
    "class": null,
    "extends": "Node",
-   "lines": 196,
+   "lines": 198,
    "signals": [
     [
      "finished",
@@ -101,7 +102,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 339,
+   "lines": 353,
    "signals": [
     [
      "game_over",
@@ -136,6 +137,7 @@
     "_end_run",
     "is_game_over",
     "restart",
+    "go_to_level_select",
     "go_to_main_menu"
    ]
   },
@@ -303,7 +305,7 @@
   "src/core/signal_system.gd": {
    "class": "SignalSystem",
    "extends": "Node",
-   "lines": 258,
+   "lines": 260,
    "signals": [
     [
      "signal_changed",
@@ -335,6 +337,10 @@
     ],
     [
      "fragment_spawned",
+     ""
+    ],
+    [
+     "fragments_reset",
      ""
     ],
     [
@@ -651,7 +657,7 @@
   "src/ui/hud/hud.gd": {
    "class": "HUD",
    "extends": "CanvasLayer",
-   "lines": 334,
+   "lines": 346,
    "signals": [
     [
      "pause_requested",
@@ -663,6 +669,10 @@
     ],
     [
      "main_menu_requested",
+     ""
+    ],
+    [
+     "level_select_requested",
      ""
     ]
    ],
@@ -724,7 +734,7 @@
   "src/ui/menus/game_over.gd": {
    "class": "GameOver",
    "extends": "Control",
-   "lines": 122,
+   "lines": 135,
    "signals": [
     [
      "retry_requested",
@@ -732,6 +742,10 @@
     ],
     [
      "main_menu_requested",
+     ""
+    ],
+    [
+     "level_select_requested",
      ""
     ]
    ],
@@ -744,13 +758,14 @@
     "_format_number",
     "_format_time",
     "_on_retry_pressed",
+    "_on_level_select_pressed",
     "_on_main_menu_pressed"
    ]
   },
   "src/ui/menus/level_select.gd": {
    "class": "LevelSelect",
    "extends": "Control",
-   "lines": 193,
+   "lines": 200,
    "signals": [
     [
      "level_selected",
@@ -779,7 +794,7 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 182,
+   "lines": 185,
    "signals": [],
    "funcs": [
     "_ready",
@@ -803,7 +818,7 @@
   "src/ui/menus/pause_menu.gd": {
    "class": "PauseMenu",
    "extends": "Control",
-   "lines": 76,
+   "lines": 87,
    "signals": [
     [
      "resume_requested",
@@ -816,6 +831,10 @@
     [
      "main_menu_requested",
      ""
+    ],
+    [
+     "level_select_requested",
+     ""
     ]
    ],
    "funcs": [
@@ -825,6 +844,7 @@
     "_on_restart_pressed",
     "_on_settings_pressed",
     "_on_settings_closed",
+    "_on_level_select_pressed",
     "_on_main_menu_pressed",
     "_close"
    ]
@@ -909,7 +929,7 @@
   "src/world/car_models.gd": {
    "class": "CarModels",
    "extends": "RefCounted",
-   "lines": 133,
+   "lines": 135,
    "signals": [],
    "funcs": [
     "has_model",
@@ -953,7 +973,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 530,
+   "lines": 534,
    "signals": [
     [
      "event_started",
@@ -2514,7 +2534,7 @@
    "judge",
    null,
    "note_hold_started",
-   "func"
+   "_on_hold_started"
   ],
   [
    "src/audio/sfx_player.gd",
@@ -2578,6 +2598,13 @@
    null,
    "main_menu_requested",
    "go_to_main_menu"
+  ],
+  [
+   "src/core/game_manager.gd",
+   "hud",
+   null,
+   "level_select_requested",
+   "go_to_level_select"
   ],
   [
    "src/core/game_manager.gd",
@@ -2779,6 +2806,13 @@
    "src/ui/hud/hud.gd",
    "_signal_system",
    "Node",
+   "fragments_reset",
+   "func"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_signal_system",
+   "Node",
    "near_miss",
    "_on_near_miss"
   ],
@@ -2833,6 +2867,13 @@
   ],
   [
    "src/ui/hud/hud.gd",
+   "_pause_menu",
+   "Control",
+   "level_select_requested",
+   "func"
+  ],
+  [
+   "src/ui/hud/hud.gd",
    "_game_over_menu",
    "Control",
    "retry_requested",
@@ -2844,6 +2885,13 @@
    "Control",
    "main_menu_requested",
    "_on_game_over_main_menu"
+  ],
+  [
+   "src/ui/hud/hud.gd",
+   "_game_over_menu",
+   "Control",
+   "level_select_requested",
+   "func"
   ],
   [
    "src/ui/menus/game_over.gd",
@@ -2858,6 +2906,13 @@
    "Button",
    "pressed",
    "_on_main_menu_pressed"
+  ],
+  [
+   "src/ui/menus/game_over.gd",
+   "btn_levels",
+   "Button",
+   "pressed",
+   "_on_level_select_pressed"
   ],
   [
    "src/ui/menus/level_select.gd",
@@ -2977,6 +3032,13 @@
    "Button",
    "pressed",
    "_on_main_menu_pressed"
+  ],
+  [
+   "src/ui/menus/pause_menu.gd",
+   "btn_levels",
+   "Button",
+   "pressed",
+   "_on_level_select_pressed"
   ],
   [
    "src/ui/menus/pause_menu.gd",
@@ -4327,6 +4389,7 @@
    "SignalSystem"
   ],
   "src/ui/menus/level_select.gd": [
+   "Bike",
    "LevelData"
   ],
   "src/ui/menus/main_menu.gd": [
