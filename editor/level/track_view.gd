@@ -217,7 +217,7 @@ func _event_at(pos: Vector2) -> LevelEvent:
 	if level == null or pos.x < GUTTER:
 		return null
 	# Small objects first so they can be picked inside a wind zone.
-	var order := ["obstacle", "fragment", "animal_crossing", "sprint_jump", "wind_zone"]
+	var order := ["obstacle", "fragment", "animal_crossing", "oncoming_vehicle", "sprint_jump", "wind_zone"]
 	for type_name in order:
 		for i in range(level.events.size() - 1, -1, -1):
 			var ev := level.events[i]
@@ -514,6 +514,20 @@ func _draw_event(ev: LevelEvent) -> void:
 			var by := RULER_H + _lane_h() * (2.5 if ltr else 0.5)
 			draw_line(Vector2(cx, ay), Vector2(cx, by), Color(col, 0.9), 3.0)
 			draw_string(font, Vector2(cx + 14, RULER_H + 16), String(ev.params.get("animal", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
+		"oncoming_vehicle":
+			var cx := r.get_center().x
+			draw_line(Vector2(cx, RULER_H), Vector2(cx, size.y), Color(col, 0.35), 2.0)
+			var ltr := String(ev.params.get("direction", "towards_player")) == "towards_player"
+			var cy2 := RULER_H + _lane_h() * 1.5
+			draw_circle(Vector2(cx, cy2), 13.0, Color(0, 0, 0, 0.7))
+			draw_circle(Vector2(cx, cy2), 11.0, col)
+			draw_string(font, Vector2(cx - 4, cy2 + 5), "V", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.1, 0.07, 0.0))
+			# Arrow showing approach direction
+			var ay := RULER_H + _lane_h() * (0.5 if ltr else 2.5)
+			var by := RULER_H + _lane_h() * (2.5 if ltr else 0.5)
+			draw_line(Vector2(cx, ay), Vector2(cx, by), Color(col, 0.9), 3.0)
+			draw_string(font, Vector2(cx + 14, RULER_H + 16), String(ev.params.get("vehicle", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
+
 		"sprint_jump":
 			var offset := float(ev.params.get("trigger_offset", 150.0))
 			var zone := float(ev.params.get("sprint_zone_length", 70.0))

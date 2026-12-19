@@ -23,7 +23,7 @@ void fragment() {
 	float er = smoothstep(0.22, 0.1, abs(x - 4.75));
 	col = mix(col, edge_left * 2.2, el);
 	col = mix(col, edge_right * 2.2, er);
-	float dash = step(0.5, fract((wpos.z + TIME * scroll_speed) / 6.0));
+	float dash = step(0.5, fract((wpos.z - TIME * scroll_speed) / 6.0));
 	float c = smoothstep(0.14, 0.08, abs(x)) * dash;
 	col = mix(col, centre * 1.6, c);
 	ALBEDO = col;

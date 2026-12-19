@@ -208,6 +208,7 @@ func _apply_chart(chart: ChartData, is_preview: bool) -> void:
 		conductor.set_bpm(maxf(chart.bpm, 1.0))
 		if not conductor.playing:
 			conductor.play()
+			conductor.hold_if_loading()
 		conductor.begin_clip(chart.clip_start_sec, chart.clip_end_sec)
 		if not conductor.clip_ended.is_connected(_on_clip_ended):
 			conductor.clip_ended.connect(_on_clip_ended)

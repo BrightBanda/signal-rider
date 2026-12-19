@@ -10,6 +10,10 @@ class_name LevelSelect
 signal level_selected(chart_path: String)
 signal back_requested
 
+## True when run from the Godot editor. Exported builds (debug or release) are
+## the player-facing game: no editors, and only Level Editor levels are listed.
+var _is_debug_build := OS.has_feature("editor")
+
 @onready var btn_back: Button = $Center/Panel/Margin/Content/Header/BtnBack
 @onready var chart_list: ItemList = $Center/Panel/Margin/Content/ChartList
 @onready var info_song: Label = $Center/Panel/Margin/Content/ChartInfo/InfoSong
@@ -40,23 +44,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _scan_charts() -> void:
 	_charts.clear()
-	var dir := DirAccess.open("res://charts/")
-	if dir == null:
-		push_warning("LevelSelect: charts directory not found")
-		return
+	# In release builds, only show editor-created levels (from res://levels/)
+	if _is_debug_build:
+		var dir := DirAccess.open("res://charts/")
+		if dir == null:
+			push_warning("LevelSelect: charts directory not found")
+			return
 
-	dir.list_dir_begin()
-	var file_name := dir.get_next()
-	while file_name != "":
-		if not dir.current_is_dir() and file_name.to_lower().ends_with(".json"):
-			var chart_path := "res://charts/" + file_name
-			var chart_data = _load_chart_info(chart_path)
-			if chart_data != null:
-				_charts.append(chart_data)
-		file_name = dir.get_next()
-	dir.list_dir_end()
+		dir.list_dir_begin()
+		var file_name := dir.get_next()
+		while file_name != "":
+			if not dir.current_is_dir() and file_name.to_lower().ends_with(".json"):
+				var chart_path := "res://charts/" + file_name
+				var chart_data = _load_chart_info(chart_path)
+				if chart_data != null:
+					_charts.append(chart_data)
+			file_name = dir.get_next()
+		dir.list_dir_end()
+		_charts.sort_custom(_sort_by_song_name)
 
-	_charts.sort_custom(_sort_by_song_name)
 	_scan_levels()
 
 ## Levels made in the Level Editor are listed after the plain charts.
@@ -132,11 +138,11 @@ func _populate_list() -> void:
 		chart_list.set_item_tooltip(index, String(chart["path"]))
 
 	if _charts.is_empty():
-		chart_list.add_item("No charts found in res://charts/")
+		chart_list.add_item("No charts found in res://charts/" if _is_debug_build else "No levels found")
 		chart_list.set_item_disabled(0, true)
 		btn_play.disabled = true
-		info_song.text = "No charts available"
-		info_details.text = "Add a .json chart to res://charts/ or create one in the Chart Editor."
+		info_song.text = "No charts available" if _is_debug_build else "No levels available"
+		info_details.text = "Add a .json chart to res://charts/ or create one in the Chart Editor." if _is_debug_build else "Levels made in the Level Editor appear here."
 		return
 
 	chart_list.select(0)

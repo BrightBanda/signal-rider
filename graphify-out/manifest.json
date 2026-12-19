@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "levels/level_1.json": {
-    "mtime": 1797579452.1700232,
-    "seen": 1797592402.9629943,
-    "ast_hash": "4f55a92f1f69c92ea213629783c21c23",
+    "mtime": 1797598970.9579623,
+    "seen": 1797600446.7661178,
+    "ast_hash": "fb4639fcc3e5149077dcbbe3a0b1eb14",
     "semantic_hash": ""
   },
   "assets/ui/icon_waveform.png": {
@@ -243,6 +243,12 @@
     "mtime": 1797587538.501,
     "seen": 1797592402.9631941,
     "ast_hash": "54b4a20aec29f8fff874d83ec7d38d2f",
+    "semantic_hash": ""
+  },
+  "src/props/Range Rover by IvOfficial - 8zk4o6nALW_Palette.png": {
+    "mtime": 1797672608.755872,
+    "seen": 1797672922.1728933,
+    "ast_hash": "f980947b356c2059f248c4b5497caeed",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -49,7 +49,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 330,
+   "lines": 331,
    "signals": [
     [
      "game_over",
@@ -90,7 +90,7 @@
   "src/core/music_conductor.gd": {
    "class": "MusicConductor",
    "extends": "AudioStreamPlayer",
-   "lines": 348,
+   "lines": 369,
    "signals": [
     [
      "beat",
@@ -125,6 +125,8 @@
     "register_tap",
     "_update_beats",
     "set_bpm",
+    "hold_if_loading",
+    "release_hold",
     "begin_clip",
     "set_calibration_offset_ms",
     "set_input_buffer_ms",
@@ -645,6 +647,30 @@
     "get_score"
    ]
   },
+  "src/ui/loading/loading_screen.gd": {
+   "class": "LoadingScreen",
+   "extends": "Control",
+   "lines": 95,
+   "signals": [],
+   "funcs": [
+    "go_to_scene",
+    "_ready",
+    "_begin",
+    "_process",
+    "_wait_for_scene",
+    "set_progress"
+   ]
+  },
+  "src/ui/loading/loading_spinner.gd": {
+   "class": null,
+   "extends": "Control",
+   "lines": 40,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_draw"
+   ]
+  },
   "src/ui/menus/game_over.gd": {
    "class": "GameOver",
    "extends": "Control",
@@ -674,7 +700,7 @@
   "src/ui/menus/level_select.gd": {
    "class": "LevelSelect",
    "extends": "Control",
-   "lines": 187,
+   "lines": 193,
    "signals": [
     [
      "level_selected",
@@ -703,7 +729,7 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 169,
+   "lines": 182,
    "signals": [],
    "funcs": [
     "_ready",
@@ -830,6 +856,18 @@
     "_process"
    ]
   },
+  "src/world/car_models.gd": {
+   "class": "CarModels",
+   "extends": "RefCounted",
+   "lines": 98,
+   "signals": [],
+   "funcs": [
+    "has_model",
+    "build",
+    "_model_bounds",
+    "add_headlights"
+   ]
+  },
   "src/world/environment_presets.gd": {
    "class": "EnvironmentPresets",
    "extends": "RefCounted",
@@ -863,7 +901,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 410,
+   "lines": 451,
    "signals": [
     [
      "event_started",
@@ -882,6 +920,7 @@
     "_ready",
     "register_handler",
     "setup",
+    "_init_vehicles",
     "_physics_process",
     "_current_beat",
     "update",
@@ -899,6 +938,7 @@
     "_spawn_fragments",
     "skip_to",
     "_spawn_obstacle",
+    "_spawn_car_wreck",
     "_spawn_rock",
     "_handle_obstacle"
    ]
@@ -1037,10 +1077,11 @@
   "src/world/speed_map.gd": {
    "class": "SpeedMap",
    "extends": "RefCounted",
-   "lines": 154,
+   "lines": 192,
    "signals": [],
    "funcs": [
     "from_events",
+    "_add_endings",
     "has_changes",
     "multiplier_at",
     "max_multiplier",
@@ -1104,6 +1145,34 @@
    "funcs": [
     "install",
     "apply"
+   ]
+  },
+  "src/world/vehicle_system.gd": {
+   "class": "VehicleSystem",
+   "extends": "Node",
+   "lines": 269,
+   "signals": [
+    [
+     "vehicle_started",
+     "(ev: LevelEvent)"
+    ],
+    [
+     "vehicle_passed",
+     "(ev: LevelEvent)"
+    ]
+   ],
+   "funcs": [
+    "setup",
+    "handle",
+    "_road_half",
+    "_spawn",
+    "_make_stag",
+    "_make_truck",
+    "_make_car",
+    "_physics_process",
+    "step",
+    "_process",
+    "active_count"
    ]
   },
   "src/world/wind_lines.gd": {
@@ -1734,7 +1803,7 @@
   "editor/level/level_event_schema.gd": {
    "class": "LevelEventSchema",
    "extends": "RefCounted",
-   "lines": 145,
+   "lines": 160,
    "signals": [],
    "funcs": [
     "has_type",
@@ -1766,7 +1835,7 @@
   "editor/level/track_view.gd": {
    "class": "LevelTrackView",
    "extends": "Control",
-   "lines": 549,
+   "lines": 563,
    "signals": [
     [
      "place_requested",
@@ -4037,6 +4106,9 @@
    "SignalSystem",
    "StylizedSky"
   ],
+  "src/core/music_conductor.gd": [
+   "LoadingScreen"
+  ],
   "src/core/rhythm_judge.gd": [
    "Bike",
    "MusicConductor",
@@ -4088,6 +4160,7 @@
   ],
   "src/ui/menus/main_menu.gd": [
    "LevelData",
+   "LoadingScreen",
    "SettingsStore"
   ],
   "src/ui/menus/settings_menu.gd": [
@@ -4119,6 +4192,7 @@
   "src/world/level_runtime.gd": [
    "AnimalSystem",
    "Bike",
+   "CarModels",
    "EnvironmentSystem",
    "HUD",
    "LevelData",
@@ -4131,6 +4205,7 @@
    "SignalFragment",
    "SpeedMap",
    "SprintJumpSystem",
+   "VehicleSystem",
    "WindLines",
    "WindSystem"
   ],
@@ -4157,6 +4232,13 @@
    "MusicConductor",
    "NeonRim",
    "RhythmJudge"
+  ],
+  "src/world/vehicle_system.gd": [
+   "Bike",
+   "CarModels",
+   "LevelEvent",
+   "NeonRim",
+   "SpeedMap"
   ],
   "src/world/wind_lines.gd": [
    "Bike",
@@ -4360,6 +4442,13 @@
     "res://src/ui/menus/pause_menu.tscn",
     "res://src/ui/menus/game_over.tscn"
    ]
+  },
+  "src/ui/loading/loading_screen.tscn": {
+   "scripts": [
+    "res://src/ui/loading/loading_screen.gd",
+    "res://src/ui/loading/loading_spinner.gd"
+   ],
+   "instances": []
   },
   "src/ui/menus/game_over.tscn": {
    "scripts": [

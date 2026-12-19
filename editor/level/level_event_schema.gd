@@ -27,7 +27,7 @@ const TYPES: Dictionary = {
 		"lane": true,        # sits in one lane
 		"length": false,
 		"params": [
-			{"key": "kind", "label": "Kind", "kind": "enum", "options": ["rock", "pothole", "cart"], "default": "rock"},
+			{"key": "kind", "label": "Kind", "kind": "enum", "options": ["rock", "pothole", "cart", "broken_car", "wrecked_car"], "default": "rock"},
 		],
 	},
 	"fragment": {
@@ -63,8 +63,21 @@ const TYPES: Dictionary = {
 		"params": [
 			{"key": "animal", "label": "Animal", "kind": "enum", "options": ["goat", "chicken"], "default": "goat"},
 			{"key": "direction", "label": "Crosses", "kind": "enum", "options": ["left_to_right", "right_to_left"], "default": "left_to_right"},
-			{"key": "trigger_lead", "label": "Starts moving before line (m)", "kind": "float", "min": 5.0, "max": 150.0, "step": 1.0, "default": 40.0},
+			{"key": "trigger_lead", "label": "Starts moving before line (m)", "kind": "float", "min": 5.0, "max": 150.0, "step": 1.0, "default": 40.0, "optional": true},
 			{"key": "crossing_speed", "label": "Crossing speed (m/s)", "kind": "float", "min": 0.5, "max": 12.0, "step": 0.1, "default": 6.0},
+		],
+	},
+	"oncoming_vehicle": {
+		"label": "Oncoming Vehicle",
+		"color": Color(1.0, 0.3, 0.3),
+		"trigger": TRIGGER_WORLD,
+		"lane": true,
+		"length": false,
+		"params": [
+			{"key": "vehicle", "label": "Vehicle", "kind": "enum", "options": ["deer", "truck", "nissan", "range_rover"], "default": "nissan"},
+			{"key": "direction", "label": "Approach", "kind": "enum", "options": ["towards_player", "away_from_player"], "default": "towards_player"},
+			{"key": "trigger_lead", "label": "Starts moving before line (m)", "kind": "float", "min": 5.0, "max": 200.0, "step": 1.0, "default": 60.0, "optional": true},
+			{"key": "approach_speed", "label": "Approach speed (m/s)", "kind": "float", "min": 5.0, "max": 40.0, "step": 0.5, "default": 15.0},
 		],
 	},
 	"sprint_jump": {
@@ -93,6 +106,8 @@ const TYPES: Dictionary = {
 		"params": [
 			{"key": "speed", "label": "Speed (x normal)", "kind": "float", "min": 0.25, "max": 3.0, "step": 0.05, "default": 1.5},
 			{"key": "transition_beats", "label": "Ease in over (beats)", "kind": "float", "min": 0.0, "max": 32.0, "step": 0.5, "default": 4.0},
+			{"key": "duration_beats", "label": "Lasts (beats, 0 = until next change)", "kind": "float", "min": 0.0, "max": 512.0, "step": 1.0, "default": 0.0, "optional": true},
+			{"key": "ease_out_beats", "label": "Ease back over (beats)", "kind": "float", "min": 0.0, "max": 32.0, "step": 0.5, "default": 4.0, "optional": true},
 		],
 	},
 	"environment_shift": {

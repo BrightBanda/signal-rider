@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://loading_screen"]
+
+[ext_resource type="Script" path="res://src/ui/loading/loading_screen.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/themes/game_theme.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/signal_rider_logo.png" id="3"]
+[ext_resource type="Script" path="res://src/ui/loading/loading_spinner.gd" id="4"]
+
+[node name="LoadingScreen" type="Control" layout_mode=3 anchors_preset=15]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+theme = ExtResource("2")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.04, 0.02, 0.07, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Logo" type="TextureRect" parent="CenterContainer/VBox"]
+custom_minimum_size = Vector2(600, 250)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Spinner" type="Control" parent="CenterContainer/VBox"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("4")
+
+[node name="ProgressLabel" type="Label" parent="CenterContainer/VBox"]
+layout_mode = 2
+theme_type_variation = &"hint"
+horizontal_alignment = 1
+text = "Loading..."

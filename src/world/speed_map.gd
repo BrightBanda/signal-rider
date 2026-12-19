@@ -35,11 +35,15 @@ static func from_events(events: Array, sec_of_beat: Callable, origin_sec: float,
 		if e == null:
 			continue
 		var mult := 0.0
+		var dur := 0.0
+		var out_beats := 0.0
 		var tb := 0.0
 		var mode := "gradual_after"
 		if e.type == "speed_change":
 			mult = float(e.params.get("speed", 1.0))
 			tb = float(e.params.get("transition_beats", 4.0))
+			dur = float(e.params.get("duration_beats", 0.0))
+			out_beats = float(e.params.get("ease_out_beats", 4.0))
 		elif e.type == "environment_shift":
 			mult = float(e.params.get("speed", 0.0))
 			tb = float(e.params.get("transition_beats", 0.0))
@@ -57,10 +61,44 @@ static func from_events(events: Array, sec_of_beat: Callable, origin_sec: float,
 			"end": float(sec_of_beat.call(end_beat)) - origin_sec,
 			"mult": maxf(mult, MIN_MULT),
 			"trigger": e.beat,
+			"duration": dur,
+			"ease_out": out_beats,
+			"sec_of_beat": sec_of_beat,
+			"origin": origin_sec,
 		})
 	map._keys.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["trigger"] < b["trigger"])
+	map._add_endings()
 	map._build(maxf(horizon_sec, 1.0))
 	return map
+
+## A speed change with a duration ends by easing back to the speed that was in
+## effect before it started. If another change begins before the end, that one
+## takes over and no ending is added.
+func _add_endings() -> void:
+	var starts := _keys.duplicate()
+	var endings: Array = []
+	var before := 1.0
+	for i in starts.size():
+		var k: Dictionary = starts[i]
+		var dur := float(k["duration"])
+		if dur > 0.0:
+			var end_beat := float(k["trigger"]) + dur
+			var next_trigger := float(starts[i + 1]["trigger"]) if i + 1 < starts.size() else INF
+			if next_trigger >= end_beat:
+				var sob: Callable = k["sec_of_beat"]
+				var origin := float(k["origin"])
+				var out := maxf(float(k["ease_out"]), 0.0)
+				endings.append({
+					"start": float(sob.call(end_beat)) - origin,
+					"end": float(sob.call(end_beat + out)) - origin,
+					"mult": before,
+					"trigger": end_beat,
+					"duration": 0.0,
+				})
+		else:
+			before = float(k["mult"])
+	_keys.append_array(endings)
+	_keys.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["trigger"] < b["trigger"])
 
 func has_changes() -> bool:
 	return not _keys.is_empty()

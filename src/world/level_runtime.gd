@@ -116,6 +116,7 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 	animals.name = "AnimalSystem"
 	add_child(animals)
 	animals.setup(bike)
+	_init_vehicles()
 	register_handler("animal_crossing", animals.handle)
 	sprint = SprintJumpSystem.new()
 	sprint.name = "SprintJumpSystem"
@@ -135,6 +136,19 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 		print("LevelRuntime: '%s' - %d world events, %d music events, %.0f m track" % [
 			level.level_name, _world_events.size(), _music_events.size(), level.track_length])
 
+
+# --- Oncoming Vehicles ---
+var vehicles: VehicleSystem = null
+
+func _init_vehicles() -> void:
+	vehicles = VehicleSystem.new()
+	vehicles.name = "VehicleSystem"
+	add_child(vehicles)
+	vehicles.setup(bike)
+	vehicles.speed_map = speed_map
+	register_handler("oncoming_vehicle", vehicles.handle)
+
+# Call this in _ready after animals setup
 # ---------------------------------------------------------------------------
 # Per-frame evaluation
 # ---------------------------------------------------------------------------
@@ -185,7 +199,9 @@ func start_distance(ev: LevelEvent) -> float:
 		"sprint_jump":
 			return maxf(0.0, ev.distance - float(ev.params.get("trigger_offset", 0.0)))
 		"animal_crossing":
-			return maxf(0.0, ev.distance - float(ev.params.get("trigger_lead", 0.0)))
+			return maxf(0.0, ev.distance - float(ev.params.get("trigger_lead", 40.0)))
+		"oncoming_vehicle":
+			return maxf(0.0, ev.distance - float(ev.params.get("trigger_lead", 60.0)))
 	return ev.distance
 
 func _end_distance(ev: LevelEvent) -> float:
@@ -297,8 +313,8 @@ func _apply_speed_map() -> void:
 				for key in ["trigger_offset", "sprint_zone_length"]:
 					var span := float(ev.params.get(key, 0.0))
 					ev.params[key] = ev.distance - speed_map.base_to_real(maxf(base - span, 0.0))
-			"animal_crossing":
-				var lead := float(ev.params.get("trigger_lead", 0.0))
+			"animal_crossing", "oncoming_vehicle":
+				var lead := float(ev.params.get("trigger_lead", 40.0 if ev.type == "animal_crossing" else 60.0))
 				ev.params["trigger_lead"] = ev.distance - speed_map.base_to_real(maxf(base - lead, 0.0))
 	for r in level.regions:
 		if r is Dictionary:
@@ -354,6 +370,9 @@ func _spawn_obstacle(ev: LevelEvent) -> void:
 	if kind == "rock" and scenery != null:
 		_spawn_rock(ev, size)
 		return
+	if CarModels.has_model(kind):
+		_spawn_car_wreck(ev, kind)
+		return
 	var box := CSGBox3D.new()
 	box.name = "Level_%s_%d" % [kind, ev.id]
 	box.size = size
@@ -373,6 +392,28 @@ func _spawn_obstacle(ev: LevelEvent) -> void:
 	glow.material_override = NeonRim.get_material()
 	box.add_child(glow)
 	_spawned[ev.id] = box
+
+## A broken-down car: the car model on a box collider that matches it.
+func _spawn_car_wreck(ev: LevelEvent, kind: String) -> void:
+	var car := CarModels.build(kind)
+	if car.is_empty():
+		return
+	var size: Vector3 = car["size"]
+	var body := StaticBody3D.new()
+	body.name = "Level_%s_%d" % [kind, ev.id]
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(size.x * 0.95, size.y, size.z * 0.95)
+	shape.shape = bs
+	body.add_child(shape)
+	var visual := car["node"] as Node3D
+	visual.position.y = -size.y * 0.5
+	visual.rotation.y = deg_to_rad(10.0) * (1.0 if ev.id % 2 == 0 else -1.0) + (PI if ev.id % 3 == 0 else 0.0)
+	body.add_child(visual)
+	NeonRim.apply_to(body)
+	obstacles_root.add_child(body)
+	body.global_position = Vector3(_lane_x(ev.lane), 0.5 + size.y * 0.5, -ev.distance)
+	_spawned[ev.id] = body
 
 ## A rock is a real rock model on a box collider that matches its size.
 func _spawn_rock(ev: LevelEvent, size: Vector3) -> void:

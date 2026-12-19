@@ -84,6 +84,7 @@ func _ready() -> void:
 	if auto_start:
 		play()
 		_clock_anchor_msec = Time.get_ticks_msec()
+		hold_if_loading()
 	set_process(true)
 
 func _exit_tree() -> void:
@@ -253,6 +254,26 @@ func set_bpm(new_bpm: float) -> void:
 	if auto_start:
 		play()
 		_clock_anchor_msec = Time.get_ticks_msec()
+		hold_if_loading()
+
+## While the loading screen is up the song must stay silent and frozen. Call
+## right after play(); LoadingScreen calls release_hold() when it is gone.
+var _held: bool = false
+func hold_if_loading() -> void:
+	if LoadingScreen.active and playing:
+		stream_paused = true
+		_held = true
+
+func release_hold() -> void:
+	if not _held:
+		return
+	_held = false
+	stream_paused = false
+	seek(clip_start_sec)
+	_last_pos = -1.0
+	if clip_start_sec > 0.0:
+		_beat_emitted = int(floor((clip_start_sec - chart_offset_sec) * bpm / 60.0)) - 1
+	_clock_anchor_msec = Time.get_ticks_msec()
 
 ## Start an authored chart's clip: jump to `start_sec` and stop at `end_sec`
 ## (0 = song end). Call after play(); beats before the start are not replayed.

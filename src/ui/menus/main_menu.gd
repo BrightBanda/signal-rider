@@ -1,6 +1,10 @@
 extends Control
 class_name MainMenu
 
+
+## True when run from the Godot editor; exported builds hide the editors.
+@onready var _is_debug_build := OS.has_feature("editor")
+
 # ---------------------------------------------------------------------------
 # Signal Rider — Main Menu
 # ---------------------------------------------------------------------------
@@ -58,12 +62,20 @@ func _ready() -> void:
 	# Focus the play button for gamepad/keyboard navigation.
 	btn_play.grab_focus()
 
+	# Hide editor buttons in release builds.
+	if not _is_debug_build:
+		btn_editor.visible = false
+		btn_level_editor.visible = false
+
 	# Ensure we're not in a sub-menu.
 	_settings_instance = null
 	_level_select_instance = null
 
 func _nav_buttons() -> Array[Button]:
-	return [btn_play, btn_editor, btn_level_editor, btn_settings, btn_quit]
+	var btns: Array[Button] = [btn_play, btn_settings, btn_quit]
+	if _is_debug_build:
+		btns = [btn_play, btn_editor, btn_level_editor, btn_settings, btn_quit]
+	return btns
 
 func _setup_play_icon() -> void:
 	var icon := load("res://assets/ui/icon_waveform.png") as Texture2D
@@ -161,7 +173,8 @@ func _on_level_selected(chart_path: String) -> void:
 	var is_level := chart_path.begins_with(LevelData.LEVELS_DIR)
 	ProjectSettings.set_setting("signal_rider/selected_level", chart_path if is_level else "")
 	ProjectSettings.set_setting("signal_rider/selected_chart", "" if is_level else chart_path)
-	get_tree().change_scene_to_file("res://src/main.tscn")
+
+	LoadingScreen.go_to_scene(get_tree(), "res://src/main.tscn", "Preparing track...")
 
 func _on_level_select_back() -> void:
 	_level_select_instance = null
