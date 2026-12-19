@@ -143,6 +143,9 @@ func _build_list_view() -> void:
 	scroll.custom_minimum_size = chart_list.custom_minimum_size
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	scroll.follow_focus = true   # arrow keys bring the focused row into view
+	scroll.get_v_scroll_bar().custom_minimum_size.x = 14
 	var holder := VBoxContainer.new()
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	holder.add_theme_constant_override("separation", 6)
