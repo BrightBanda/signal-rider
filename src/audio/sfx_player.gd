@@ -38,6 +38,11 @@ func play(sfx_name: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	var stream := SfxBank.get_stream(sfx_name)
 	if stream == null:
 		return
+	if sfx_name == "note_hit":
+		var level := float(SettingsStore.get_value("note_hit_volume"))
+		if level <= 0.001:
+			return
+		volume_db += linear_to_db(level / 0.8)   # 80 % is the authored level
 	var p := _voices[_next]
 	_next = (_next + 1) % POOL
 	p.stream = stream
@@ -75,13 +80,12 @@ func _wire() -> void:
 	var runtime := get_tree().get_first_node_in_group("level_runtime")
 	if runtime != null:
 		if runtime.wind != null:
-			runtime.wind.wind_started.connect(func(_e: LevelEvent) -> void: play("wind_gust", -4.0))
+			runtime.wind.wind_started.connect(func(_e: LevelEvent) -> void: play("wind_gust", 6.0))
 		if runtime.has_signal("event_started"):
 			runtime.event_started.connect(func(ev: LevelEvent) -> void:
 				if ev.type == "checkpoint":
 					play("checkpoint")
-				elif ev.type == "oncoming_vehicle" and String(ev.params.get("vehicle", "")) != "deer":
-					play("car_pass", -6.0))
+	)
 
 func _on_hold_started(_note: Dictionary) -> void:
 	_hold_active = true
@@ -103,6 +107,7 @@ func _on_note(note: Dictionary, result: String) -> void:
 			play("record_scratch")
 
 func _process(delta: float) -> void:
+	_update_car_passes()
 	if _hold_active:
 		_hold_timer -= delta
 		if _hold_timer <= 0.0:
@@ -119,3 +124,35 @@ func _process(delta: float) -> void:
 			play("heartbeat", -2.0)
 	else:
 		_heartbeat_t = 0.0
+
+# Oncoming cars and trucks carry their own 3D sound, started a moment before
+# they reach the bike so the pass-by peaks as they go past, panning with them.
+const PASS_LEAD := 2.4        # seconds before the pass at which the clip starts
+var _passing: Dictionary = {}
+
+func _update_car_passes() -> void:
+	var runtime := get_tree().get_first_node_in_group("level_runtime")
+	var bike := get_tree().current_scene.get_node_or_null("Bike") as Node3D if get_tree().current_scene != null else null
+	if runtime == null or bike == null or not ("vehicles" in runtime) or runtime.vehicles == null:
+		return
+	for body in runtime.vehicles.get_children():
+		if not (body is Node3D) or not body.has_meta("closing_speed") or "deer" in String(body.name):
+			continue
+		var id: int = body.get_instance_id()
+		if _passing.has(id):
+			continue
+		var ahead: float = bike.global_position.z - body.global_position.z   # metres still to go
+		if ahead < 0.0:
+			continue
+		var closing: float = float(body.get_meta("closing_speed"))
+		if closing > 0.0 and ahead / closing <= PASS_LEAD:
+			_passing[id] = true
+			var p := AudioStreamPlayer3D.new()
+			p.stream = SfxBank.get_stream("car_pass")
+			p.bus = BUS
+			p.unit_size = 14.0
+			p.max_distance = 90.0
+			p.volume_db = 3.0
+			body.add_child(p)
+			p.play()
+			p.finished.connect(p.queue_free)

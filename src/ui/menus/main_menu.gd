@@ -39,7 +39,38 @@ var _hover_grace_ms: int = 0
 @export var settings_menu_scene: PackedScene = preload("res://src/ui/menus/settings_menu.tscn")
 @export var level_select_menu_scene: PackedScene = preload("res://src/ui/menus/level_select.tscn")
 
+const MUSIC_PATH := "res://src/music/main menu song.mp3"
+const MUSIC_START := 26.0   # the intro is skipped; the loop comes back to here
+var _music: AudioStreamPlayer
+
+func _start_menu_music() -> void:
+	var stream := load(MUSIC_PATH) as AudioStreamMP3
+	if stream == null:
+		return
+	stream.loop = true
+	stream.loop_offset = MUSIC_START
+	_music = AudioStreamPlayer.new()
+	_music.name = "MenuMusic"
+	_music.stream = stream
+	_music.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_music)
+	_update_music_volume()
+	_music.play(MUSIC_START)
+
+func _update_music_volume() -> void:
+	if _music != null:
+		_music.volume_db = linear_to_db(maxf(float(SettingsStore.get_value("music_volume")), 0.0001))
+
+func _set_music_playing(on: bool) -> void:
+	if _music == null:
+		return
+	if on and not _music.playing:
+		_music.play(MUSIC_START)
+	elif not on:
+		_music.stop()
+
 func _ready() -> void:
+	_start_menu_music()
 	if GameLoader.open_level_select:
 		GameLoader.open_level_select = false
 		_show_level_select.call_deferred()
@@ -58,7 +89,7 @@ func _ready() -> void:
 	for button in _nav_buttons():
 		button.mouse_entered.connect(_on_button_hovered.bind(button))
 
-	_setup_play_icon()
+	# (play button icon removed)
 	_apply_responsive_layout()
 	resized.connect(_apply_responsive_layout)
 
@@ -130,7 +161,7 @@ func _apply_responsive_layout() -> void:
 	footer.add_theme_constant_override("separation", 5 if _compact else 8)
 	hint_row.add_theme_constant_override("separation", 4 if _compact else 6)
 	hint_row.visible = not _compact or view.y >= 500.0
-	footer_icons.visible = view.y >= 480.0
+	footer_icons.visible = false
 
 func _on_play_pressed() -> void:
 	_show_level_select()
@@ -158,6 +189,7 @@ func _show_settings() -> void:
 
 func _on_settings_closed() -> void:
 	_settings_instance = null
+	_update_music_volume()
 	btn_settings.grab_focus()
 
 func _show_level_select() -> void:
@@ -169,6 +201,7 @@ func _show_level_select() -> void:
 	_level_select_instance.back_requested.connect(_on_level_select_back)
 	_level_select_instance.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_level_select_instance)
+	_set_music_playing(false)   # the level list is quiet
 
 func _on_level_selected(chart_path: String) -> void:
 	# Keep the selection in memory for the gameplay scene. Do not write
@@ -181,4 +214,5 @@ func _on_level_selected(chart_path: String) -> void:
 
 func _on_level_select_back() -> void:
 	_level_select_instance = null
+	_set_music_playing(true)
 	btn_play.grab_focus()

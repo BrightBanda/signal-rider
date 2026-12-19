@@ -71,6 +71,10 @@ func _run(path: String, text: String, assets: Array) -> void:
 	screen.set_status(text)
 	screen.set_fraction(0.0)
 	var started := Time.get_ticks_msec()
+	var is_menu := path == MENU_SCENE   # menus are light: short screen, little warm-up
+	var min_show := 0.05 if is_menu else MIN_SHOW
+	var warm_frames := 2 if is_menu else WARM_FRAMES
+	var fade := 0.15 if is_menu else FADE
 	_kept.clear()
 
 	# 1. Load on background threads.
@@ -102,8 +106,8 @@ func _run(path: String, text: String, assets: Array) -> void:
 		push_error("GameLoader: could not load %s" % path)
 		_finish(layer, true)
 		return
-	while float(Time.get_ticks_msec() - started) / 1000.0 < MIN_SHOW:
-		screen.set_fraction(minf(0.45 + 0.1 * float(Time.get_ticks_msec() - started) / (MIN_SHOW * 1000.0), 0.55))
+	while float(Time.get_ticks_msec() - started) / 1000.0 < min_show:
+		screen.set_fraction(minf(0.45 + 0.1 * float(Time.get_ticks_msec() - started) / (min_show * 1000.0), 0.55))
 		await tree.process_frame
 
 	# 2. Build the world behind the screen.
@@ -123,14 +127,14 @@ func _run(path: String, text: String, assets: Array) -> void:
 	while wait_for_level and tree.get_first_node_in_group("level_runtime") == null and guard < 300:
 		guard += 1
 		await tree.process_frame
-	for i in WARM_FRAMES:
-		screen.set_fraction(0.6 + 0.4 * float(i) / float(WARM_FRAMES))
+	for i in warm_frames:
+		screen.set_fraction(0.6 + 0.4 * float(i) / float(warm_frames))
 		await tree.process_frame
 
 	# 4. Uncover, then start.
 	screen.set_fraction(1.0)
 	var tw := create_tween()
-	tw.tween_property(screen, "modulate:a", 0.0, FADE)
+	tw.tween_property(screen, "modulate:a", 0.0, fade)
 	await tw.finished
 	_finish(layer, false)
 

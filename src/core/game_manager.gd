@@ -329,6 +329,12 @@ func _end_run(completed: bool) -> void:
 	if music != null and music.has_method("stop"):
 		music.stop()
 	
+	if not LevelPreview.is_active():
+		var played := String(ProjectSettings.get_setting("signal_rider/selected_level", ""))
+		if played.is_empty():
+			played = String(ProjectSettings.get_setting("signal_rider/selected_chart", ""))
+		SaveStore.record_run(played, stats)
+
 	game_over.emit(stats)
 
 func is_game_over() -> bool:

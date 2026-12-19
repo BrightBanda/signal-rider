@@ -31,7 +31,7 @@
   "src/audio/sfx_player.gd": {
    "class": "SfxPlayer",
    "extends": "Node",
-   "lines": 122,
+   "lines": 159,
    "signals": [],
    "funcs": [
     "_ready",
@@ -39,7 +39,8 @@
     "_wire",
     "_on_hold_started",
     "_on_note",
-    "_process"
+    "_process",
+    "_update_car_passes"
    ]
   },
   "src/core/beat_chart.gd": {
@@ -80,7 +81,7 @@
   "src/core/game_loader.gd": {
    "class": null,
    "extends": "Node",
-   "lines": 198,
+   "lines": 202,
    "signals": [
     [
      "finished",
@@ -102,7 +103,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 353,
+   "lines": 359,
    "signals": [
     [
      "game_over",
@@ -284,10 +285,24 @@
     "get_accuracy"
    ]
   },
+  "src/core/save_store.gd": {
+   "class": "SaveStore",
+   "extends": "RefCounted",
+   "lines": 86,
+   "signals": [],
+   "funcs": [
+    "_cfg",
+    "grade_for",
+    "record_run",
+    "get_best",
+    "_key",
+    "clear"
+   ]
+  },
   "src/core/settings_store.gd": {
    "class": "SettingsStore",
    "extends": "RefCounted",
-   "lines": 136,
+   "lines": 137,
    "signals": [],
    "funcs": [
     "_ensure_loaded",
@@ -734,7 +749,7 @@
   "src/ui/menus/game_over.gd": {
    "class": "GameOver",
    "extends": "Control",
-   "lines": 135,
+   "lines": 132,
    "signals": [
     [
      "retry_requested",
@@ -765,7 +780,7 @@
   "src/ui/menus/level_select.gd": {
    "class": "LevelSelect",
    "extends": "Control",
-   "lines": 200,
+   "lines": 289,
    "signals": [
     [
      "level_selected",
@@ -783,7 +798,11 @@
     "_scan_levels",
     "_load_chart_info",
     "_sort_by_song_name",
+    "_build_list_view",
+    "_make_cells",
     "_populate_list",
+    "_on_row_pressed",
+    "_format_number",
     "_on_item_selected",
     "_on_item_activated",
     "_on_play_pressed",
@@ -794,9 +813,12 @@
   "src/ui/menus/main_menu.gd": {
    "class": "MainMenu",
    "extends": "Control",
-   "lines": 185,
+   "lines": 219,
    "signals": [],
    "funcs": [
+    "_start_menu_music",
+    "_update_music_volume",
+    "_set_music_playing",
     "_ready",
     "_nav_buttons",
     "_setup_play_icon",
@@ -852,7 +874,7 @@
   "src/ui/menus/settings_menu.gd": {
    "class": "SettingsMenu",
    "extends": "Control",
-   "lines": 160,
+   "lines": 207,
    "signals": [
     [
      "settings_closed",
@@ -862,6 +884,9 @@
    "funcs": [
     "_ready",
     "_unhandled_input",
+    "_add_note_hit_slider",
+    "_update_note_hit_label",
+    "_add_clear_data",
     "_setup_tab_titles",
     "_setup_sliders",
     "_setup_video_options",
@@ -2586,6 +2611,13 @@
    "func"
   ],
   [
+   "src/audio/sfx_player.gd",
+   "p",
+   "AudioStreamPlayer3D",
+   "finished",
+   "p.queue_free"
+  ],
+  [
    "src/core/game_manager.gd",
    "hud",
    null,
@@ -2930,17 +2962,24 @@
   ],
   [
    "src/ui/menus/level_select.gd",
-   "chart_list",
-   "ItemList",
-   "item_selected",
-   "_on_item_selected"
+   "row",
+   "Button",
+   "focus_entered",
+   "_on_item_selected.bind"
   ],
   [
    "src/ui/menus/level_select.gd",
-   "chart_list",
-   "ItemList",
-   "item_activated",
-   "_on_item_activated"
+   "row",
+   "Button",
+   "pressed",
+   "_on_row_pressed.bind"
+  ],
+  [
+   "src/ui/menus/level_select.gd",
+   "row",
+   "Button",
+   "gui_input",
+   "func"
   ],
   [
    "src/ui/menus/main_menu.gd",
@@ -3116,6 +3155,27 @@
    "SpinBox",
    "value_changed",
    "_on_approach_changed"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "note_hit_slider",
+   "HSlider",
+   "value_changed",
+   "func"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "btn",
+   "Button",
+   "pressed",
+   "dialog.popup_centered"
+  ],
+  [
+   "src/ui/menus/settings_menu.gd",
+   "dialog",
+   "ConfirmationDialog",
+   "confirmed",
+   "func"
   ],
   [
    "src/world/level_runtime.gd",
@@ -4337,6 +4397,7 @@
    "MusicConductor",
    "RhythmJudge",
    "RhythmRewards",
+   "SaveStore",
    "Scenery",
    "SfxPlayer",
    "SignalSystem",
@@ -4388,15 +4449,20 @@
    "SettingsStore",
    "SignalSystem"
   ],
+  "src/ui/menus/game_over.gd": [
+   "SaveStore"
+  ],
   "src/ui/menus/level_select.gd": [
    "Bike",
-   "LevelData"
+   "LevelData",
+   "SaveStore"
   ],
   "src/ui/menus/main_menu.gd": [
    "LevelData",
    "SettingsStore"
   ],
   "src/ui/menus/settings_menu.gd": [
+   "SaveStore",
    "SettingsStore"
   ],
   "src/world/african_pattern.gd": [

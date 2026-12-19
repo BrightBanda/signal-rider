@@ -30,8 +30,13 @@ signal settings_closed
 @onready var timing_window_spin: SpinBox = $Center/Panel/Margin/Content/Tabs/GameplayTab/GameplayTimingWindow
 @onready var approach_spin: SpinBox = $Center/Panel/Margin/Content/Tabs/GameplayTab/GameplayApproach
 
+var note_hit_slider: HSlider
+var note_hit_label: Label
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_add_note_hit_slider()
+	_add_clear_data()
 
 	btn_close.pressed.connect(_on_close_pressed)
 	_setup_sliders()
@@ -57,6 +62,48 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			_on_close_pressed()
 			get_viewport().set_input_as_handled()
+
+## "Note Hit Sound" slider under the SFX one, copied from it so it looks the same.
+func _add_note_hit_slider() -> void:
+	note_hit_label = sfx_label.duplicate() as Label
+	note_hit_slider = sfx_slider.duplicate() as HSlider
+	var parent := sfx_slider.get_parent()
+	parent.add_child(note_hit_label)
+	parent.move_child(note_hit_label, sfx_slider.get_index() + 1)
+	parent.add_child(note_hit_slider)
+	parent.move_child(note_hit_slider, note_hit_label.get_index() + 1)
+	note_hit_slider.min_value = 0.0
+	note_hit_slider.max_value = 1.0
+	note_hit_slider.step = 0.01
+	note_hit_slider.value = float(SettingsStore.get_value("note_hit_volume"))
+	_update_note_hit_label()
+	note_hit_slider.value_changed.connect(func(v: float) -> void:
+		SettingsStore.set_value("note_hit_volume", v)
+		_update_note_hit_label())
+
+func _update_note_hit_label() -> void:
+	var v := note_hit_slider.value
+	note_hit_label.text = "Note Hit Sound   " + ("Off" if v <= 0.001 else "%d%%" % roundi(v * 100.0))
+
+## "Clear Data" at the bottom of the Gameplay tab: wipes progress and settings.
+func _add_clear_data() -> void:
+	var tab := calibration_spin.get_parent()
+	var btn := Button.new()
+	btn.text = "Clear Data"
+	btn.tooltip_text = "Delete all saved scores, grades and settings"
+	tab.add_child(btn)
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Clear Data"
+	dialog.dialog_text = "Delete all saved scores, grades and settings?\nThis cannot be undone."
+	dialog.ok_button_text = "Clear"
+	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(dialog)
+	btn.pressed.connect(dialog.popup_centered)
+	dialog.confirmed.connect(func() -> void:
+		SaveStore.clear()
+		SettingsStore.reset()
+		_load_settings()
+		note_hit_slider.value = float(SettingsStore.get_value("note_hit_volume")))
 
 func _setup_tab_titles() -> void:
 	tabs.set_tab_title(0, "Audio")

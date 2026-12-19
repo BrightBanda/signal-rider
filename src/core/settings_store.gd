@@ -15,6 +15,7 @@ const DEFAULTS := {
 	"master_volume": 0.8,
 	"music_volume": 0.7,
 	"sfx_volume": 0.8,
+	"note_hit_volume": 0.8,   # 0 turns the note hit sound off
 	"vsync": true,
 	"fullscreen": false,
 	"video_configured": false,

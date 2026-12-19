@@ -28,8 +28,7 @@ func _ready() -> void:
 
 	btn_back.pressed.connect(_on_back_pressed)
 	btn_play.pressed.connect(_on_play_pressed)
-	chart_list.item_selected.connect(_on_item_selected)
-	chart_list.item_activated.connect(_on_item_activated)
+	_build_list_view()
 
 	_scan_charts()
 	_populate_list()
@@ -126,32 +125,119 @@ func _sort_by_song_name(a: Dictionary, b: Dictionary) -> int:
 		return 0
 	return -1 if left < right else 1
 
-func _populate_list() -> void:
-	chart_list.clear()
-	for chart in _charts:
-		var index: int
-		if bool(chart.get("is_level", false)):
-			index = chart_list.add_item("%s  —  %s" % [String(chart["song"]), _format_time(float(chart["play_time"]))])
+const GRADE_COLORS := {
+	"S": Color(1.0, 0.8, 0.2), "A": Color(0.3, 0.8, 1.0), "B": Color(0.3, 1.0, 0.4),
+	"C": Color(1.0, 0.9, 0.3), "D": Color(1.0, 0.6, 0.2), "F": Color(1.0, 0.35, 0.35),
+}
+const COL_TIME := 76
+const COL_SCORE := 110
+const COL_GRADE := 58
+
+var _rows: Array[Button] = []
+var _list_box: VBoxContainer
+
+## One scrolling list: a header, then a row per level (name, time, best score, grade).
+func _build_list_view() -> void:
+	chart_list.visible = false
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = chart_list.custom_minimum_size
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var holder := VBoxContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.add_theme_constant_override("separation", 6)
+	scroll.add_child(holder)
+	var head := MarginContainer.new()
+	head.add_theme_constant_override("margin_left", 14)
+	head.add_theme_constant_override("margin_right", 14)
+	head.add_child(_make_cells("LEVEL", "TIME", "BEST", "GRADE", true))
+	holder.add_child(head)
+	_list_box = VBoxContainer.new()
+	_list_box.add_theme_constant_override("separation", 6)
+	holder.add_child(_list_box)
+	chart_list.get_parent().add_child(scroll)
+	chart_list.get_parent().move_child(scroll, chart_list.get_index() + 1)
+	var title := get_node_or_null("Center/Panel/Margin/Content/Header/Title") as Label
+	if title != null:
+		title.text = "SELECT LEVEL"
+
+func _make_cells(name_text: String, time_text: String, score_text: String, grade_text: String, header: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var texts := [name_text, time_text, score_text, grade_text]
+	var widths := [0, COL_TIME, COL_SCORE, COL_GRADE]
+	for i in 4:
+		var l := Label.new()
+		l.text = texts[i]
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.clip_text = true
+		if i == 0:
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		else:
-			index = chart_list.add_item("%s  —  %d BPM  —  %s  —  %d notes" % [
-				String(chart["song"]),
-				int(chart["bpm"]),
-				_format_time(float(chart["duration"])),
-				int(chart["note_count"]),
-			])
-		chart_list.set_item_tooltip(index, String(chart["path"]))
+			l.custom_minimum_size.x = widths[i]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i < 3 else HORIZONTAL_ALIGNMENT_CENTER
+		if header:
+			l.add_theme_font_size_override("font_size", 11)
+			l.add_theme_color_override("font_color", Color(0.72, 0.65, 0.78))
+		elif i == 0:
+			l.add_theme_font_size_override("font_size", 17)
+		else:
+			l.add_theme_font_size_override("font_size", 15)
+		if not header and i == 3 and GRADE_COLORS.has(grade_text):
+			l.add_theme_color_override("font_color", GRADE_COLORS[grade_text])
+			l.add_theme_font_size_override("font_size", 20)
+		row.add_child(l)
+	return row
+
+func _populate_list() -> void:
+	for r in _rows:
+		r.queue_free()
+	_rows.clear()
+	for i in _charts.size():
+		var chart: Dictionary = _charts[i]
+		var best := SaveStore.get_best(String(chart["path"]))
+		var secs := float(chart["play_time"]) if chart.has("play_time") else float(chart["duration"])
+		var row := Button.new()
+		row.custom_minimum_size = Vector2(0, 46)
+		row.toggle_mode = true
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.tooltip_text = String(chart["path"])
+		var cells := _make_cells(String(chart["song"]), _format_time(secs),
+			_format_number(int(best["score"])) if not best.is_empty() else "—",
+			String(best["grade"]) if not best.is_empty() else "—", false)
+		cells.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+		row.add_child(cells)
+		row.focus_entered.connect(_on_item_selected.bind(i))
+		row.pressed.connect(_on_row_pressed.bind(i))
+		row.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.double_click and e.button_index == MOUSE_BUTTON_LEFT:
+				_on_item_activated(i))
+		_list_box.add_child(row)
+		_rows.append(row)
 
 	if _charts.is_empty():
-		chart_list.add_item("No charts found in res://charts/" if _is_debug_build else "No levels found")
-		chart_list.set_item_disabled(0, true)
 		btn_play.disabled = true
 		info_song.text = "No charts available" if _is_debug_build else "No levels available"
 		info_details.text = "Add a .json chart to res://charts/ or create one in the Chart Editor." if _is_debug_build else "Levels made in the Level Editor appear here."
 		return
 
-	chart_list.select(0)
 	_on_item_selected(0)
-	chart_list.grab_focus()
+	_rows[0].grab_focus()
+
+func _on_row_pressed(index: int) -> void:
+	_on_item_selected(index)
+	if Input.is_action_just_pressed("ui_accept"):   # Enter plays; a mouse click only selects
+		_on_play_pressed()
+
+func _format_number(n: int) -> String:
+	var t := str(n)
+	var out := ""
+	for i in t.length():
+		if i > 0 and (t.length() - i) % 3 == 0:
+			out += ","
+		out += t[i]
+	return out
 
 func _on_item_selected(index: int) -> void:
 	if index < 0 or index >= _charts.size():
@@ -162,12 +248,15 @@ func _on_item_selected(index: int) -> void:
 		return
 
 	_selected_index = index
+	for i in _rows.size():
+		_rows[i].set_pressed_no_signal(i == index)
 	var chart: Dictionary = _charts[index]
 	btn_play.disabled = false
 	info_song.text = String(chart["song"])
 
 	if bool(chart.get("is_level", false)):
-		info_details.text = "Time: %s" % _format_time(float(chart["play_time"]))
+		var best := SaveStore.get_best(String(chart["path"]))
+		info_details.text = "Time: %s" % _format_time(float(chart["play_time"])) + ("" if best.is_empty() else "   |   Best: %s  (%.1f%%)   |   Played %d×" % [_format_number(int(best["score"])), float(best["accuracy"]) * 100.0, int(best["plays"])])
 		return
 	var details := "BPM: %d   |   Duration: %s   |   Notes: %d" % [
 		int(chart["bpm"]),

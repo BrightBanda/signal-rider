@@ -65,10 +65,7 @@ func set_stats(stats: Dictionary) -> void:
 	stat_distance.text = "Distance: %.0f m" % distance
 	stat_time.text = "Time: %s" % _format_time(time_sec)
 
-	var grade := _calculate_grade(accuracy, signal_collected, signal_total)
-	# S is earned by finishing the song; a run that ran out of signal tops out at A.
-	if grade == "S" and not bool(stats.get("completed", false)):
-		grade = "A"
+	var grade := SaveStore.grade_for(stats)
 	grade_value.text = grade
 	grade_value.add_theme_color_override("font_color", _grade_color(grade))
 	if grade == "S":
