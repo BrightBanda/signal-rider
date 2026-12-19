@@ -362,13 +362,37 @@ func skip_to(distance: float, beat: float) -> void:
 				_state[last_before.id] = State.DONE
 			last_before = ev
 
+## An obstacle event places `count` copies `spacing` metres apart (default 1),
+## the same way fragments do. Spacing is in base metres, like all authored
+## distances, so a row keeps its beat spacing in fast sections.
 func _spawn_obstacle(ev: LevelEvent) -> void:
 	if obstacles_root == null:
 		return
+	var count := clampi(int(ev.params.get("count", 1)), 1, 40)
+	if count == 1:
+		_spawn_one_obstacle(ev)
+		return
+	var spacing := float(ev.params.get("spacing", 14.0))
+	var base := float(_base_distance.get(ev.id, ev.distance))
+	_spawned[ev.id] = null
+	for i in count:
+		var item := ev.duplicate_event(ev.id + 1000 * i)
+		item.distance = speed_map.base_to_real(base + spacing * i)
+		_spawn_one_obstacle(item)
+		if i == 0 and _spawned.has(item.id):
+			_spawned[ev.id] = _spawned[item.id]
+
+func _spawn_one_obstacle(ev: LevelEvent) -> void:
 	var kind := String(ev.params.get("kind", "rock"))
 	var size: Vector3 = OBSTACLE_SIZES.get(kind, OBSTACLE_SIZES["rock"])
 	if kind == "rock" and scenery != null:
 		_spawn_rock(ev, size)
+		return
+	if kind == "caravan":
+		_spawn_caravan(ev)
+		return
+	if kind == "cart":
+		_spawn_cart(ev)
 		return
 	if CarModels.has_model(kind):
 		_spawn_car_wreck(ev, kind)
@@ -413,6 +437,51 @@ func _spawn_car_wreck(ev: LevelEvent, kind: String) -> void:
 	NeonRim.apply_to(body)
 	obstacles_root.add_child(body)
 	body.global_position = Vector3(_lane_x(ev.lane), 0.5 + size.y * 0.5, -ev.distance)
+	_spawned[ev.id] = body
+
+## The hand cart: a modelled cart on a box collider the size of the old block.
+func _spawn_cart(ev: LevelEvent) -> void:
+	var size: Vector3 = OBSTACLE_SIZES["cart"]
+	var body := StaticBody3D.new()
+	body.name = "Level_cart_%d" % ev.id
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	shape.shape = bs
+	body.add_child(shape)
+	var visual := CartModel.build()
+	visual.position.y = -size.y * 0.5
+	visual.rotation.y = deg_to_rad(8.0) * (1.0 if ev.id % 2 == 0 else -1.0)
+	body.add_child(visual)
+	NeonRim.apply_to(body)
+	obstacles_root.add_child(body)
+	body.global_position = Vector3(_lane_x(ev.lane), 0.5 + size.y * 0.5, -ev.distance)
+	_spawned[ev.id] = body
+
+## A caravan parked across the road: it blocks two neighbouring lanes (the lane
+## it is placed in and the one to its right; in the right lane, the two on the
+## right). The model's length runs across the road.
+func _spawn_caravan(ev: LevelEvent) -> void:
+	var car := CarModels.build("caravan")
+	if car.is_empty():
+		return
+	var size: Vector3 = car["size"]
+	var left := mini(ev.lane, 1)
+	var centre_x := (_lane_x(left) + _lane_x(left + 1)) * 0.5
+	var body := StaticBody3D.new()
+	body.name = "Level_caravan_%d" % ev.id
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(size.z * 0.98, size.y, size.x * 0.95)   # long side across the road
+	shape.shape = bs
+	body.add_child(shape)
+	var visual := car["node"] as Node3D
+	visual.position.y = -size.y * 0.5
+	visual.rotation.y = PI * 0.5
+	body.add_child(visual)
+	NeonRim.apply_to(body)
+	obstacles_root.add_child(body)
+	body.global_position = Vector3(centre_x, 0.5 + size.y * 0.5, -ev.distance)
 	_spawned[ev.id] = body
 
 ## A rock is a real rock model on a box collider that matches its size.

@@ -173,6 +173,254 @@
 			"type": "animal_crossing"
 		},
 		{
+			"distance": 497.0,
+			"id": 24,
+			"lane": 0,
+			"params": {
+				"approach_speed": 20.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 523.0,
+			"id": 27,
+			"lane": 1,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 572.0,
+			"id": 29,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 572.0,
+			"id": 28,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 586.0,
+			"id": 30,
+			"lane": 0,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 586.0,
+			"id": 31,
+			"lane": 2,
+			"params": {
+				"kind": "rock"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 618.0,
+			"id": 32,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 644.0,
+			"id": 34,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 666.0,
+			"id": 35,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 718.0,
+			"id": 37,
+			"lane": 1,
+			"params": {
+				"count": 1.0,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 756.0,
+			"id": 36,
+			"lane": 2,
+			"params": {
+				"count": 1.0,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 785.0,
+			"id": 38,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 801.0,
+			"id": 42,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 820.0,
+			"id": 43,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 843.0,
+			"id": 45,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 869.0,
+			"id": 46,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 920.0,
+			"id": 47,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 941.0,
+			"id": 48,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 975.0,
+			"id": 41,
+			"length": 43.0,
+			"params": {
+				"direction": "right",
+				"strength": 0.5,
+				"tuck_reduction": 0.6
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "wind_zone"
+		},
+		{
+			"distance": 976.0,
+			"id": 40,
+			"lane": 0,
+			"params": {
+				"count": 8,
+				"kind": "rock",
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 976.0,
+			"id": 39,
+			"lane": 2,
+			"params": {
+				"count": 8,
+				"kind": "rock",
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
 			"beat": 387.424537443528,
 			"id": 5,
 			"params": {

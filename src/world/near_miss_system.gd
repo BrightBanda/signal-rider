@@ -107,9 +107,7 @@ func _candidate_still_valid(candidate: Node3D, from_lane: int, to_lane: int) -> 
 	var half := size * 0.5
 	var gap := float(bike.global_position.z) - (center.z + half.z)
 	var speed := maxf(float(bike.get_travel_speed()), 0.0)
-	var window_distance := clampf(speed * window_seconds,
-		min_window_distance, max_window_distance)
-	if gap < 0.0 or gap > window_distance:
+	if gap < 0.0 or gap > _window_for(candidate, speed):
 		return false
 	var corridor_half := 0.25 + edge_margin
 	if not _overlaps_corridor(center.x, half.x,
@@ -139,8 +137,6 @@ func _find_dodge_candidate(from_lane: int, to_lane: int) -> Node3D:
 		return null
 
 	var speed := maxf(float(bike.get_travel_speed()), 0.0)
-	var window_distance := clampf(speed * window_seconds,
-		min_window_distance, max_window_distance)
 	var bike_z := float(bike.global_position.z)
 	var from_x := float(bike.get_lane_center_x(from_lane))
 	var to_x := float(bike.get_lane_center_x(to_lane))
@@ -159,7 +155,7 @@ func _find_dodge_candidate(from_lane: int, to_lane: int) -> Node3D:
 		var half := size * 0.5
 		var front_z := center.z + half.z
 		var gap := bike_z - front_z
-		if gap < 0.0 or gap > window_distance:
+		if gap < 0.0 or gap > _window_for(child, speed):
 			continue
 
 		# The old lane must be the dangerous one.
@@ -203,10 +199,38 @@ func _overlaps_corridor(center_x: float, half_x: float,
 	return center_x + half_x > lane_x - corridor_half \
 		and center_x - half_x < lane_x + corridor_half
 
+## The just-in-time window in metres. A hazard that drives towards the bike
+## closes the gap faster, so its window grows with its speed (and shrinks for
+## one driving away).
+func _window_for(hazard: Node, bike_speed: float) -> float:
+	var closing := _closing_speed(hazard)
+	var relative := maxf(bike_speed + closing, 0.0)
+	return clampf(relative * window_seconds, min_window_distance,
+			max_window_distance + maxf(closing, 0.0) * window_seconds)
+
+## Moving hazards (oncoming cars, deer) carry their speed as metadata on their body.
+func _closing_speed(node: Node) -> float:
+	var n := node
+	while n != null:
+		if n.has_meta("closing_speed"):
+			return float(n.get_meta("closing_speed"))
+		n = n.get_parent()
+	return 0.0
+
+## The oncoming vehicles live under the level runtime, not the obstacle root.
+func _vehicle_root() -> Node:
+	var lr := get_tree().get_first_node_in_group("level_runtime")
+	if lr != null and "vehicles" in lr and lr.vehicles != null:
+		return lr.vehicles
+	return null
+
 ## Collect real collision boxes, including shapes nested inside obstacle scenes.
 func _collect_hazards(root: Node) -> Array[Node]:
 	var hazards: Array[Node] = []
 	_append_hazards(root, hazards)
+	var vehicles := _vehicle_root()
+	if vehicles != null:
+		_append_hazards(vehicles, hazards)
 	return hazards
 
 func _append_hazards(parent: Node, hazards: Array[Node]) -> void:

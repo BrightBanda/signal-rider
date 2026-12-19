@@ -48,7 +48,7 @@ func _spawn(ev: LevelEvent) -> void:
 	var car := CarModels.build(kind) if CarModels.has_model(kind) else {}
 	if not car.is_empty():
 		size = car["size"]
-	var lane := int(ev.params.get("lane", 1))
+	var lane := ev.lane
 	var towards := String(ev.params.get("direction", "towards_player")) == "towards_player"
 	
 	var body := AnimatableBody3D.new()
@@ -60,6 +60,9 @@ func _spawn(ev: LevelEvent) -> void:
 	shape.shape = box
 	body.add_child(shape)
 	add_child(body)
+	# Near-miss detection needs to know how fast this hazard comes at the bike.
+	var closing := float(ev.params.get("approach_speed", 15.0))
+	body.set_meta("closing_speed", closing if towards else -closing)
 	
 	var visual: Node3D = null
 	if not car.is_empty():

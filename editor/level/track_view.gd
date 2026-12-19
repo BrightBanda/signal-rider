@@ -176,7 +176,13 @@ func _rect_of(ev: LevelEvent) -> Rect2:
 	match ev.type:
 		"obstacle":
 			var w := 26.0
-			return Rect2(x - w * 0.5, _lane_y(ev.lane) + lh * 0.5 - 14.0, w, 28.0)
+			var row := 0.0
+			var n := int(ev.params.get("count", 1))
+			if n > 1:
+				row = maxf(_x(ev.distance + float(ev.params.get("spacing", 14.0)) * (n - 1)) - x, 0.0)
+			if String(ev.params.get("kind", "")) == "caravan":   # blocks two lanes
+				return Rect2(x - w * 0.5, _lane_y(mini(ev.lane, 1)) + 6.0, w + row, lh * 2.0 - 12.0)
+			return Rect2(x - w * 0.5, _lane_y(ev.lane) + lh * 0.5 - 14.0, w + row, 28.0)
 		"fragment":
 			var row := maxf(_x(ev.distance + float(ev.params.get("spacing", 6.0)) * (int(ev.params.get("count", 5)) - 1)) - x, 0.0)
 			return Rect2(x - 10.0, _lane_y(ev.lane) + lh * 0.5 - 11.0, row + 20.0, 22.0)
@@ -476,9 +482,16 @@ func _draw_event(ev: LevelEvent) -> void:
 		return
 	match ev.type:
 		"obstacle":
-			draw_rect(r.grow(2.0), Color(0, 0, 0, 0.7))
-			draw_rect(r, col)
-			draw_string(font, Vector2(r.position.x, r.position.y - 4), String(ev.params.get("kind", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
+			var count := int(ev.params.get("count", 1))
+			var step_px := _x(ev.distance + float(ev.params.get("spacing", 14.0))) - _x(ev.distance)
+			for k in maxi(count, 1):
+				var item := Rect2(r.position.x + step_px * k, r.position.y, 26.0, r.size.y)
+				draw_rect(item.grow(2.0), Color(0, 0, 0, 0.7))
+				draw_rect(item, col)
+			var kind_label := String(ev.params.get("kind", ""))
+			if count > 1:
+				kind_label += " x%d" % count
+			draw_string(font, Vector2(r.position.x, r.position.y - 4), kind_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
 		"fragment":
 			var cyf := r.position.y + r.size.y * 0.5
 			var spacing_px := _x(ev.distance + float(ev.params.get("spacing", 6.0))) - _x(ev.distance)

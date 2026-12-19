@@ -15,6 +15,7 @@ const MODELS := {
 	"range_rover": {"path": "res://src/props/Range Rover by IvOfficial - 8zk4o6nALW.glb", "length": 4.7},
 	"broken_car": {"path": "res://src/props/Broken Car by Quaternius - Y67erogmR9.glb", "length": 4.4},
 	"wrecked_car": {"path": "res://src/props/Wrecked Car by Google Data Arts Team - tOUw0DE3V2.glb", "length": 4.8},
+	"caravan": {"path": "res://src/props/Caravan by Poly by Google - 77t77GQMubf.glb", "length": 6.2},
 }
 
 static var _bounds: Dictionary = {}
@@ -35,6 +36,14 @@ static func build(key: String) -> Dictionary:
 	var holder := Node3D.new()
 	holder.name = "Car_" + key
 	holder.add_child(model)
+	if key == "wrecked_car":
+		# The model's own material is almost black; a rusty finish reads at night.
+		var rust := StandardMaterial3D.new()
+		rust.albedo_color = Color(0.42, 0.24, 0.16)
+		rust.roughness = 0.9
+		rust.metallic = 0.15
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_override = rust
 	model.scale = Vector3.ONE * s
 	var centre := box.get_center()
 	model.position = Vector3(-centre.x * s, -box.position.y * s, -centre.z * s)

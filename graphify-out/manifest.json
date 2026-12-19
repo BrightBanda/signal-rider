@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "levels/Monody-FatRat.json": {
-    "mtime": 1797592514.742247,
-    "seen": 1797592920.4880927,
-    "ast_hash": "e82b50b87287b9361253dab616b26afc",
+    "mtime": 1797674332.5085306,
+    "seen": 1797674601.7255206,
+    "ast_hash": "12bfe73254996c2b2f8552df1c105a0b",
     "semantic_hash": ""
   },
   "src/music/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3": {
@@ -249,6 +249,12 @@
     "mtime": 1797672608.755872,
     "seen": 1797672922.1728933,
     "ast_hash": "f980947b356c2059f248c4b5497caeed",
+    "semantic_hash": ""
+  },
+  "src/props/Caravan by Poly by Google - 77t77GQMubf_Caravan Texture.png": {
+    "mtime": 1797673583.8855798,
+    "seen": 1797673689.8053875,
+    "ast_hash": "d25eac695e9d2ce89d8c846e496ad7ca",
     "semantic_hash": ""
   },
   "package-lock.json": {

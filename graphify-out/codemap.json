@@ -859,13 +859,24 @@
   "src/world/car_models.gd": {
    "class": "CarModels",
    "extends": "RefCounted",
-   "lines": 98,
+   "lines": 107,
    "signals": [],
    "funcs": [
     "has_model",
     "build",
     "_model_bounds",
     "add_headlights"
+   ]
+  },
+  "src/world/cart_model.gd": {
+   "class": "CartModel",
+   "extends": "RefCounted",
+   "lines": 73,
+   "signals": [],
+   "funcs": [
+    "build",
+    "_box",
+    "_mat"
    ]
   },
   "src/world/environment_presets.gd": {
@@ -901,7 +912,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 451,
+   "lines": 520,
    "signals": [
     [
      "event_started",
@@ -938,7 +949,10 @@
     "_spawn_fragments",
     "skip_to",
     "_spawn_obstacle",
+    "_spawn_one_obstacle",
     "_spawn_car_wreck",
+    "_spawn_cart",
+    "_spawn_caravan",
     "_spawn_rock",
     "_handle_obstacle"
    ]
@@ -977,7 +991,7 @@
   "src/world/near_miss_system.gd": {
    "class": "NearMissSystem",
    "extends": "Node",
-   "lines": 272,
+   "lines": 296,
    "signals": [
     [
      "near_miss",
@@ -994,6 +1008,9 @@
     "_find_dodge_candidate",
     "_lane_clear_at",
     "_overlaps_corridor",
+    "_window_for",
+    "_closing_speed",
+    "_vehicle_root",
     "_collect_hazards",
     "_append_hazards",
     "_is_collidable_hazard",
@@ -1150,7 +1167,7 @@
   "src/world/vehicle_system.gd": {
    "class": "VehicleSystem",
    "extends": "Node",
-   "lines": 269,
+   "lines": 272,
    "signals": [
     [
      "vehicle_started",
@@ -1803,7 +1820,7 @@
   "editor/level/level_event_schema.gd": {
    "class": "LevelEventSchema",
    "extends": "RefCounted",
-   "lines": 160,
+   "lines": 162,
    "signals": [],
    "funcs": [
     "has_type",
@@ -1835,7 +1852,7 @@
   "editor/level/track_view.gd": {
    "class": "LevelTrackView",
    "extends": "Control",
-   "lines": 563,
+   "lines": 576,
    "signals": [
     [
      "place_requested",
@@ -4193,6 +4210,7 @@
    "AnimalSystem",
    "Bike",
    "CarModels",
+   "CartModel",
    "EnvironmentSystem",
    "HUD",
    "LevelData",
