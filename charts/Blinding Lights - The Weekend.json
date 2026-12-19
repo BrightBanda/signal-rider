@@ -1,0 +1,403 @@
+{
+	"author": "",
+	"bpm": 120.0,
+	"clip_end_sec": 97.809121520604,
+	"clip_start_sec": 21.940873221216,
+	"created_timestamp": 1797685808,
+	"modified_timestamp": 1797690588,
+	"notes": [
+		{
+			"beat": 54.75,
+			"id": 54750,
+			"type": "short"
+		},
+		{
+			"beat": 55.25,
+			"id": 55250,
+			"type": "short"
+		},
+		{
+			"beat": 56.0,
+			"duration": 1.0,
+			"id": 56000,
+			"type": "long"
+		},
+		{
+			"beat": 60.5,
+			"id": 60250,
+			"type": "short"
+		},
+		{
+			"beat": 61.0,
+			"id": 61000,
+			"type": "short"
+		},
+		{
+			"beat": 61.5,
+			"id": 61750,
+			"type": "short"
+		},
+		{
+			"beat": 62.5,
+			"id": 62500,
+			"type": "short"
+		},
+		{
+			"beat": 64.0,
+			"duration": 1.0,
+			"id": 64000,
+			"type": "long"
+		},
+		{
+			"beat": 66.0,
+			"id": 66000,
+			"type": "short"
+		},
+		{
+			"beat": 66.5,
+			"id": 66500,
+			"type": "short"
+		},
+		{
+			"beat": 67.25,
+			"id": 67250,
+			"type": "short"
+		},
+		{
+			"beat": 68.25,
+			"id": 68250,
+			"type": "short"
+		},
+		{
+			"beat": 69.0,
+			"id": 68750,
+			"type": "short"
+		},
+		{
+			"beat": 69.5,
+			"id": 69500,
+			"type": "short"
+		},
+		{
+			"beat": 71.5,
+			"id": 71750,
+			"type": "short"
+		},
+		{
+			"beat": 73.0,
+			"id": 73000,
+			"type": "short"
+		},
+		{
+			"beat": 77.0,
+			"id": 77250,
+			"type": "short"
+		},
+		{
+			"beat": 78.75,
+			"duration": 1.5,
+			"id": 78750,
+			"type": "long"
+		},
+		{
+			"beat": 82.75,
+			"id": 82750,
+			"type": "short"
+		},
+		{
+			"beat": 84.0,
+			"id": 84000,
+			"type": "short"
+		},
+		{
+			"beat": 85.5,
+			"id": 85500,
+			"type": "short"
+		},
+		{
+			"beat": 86.5,
+			"id": 86750,
+			"type": "short"
+		},
+		{
+			"beat": 88.5,
+			"id": 88500,
+			"type": "short"
+		},
+		{
+			"beat": 88.75,
+			"id": 88750,
+			"type": "short"
+		},
+		{
+			"beat": 89.25,
+			"id": 89500,
+			"type": "short"
+		},
+		{
+			"beat": 90.0,
+			"id": 90000,
+			"type": "short"
+		},
+		{
+			"beat": 91.75,
+			"id": 91750,
+			"type": "short"
+		},
+		{
+			"beat": 94.25,
+			"id": 94250,
+			"type": "short"
+		},
+		{
+			"beat": 95.25,
+			"duration": 1.75,
+			"id": 95250,
+			"type": "long"
+		},
+		{
+			"beat": 99.5,
+			"id": 99500,
+			"type": "short"
+		},
+		{
+			"beat": 100.0,
+			"id": 100000,
+			"type": "short"
+		},
+		{
+			"beat": 100.75,
+			"id": 100750,
+			"type": "short"
+		},
+		{
+			"beat": 101.75,
+			"id": 102000,
+			"type": "short"
+		},
+		{
+			"beat": 103.0,
+			"id": 103000,
+			"type": "short"
+		},
+		{
+			"beat": 104.0,
+			"duration": 2.75,
+			"id": 104000,
+			"type": "long"
+		},
+		{
+			"beat": 107.75,
+			"id": 107750,
+			"type": "short"
+		},
+		{
+			"beat": 108.5,
+			"id": 108500,
+			"type": "short"
+		},
+		{
+			"beat": 109.25,
+			"id": 109250,
+			"type": "short"
+		},
+		{
+			"beat": 110.0,
+			"id": 110000,
+			"type": "short"
+		},
+		{
+			"beat": 110.5,
+			"duration": 2.25,
+			"id": 110500,
+			"type": "long"
+		},
+		{
+			"beat": 113.25,
+			"id": 113250,
+			"type": "short"
+		},
+		{
+			"beat": 114.25,
+			"id": 114250,
+			"type": "short"
+		},
+		{
+			"beat": 116.25,
+			"duration": 0.5,
+			"id": 116250,
+			"type": "long"
+		},
+		{
+			"beat": 117.5,
+			"duration": 0.5,
+			"id": 117500,
+			"type": "long"
+		},
+		{
+			"beat": 119.0,
+			"duration": 0.75,
+			"id": 119000,
+			"type": "long"
+		},
+		{
+			"beat": 120.25,
+			"duration": 0.75,
+			"id": 120250,
+			"type": "long"
+		},
+		{
+			"beat": 121.5,
+			"id": 121500,
+			"type": "short"
+		},
+		{
+			"beat": 123.0,
+			"duration": 5.5,
+			"id": 123000,
+			"type": "long"
+		},
+		{
+			"beat": 129.0,
+			"duration": 0.5,
+			"id": 129000,
+			"type": "long"
+		},
+		{
+			"beat": 130.0,
+			"id": 130000,
+			"type": "short"
+		},
+		{
+			"beat": 131.0,
+			"id": 131000,
+			"type": "short"
+		},
+		{
+			"beat": 131.5,
+			"duration": 2.0,
+			"id": 131500,
+			"type": "long"
+		},
+		{
+			"beat": 134.0,
+			"duration": 1.0,
+			"id": 134000,
+			"type": "long"
+		},
+		{
+			"beat": 136.0,
+			"id": 136000,
+			"type": "short"
+		},
+		{
+			"beat": 137.5,
+			"id": 137000,
+			"type": "short"
+		},
+		{
+			"beat": 139.5,
+			"duration": 1.0,
+			"id": 139500,
+			"type": "long"
+		},
+		{
+			"beat": 140.75,
+			"id": 140750,
+			"type": "short"
+		},
+		{
+			"beat": 141.25,
+			"id": 141250,
+			"type": "short"
+		},
+		{
+			"beat": 144.5,
+			"id": 144500,
+			"type": "short"
+		},
+		{
+			"beat": 145.0,
+			"id": 145000,
+			"type": "short"
+		},
+		{
+			"beat": 145.75,
+			"duration": 4.5,
+			"id": 145750,
+			"type": "long"
+		},
+		{
+			"beat": 150.5,
+			"duration": 1.0,
+			"id": 150500,
+			"type": "long"
+		},
+		{
+			"beat": 152.0,
+			"duration": 0.5,
+			"id": 152000,
+			"type": "long"
+		},
+		{
+			"beat": 152.75,
+			"duration": 0.75,
+			"id": 152750,
+			"type": "long"
+		},
+		{
+			"beat": 153.75,
+			"duration": 2.25,
+			"id": 153750,
+			"type": "long"
+		},
+		{
+			"beat": 156.25,
+			"duration": 1.0,
+			"id": 156250,
+			"type": "long"
+		},
+		{
+			"beat": 158.0,
+			"duration": 1.25,
+			"id": 158000,
+			"type": "long"
+		},
+		{
+			"beat": 160.0,
+			"id": 160000,
+			"type": "short"
+		},
+		{
+			"beat": 161.0,
+			"duration": 2.5,
+			"id": 161000,
+			"type": "long"
+		},
+		{
+			"beat": 165.0,
+			"id": 164250,
+			"type": "short"
+		},
+		{
+			"beat": 166.25,
+			"id": 165750,
+			"type": "short"
+		},
+		{
+			"beat": 167.5,
+			"id": 167250,
+			"type": "short"
+		}
+	],
+	"offset_sec": 0.0,
+	"song": "The Weeknd - Blinding Lights (Lyrics)(MP3_320K).mp3",
+	"song_length_beats": 400.057952880859,
+	"song_length_sec": 200.02897644043,
+	"song_path": "res://src/music/The Weeknd - Blinding Lights (Lyrics)(MP3_320K).mp3",
+	"time_signature": [
+		4.0,
+		4.0
+	],
+	"version": 1
+}

@@ -1,0 +1,727 @@
+{
+	"chart_path": "res://charts/Blinding Lights - The Weekend.json",
+	"environment": "natural",
+	"events": [
+		{
+			"distance": 150.0,
+			"id": 47,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 200.0,
+			"id": 48,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "wrecked_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 226.0,
+			"id": 49,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 275.0,
+			"id": 55,
+			"lane": 1,
+			"params": {
+				"count": 2,
+				"spacing": 16.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 275.0,
+			"id": 51,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 276.0,
+			"id": 52,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 289.0,
+			"id": 53,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 291.0,
+			"id": 54,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "wrecked_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 322.0,
+			"id": 58,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 359.0,
+			"id": 59,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 380.0,
+			"id": 61,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "wrecked_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 380.0,
+			"id": 63,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 401.0,
+			"id": 62,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 414.0,
+			"id": 65,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 470.0,
+			"id": 66,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 502.0,
+			"id": 68,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 503.0,
+			"id": 67,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 514.0,
+			"id": 69,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 515.0,
+			"id": 70,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "wrecked_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 583.0,
+			"id": 2,
+			"length": 61.0,
+			"params": {
+				"direction": "right",
+				"strength": 0.5,
+				"tuck_reduction": 0.6
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "wind_zone"
+		},
+		{
+			"distance": 591.0,
+			"id": 1,
+			"lane": 2,
+			"params": {
+				"count": 8,
+				"kind": "rock",
+				"spacing": 7.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 592.0,
+			"id": 3,
+			"lane": 1,
+			"params": {
+				"count": 5,
+				"spacing": 6.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "fragment"
+		},
+		{
+			"distance": 668.0,
+			"id": 4,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 736.0,
+			"id": 6,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 736.0,
+			"id": 5,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 750.0,
+			"id": 7,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 752.0,
+			"id": 8,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 764.0,
+			"id": 9,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 764.0,
+			"id": 10,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 847.0,
+			"id": 12,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 865.0,
+			"id": 13,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 881.0,
+			"id": 14,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 921.0,
+			"id": 15,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 981.0,
+			"id": 16,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1040.0,
+			"id": 18,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1040.0,
+			"id": 22,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1050.0,
+			"id": 23,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1050.0,
+			"id": 24,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1060.0,
+			"id": 25,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1060.0,
+			"id": 26,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1070.0,
+			"id": 27,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1070.0,
+			"id": 28,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1125.0,
+			"id": 31,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "away_from_player",
+				"trigger_lead": 85.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1192.0,
+			"id": 35,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1211.0,
+			"id": 37,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1211.0,
+			"id": 36,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1223.0,
+			"id": 38,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1223.0,
+			"id": 39,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1236.0,
+			"id": 40,
+			"lane": 0,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1236.0,
+			"id": 41,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1267.0,
+			"id": 42,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "caravan",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1300.0,
+			"id": 43,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "wrecked_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1341.0,
+			"id": 44,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "away_from_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1346.0,
+			"id": 45,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "away_from_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1381.0,
+			"id": 46,
+			"lane": 0,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"beat": 43.881746442432,
+			"id": 71,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "sunset",
+				"speed": 0.0,
+				"transition_beats": 4.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		},
+		{
+			"beat": 120.820391751255,
+			"id": 11,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "night",
+				"speed": 0.0,
+				"transition_beats": 4.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		},
+		{
+			"beat": 167.414499523109,
+			"id": 72,
+			"params": {
+				"mode": "gradual_after",
+				"preset": "neon",
+				"speed": 0.0,
+				"transition_beats": 4.0
+			},
+			"trigger": "MUSIC_BEAT",
+			"type": "environment_shift"
+		}
+	],
+	"id": "blinding_lights_the_weekend",
+	"name": "Blinding Lights - The Weekend",
+	"song_path": "res://src/music/The Weeknd - Blinding Lights (Lyrics)(MP3_320K).mp3",
+	"track_length": 2000.0,
+	"version": 1
+}

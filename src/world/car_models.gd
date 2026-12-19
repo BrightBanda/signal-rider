@@ -19,7 +19,7 @@ const MODELS := {
 	# No path: the first .glb in src/props whose name contains the keyword is used
 	# once you add one. Until then these kinds keep their plain built-in look.
 	"truck": {"keyword": "truck", "length": 8.5},
-	"dead_tree": {"path": "res://src/props/Dead tree by Poly by Google - aPFov1IaCWu.glb", "height": 5.5},
+	"dead_tree": {"path": "res://src/props/Dead tree by Poly by Google - aPFov1IaCWu.glb", "height": 7.2},   # long enough to span two lanes once it lies down
 	"cart": {"keyword": "cart", "length": 3.2},
 }
 

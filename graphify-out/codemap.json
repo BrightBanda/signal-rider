@@ -103,7 +103,7 @@
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 359,
+   "lines": 364,
    "signals": [
     [
      "game_over",
@@ -780,7 +780,7 @@
   "src/ui/menus/level_select.gd": {
    "class": "LevelSelect",
    "extends": "Control",
-   "lines": 289,
+   "lines": 292,
    "signals": [
     [
      "level_selected",
@@ -998,7 +998,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 534,
+   "lines": 540,
    "signals": [
     [
      "event_started",
@@ -1356,10 +1356,11 @@
   "editor/chart_editor.gd": {
    "class": "ChartEditor",
    "extends": "Control",
-   "lines": 1208,
+   "lines": 1231,
    "signals": [],
    "funcs": [
     "_ready",
+    "_reopen_after_preview",
     "_sync_snap_controls",
     "_on_snap_toggled",
     "_on_snap_division_selected",
@@ -1452,6 +1453,17 @@
     "_on_timeline_viewport_changed",
     "_sync_music_controls",
     "_refresh_chart_views"
+   ]
+  },
+  "editor/chart_preview.gd": {
+   "class": "ChartPreview",
+   "extends": "CanvasLayer",
+   "lines": 38,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "_input",
+    "_back"
    ]
   },
   "editor/components/audio_controls.gd": {
@@ -1591,7 +1603,7 @@
   "editor/components/editor_toolbar.gd": {
    "class": "EditorToolbar",
    "extends": "HBoxContainer",
-   "lines": 70,
+   "lines": 77,
    "signals": [
     [
      "menu_requested",
@@ -1627,6 +1639,10 @@
     ],
     [
      "preview_requested",
+     ""
+    ],
+    [
+     "preview_from_here_requested",
      ""
     ],
     [
@@ -3391,6 +3407,13 @@
    "editor/chart_editor.gd",
    "toolbar",
    "EditorToolbar",
+   "preview_from_here_requested",
+   "func"
+  ],
+  [
+   "editor/chart_editor.gd",
+   "toolbar",
+   "EditorToolbar",
    "stop_requested",
    "_on_stop"
   ],
@@ -3977,6 +4000,13 @@
   ],
   [
    "editor/components/editor_toolbar.gd",
+   "btn_here",
+   "Button",
+   "pressed",
+   "preview_from_here_requested.emit"
+  ],
+  [
+   "editor/components/editor_toolbar.gd",
    "btn_stop",
    "Button",
    "pressed",
@@ -4389,6 +4419,7 @@
   "src/core/game_manager.gd": [
    "Bike",
    "ChartData",
+   "ChartPreview",
    "EnvironmentPresets",
    "HUD",
    "LevelData",

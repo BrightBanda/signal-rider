@@ -16,6 +16,7 @@ signal load_audio_requested
 signal undo_requested
 signal redo_requested
 signal preview_requested
+signal preview_from_here_requested
 signal stop_requested
 
 @onready var btn_menu: Button = $Menu
@@ -42,6 +43,12 @@ func _ready() -> void:
 	btn_undo.pressed.connect(undo_requested.emit)
 	btn_redo.pressed.connect(redo_requested.emit)
 	btn_preview.pressed.connect(preview_requested.emit)
+	var btn_here := Button.new()
+	btn_here.text = "▶ From Here"
+	btn_here.tooltip_text = "Preview starting at the playhead"
+	btn_preview.get_parent().add_child(btn_here)
+	btn_preview.get_parent().move_child(btn_here, btn_preview.get_index() + 1)
+	btn_here.pressed.connect(preview_from_here_requested.emit)
 	btn_stop.pressed.connect(stop_requested.emit)
 	btn_undo.disabled = true
 	btn_redo.disabled = true

@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "levels/level_1.json": {
-    "mtime": 1797598970.9579623,
-    "seen": 1797600446.7661178,
-    "ast_hash": "fb4639fcc3e5149077dcbbe3a0b1eb14",
+    "mtime": 1797685794.8165228,
+    "seen": 1797686584.049219,
+    "ast_hash": "fbf3e8529f6fe34000517d73a4bb8f10",
     "semantic_hash": ""
   },
   "assets/ui/icon_waveform.png": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "levels/Monody-FatRat.json": {
-    "mtime": 1797676623.5687191,
-    "seen": 1797678949.8592415,
-    "ast_hash": "cea3381cd05a3c683c6511d6e131cf2d",
+    "mtime": 1797684848.555431,
+    "seen": 1797685365.8233645,
+    "ast_hash": "6c50b9986d7f32c1656b62f60113b9c7",
     "semantic_hash": ""
   },
   "src/music/Martin Garrix - Animals (Official Lyrics Video)(MP3_320K).mp3": {
@@ -309,6 +309,12 @@
     "mtime": 1797682599.4356349,
     "seen": 1797683276.0013363,
     "ast_hash": "a15348e7fb24e3de8160a205686d46db",
+    "semantic_hash": ""
+  },
+  "charts/Blinding Lights - The Weekend.json": {
+    "mtime": 1797686353.4316003,
+    "seen": 1797686584.0492067,
+    "ast_hash": "2af628581f2db2fda7298c6d36d1cd17",
     "semantic_hash": ""
   },
   "package-lock.json": {

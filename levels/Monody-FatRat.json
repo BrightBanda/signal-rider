@@ -197,8 +197,8 @@
 		},
 		{
 			"distance": 572.0,
-			"id": 28,
-			"lane": 2,
+			"id": 29,
+			"lane": 0,
 			"params": {
 				"kind": "rock"
 			},
@@ -207,8 +207,8 @@
 		},
 		{
 			"distance": 572.0,
-			"id": 29,
-			"lane": 0,
+			"id": 28,
+			"lane": 2,
 			"params": {
 				"kind": "rock"
 			},
@@ -419,6 +419,290 @@
 			},
 			"trigger": "WORLD_DISTANCE",
 			"type": "obstacle"
+		},
+		{
+			"distance": 1078.0,
+			"id": 50,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1078.0,
+			"id": 49,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "broken_car",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1123.0,
+			"id": 53,
+			"lane": 1,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1123.0,
+			"id": 52,
+			"lane": 2,
+			"params": {
+				"count": 1,
+				"kind": "rock",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1159.0,
+			"id": 56,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "cart",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1201.0,
+			"id": 54,
+			"lane": 0,
+			"params": {
+				"approach_speed": 20.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1244.0,
+			"id": 55,
+			"lane": 0,
+			"params": {
+				"count": 1,
+				"kind": "dead_tree",
+				"spacing": 14.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1291.0,
+			"id": 59,
+			"lane": 1,
+			"params": {
+				"approach_speed": 10.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1334.0,
+			"id": 57,
+			"lane": 2,
+			"params": {
+				"count": 8,
+				"kind": "rock",
+				"spacing": 5.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1336.0,
+			"id": 58,
+			"lane": 0,
+			"params": {
+				"count": 8,
+				"kind": "rock",
+				"spacing": 5.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "obstacle"
+		},
+		{
+			"distance": 1400.0,
+			"id": 60,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1421.0,
+			"id": 61,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1440.0,
+			"id": 62,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1460.0,
+			"id": 63,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "right_to_left",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1500.0,
+			"id": 64,
+			"lane": 0,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1503.0,
+			"id": 65,
+			"lane": 2,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1530.0,
+			"id": 66,
+			"lane": 1,
+			"params": {
+				"approach_speed": 12.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "truck"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1561.0,
+			"id": 68,
+			"lane": 1,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1594.0,
+			"id": 69,
+			"lane": 1,
+			"params": {
+				"approach_speed": 15.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "range_rover"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1616.0,
+			"id": 70,
+			"lane": 1,
+			"params": {
+				"approach_speed": 25.0,
+				"direction": "towards_player",
+				"trigger_lead": 60.0,
+				"vehicle": "nissan"
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "oncoming_vehicle"
+		},
+		{
+			"distance": 1651.0,
+			"id": 71,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1660.0,
+			"id": 72,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
+		},
+		{
+			"distance": 1673.0,
+			"id": 73,
+			"params": {
+				"animal": "goat",
+				"crossing_speed": 6.0,
+				"direction": "left_to_right",
+				"trigger_lead": 40.0
+			},
+			"trigger": "WORLD_DISTANCE",
+			"type": "animal_crossing"
 		},
 		{
 			"beat": 387.424537443528,

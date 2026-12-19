@@ -124,6 +124,11 @@ func _load_session_chart() -> void:
 		return
 
 	_apply_chart(chart, not preview_path.is_empty())
+	if not preview_path.is_empty():
+		add_child(ChartPreview.new())
+		var from_sec := float(ProjectSettings.get_setting("signal_rider/preview_start_sec", -1.0))
+		if from_sec > 0.0 and music is MusicConductor:
+			(music as MusicConductor).begin_clip(from_sec, (music as MusicConductor).clip_end_sec)
 
 ## Play a level from the Level Editor: its chart supplies the song and notes,
 ## and a LevelRuntime plays its world and music events on top.

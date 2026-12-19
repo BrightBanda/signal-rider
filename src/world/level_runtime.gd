@@ -485,17 +485,23 @@ func _spawn_caravan(ev: LevelEvent, key: String = "caravan") -> void:
 	if key == "caravan":
 		bs.size = Vector3(size.z * 0.98, size.y, size.x * 0.95)   # long side across the road
 	else:
-		bs.size = Vector3(maxf(size.x, 5.0), size.y, maxf(size.z, 1.5))   # a tree spans both lanes
+		bs.size = Vector3(size.y, size.x, maxf(size.z, 1.5))   # a fallen tree: its height lies across the road
 	shape.shape = bs
 	body.add_child(shape)
 	var visual := car["node"] as Node3D
+	var rest := size.y * 0.5          # half the height of the box, for sitting on the road
 	visual.position.y = -size.y * 0.5
 	if key == "caravan":
 		visual.rotation.y = PI * 0.5
+	elif key == "dead_tree":
+		# Laid on its side: the trunk runs across both lanes, the crown to the left.
+		visual.rotation.z = PI * 0.5
+		visual.position = Vector3(size.y * 0.5, 0.0, 0.0)
+		rest = size.x * 0.5
 	body.add_child(visual)
 	NeonRim.apply_to(body)
 	obstacles_root.add_child(body)
-	body.global_position = Vector3(centre_x, 0.5 + size.y * 0.5, -ev.distance)
+	body.global_position = Vector3(centre_x, 0.5 + rest, -ev.distance)
 	_spawned[ev.id] = body
 
 ## A rock is a real rock model on a box collider that matches its size.

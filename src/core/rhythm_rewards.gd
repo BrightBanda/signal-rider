@@ -28,10 +28,10 @@ extends Node
 # Reward table (playtest revision):
 #   Perfect short note      +8% speed, +2% orb
 #   Early/late short note   +2% speed, -3% orb
-#   Missed note              0% speed, -5% orb
+#   Missed note              0% speed, -10% orb
 #   Completed long note    +20% speed, +8% orb
-#   Broken long note        -5% speed, -3% orb
-#   Unmatched/spam press     0% speed, -2% orb
+#   Broken long note        -5% speed, -6% orb
+#   Unmatched/spam press     0% speed, -5% orb
 #
 # The orb penalties are deliberate: a health bar that only drains over time
 # cannot teach rhythm, so careless taps and missed notes cost signal. The
@@ -95,18 +95,18 @@ signal perfect_hit()
 @export_range(-20.0, 20.0, 0.5) var early_late_short_orb_pct: float = -3.0
 
 ## Missed note: the note passed without an input and the orb pays for it.
-@export_range(-20.0, 20.0, 0.5) var missed_note_orb_pct: float = -5.0
+@export_range(-20.0, 20.0, 0.5) var missed_note_orb_pct: float = -10.0
 
 ## An unmatched pedal press: no note was within the outer timing window. This
 ## is the anti-spam cost; its speed effect is zero because Bike already applied
 ## the press's base stroke.
-@export_range(-20.0, 20.0, 0.5) var tap_spam_orb_pct: float = -2.0
+@export_range(-20.0, 20.0, 0.5) var tap_spam_orb_pct: float = -5.0
 
 ## Held a long note to its end.
 @export_range(-20.0, 20.0, 0.5) var long_complete_orb_pct: float = 8.0
 
 ## Released a long note early ("broken long note").
-@export_range(-20.0, 20.0, 0.5) var long_broken_orb_pct: float = -3.0
+@export_range(-20.0, 20.0, 0.5) var long_broken_orb_pct: float = -6.0
 
 @export_group("Score Settings")
 
@@ -120,13 +120,13 @@ signal perfect_hit()
 @export var long_complete_score: int = 500
 
 ## Score penalty for missed note.
-@export var missed_note_penalty: int = 50
+@export var missed_note_penalty: int = 150
 
 ## Score penalty for early release of long note.
-@export var long_broken_penalty: int = 100
+@export var long_broken_penalty: int = 200
 
 ## Score penalty for spam tap.
-@export var tap_spam_penalty: int = 25
+@export var tap_spam_penalty: int = 75
 
 @export_group("Debug")
 

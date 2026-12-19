@@ -37,6 +37,7 @@ var _p_start_beat: float = 0.0
 var _p_start_msec: int = 0
 var _p_start_audio_sec: float = 0.0
 var _pending_preview: bool = false
+var _preview_start: float = -1.0   # seconds; -1 = from the beginning
 
 func _ready() -> void:
 	# Connect audio player signals
@@ -58,6 +59,7 @@ func _ready() -> void:
 	toolbar.undo_requested.connect(_on_undo)
 	toolbar.redo_requested.connect(_on_redo)
 	toolbar.preview_requested.connect(_on_preview)
+	toolbar.preview_from_here_requested.connect(func() -> void: _on_preview(true))
 	toolbar.stop_requested.connect(_on_stop)
 
 	# Connect timeline signals
@@ -127,7 +129,23 @@ func _ready() -> void:
 	# Set up input handling
 	_set_up_shortcuts()
 
+	_reopen_after_preview()
 	print("Chart Editor ready")
+
+## Coming back from a preview (Esc): reopen the chart that was being edited,
+## with the playhead where it was.
+func _reopen_after_preview() -> void:
+	var path := String(ProjectSettings.get_setting("signal_rider/editor_return_chart", ""))
+	if path.is_empty():
+		return
+	var pos := float(ProjectSettings.get_setting("signal_rider/editor_return_pos", 0.0))
+	ProjectSettings.set_setting("signal_rider/editor_return_chart", "")
+	if not FileAccess.file_exists(path):
+		return
+	_on_chart_file_selected(path)
+	timeline.set_playhead_position(pos)
+	if audio_player.has_method("seek"):
+		audio_player.seek(pos)
 
 func _sync_snap_controls() -> void:
 	note_inspector.sync_snap(editor_state.snap_enabled, editor_state.snap_division)
@@ -806,9 +824,10 @@ func _refresh_views_after_history_change() -> void:
 		note_inspector.set_note(null)
 	_refresh_chart_views()
 
-func _on_preview() -> void:
+func _on_preview(from_here: bool = false) -> void:
 	if _current_chart == null:
 		return
+	_preview_start = timeline.get_playhead_position() if from_here else -1.0
 
 	# Validate chart before preview.
 	if not _validate_chart():
@@ -833,6 +852,10 @@ func _launch_preview(already_saved: bool = false) -> void:
 	# main menu. GameManager consumes it when the gameplay scene starts.
 	ProjectSettings.set_setting("signal_rider/preview_chart", _current_chart_path)
 	ProjectSettings.set_setting("signal_rider/preview_from_editor", true)
+	ProjectSettings.set_setting("signal_rider/preview_start_sec", _preview_start)
+	# Esc in the preview reopens this chart where we left off.
+	ProjectSettings.set_setting("signal_rider/editor_return_chart", _current_chart_path)
+	ProjectSettings.set_setting("signal_rider/editor_return_pos", timeline.get_playhead_position())
 
 	print("Previewing chart: %s" % _current_chart_path)
 	GameLoader.load_scene("res://src/main.tscn", "Preparing preview...", GameLoader.assets_for_session())
