@@ -67,7 +67,15 @@ func _ready() -> void:
 		if not rider.stunned.is_connected(_on_bike_stunned):
 			rider.stunned.connect(_on_bike_stunned)
 	
+	if get_node_or_null("../SfxPlayer") == null:
+		var sfx := SfxPlayer.new()
+		sfx.name = "SfxPlayer"
+		get_parent().add_child.call_deferred(sfx)
+
 	_run_start_time = Time.get_ticks_msec() / 1000.0
+	# The run's clock starts when the loading screen lets go, not when the scene was built.
+	if GameLoader.holding:
+		GameLoader.finished.connect(func() -> void: _run_start_time = Time.get_ticks_msec() / 1000.0, CONNECT_ONE_SHOT)
 
 	print("Signal Rider — Phases 1–7: Bicycle + Rhythm + Signal Orb")
 	print("Controls: A/D = change lane, P = pedal stroke on the beat (hold for long notes), S = tuck, R = restart")
@@ -318,7 +326,7 @@ func is_game_over() -> bool:
 
 func restart() -> void:
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	GameLoader.reload_current()
 
 func go_to_main_menu() -> void:
 	get_tree().paused = false
@@ -327,4 +335,4 @@ func go_to_main_menu() -> void:
 		return
 	if bool(ProjectSettings.get_setting("signal_rider/preview_from_editor", false)):
 		_clear_preview_settings()
-	get_tree().change_scene_to_file("res://src/ui/menus/main_menu.tscn")
+	GameLoader.load_scene(GameLoader.MENU_SCENE, "Back to the menu...")

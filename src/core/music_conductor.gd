@@ -257,10 +257,10 @@ func set_bpm(new_bpm: float) -> void:
 		hold_if_loading()
 
 ## While the loading screen is up the song must stay silent and frozen. Call
-## right after play(); LoadingScreen calls release_hold() when it is gone.
+## right after play(); GameLoader calls release_hold() when the screen is gone.
 var _held: bool = false
 func hold_if_loading() -> void:
-	if LoadingScreen.active and playing:
+	if GameLoader.holding and playing:
 		stream_paused = true
 		_held = true
 
@@ -269,7 +269,8 @@ func release_hold() -> void:
 		return
 	_held = false
 	stream_paused = false
-	seek(clip_start_sec)
+	if clip_start_sec > 0.0:
+		seek(clip_start_sec)   # a seek into an mp3 is slow, so only when the clip starts later
 	_last_pos = -1.0
 	if clip_start_sec > 0.0:
 		_beat_emitted = int(floor((clip_start_sec - chart_offset_sec) * bpm / 60.0)) - 1

@@ -20,7 +20,7 @@ static func is_active() -> bool:
 
 static func start(tree: SceneTree, state: Dictionary) -> void:
 	session = state
-	tree.change_scene_to_file(GAME_SCENE)
+	GameLoader.load_scene(GAME_SCENE, "Preparing preview...", GameLoader.assets_for_session())
 
 static func back_to_editor(tree: SceneTree) -> void:
 	tree.paused = false

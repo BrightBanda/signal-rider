@@ -88,6 +88,8 @@ func _process(delta: float) -> void:
 	_update_feedback(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GameLoader.holding:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if _game_over_menu != null or _pause_menu != null:

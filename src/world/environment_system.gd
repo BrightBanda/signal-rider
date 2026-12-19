@@ -33,9 +33,13 @@ var lane_mats: Array[StandardMaterial3D] = []
 var _extra_lines: Array[MeshInstance3D] = []
 var sky_mat: ShaderMaterial = null
 var headlight: BikeHeadlight = null
+const REFRESH_FRAMES := 20
 var pattern: AfricanPattern = null
 var current_look: Dictionary = {}
 var _shifts: Array[LevelEvent] = []
+var _segs: Array = []            # the look timeline, built once: {start, end, from, to}
+var _cursor: int = 0             # segments already fully passed
+var _idle_frames: int = 0        # frames since the look was last applied
 var _base: Dictionary = {}
 var _forced_beat: float = NAN    # tests
 
@@ -48,6 +52,7 @@ func setup(p_level: LevelData, p_conductor: MusicConductor, scene: Node) -> void
 			_shifts.append(ev)
 	_shifts.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return a.beat < b.beat)
 	_base = EnvironmentPresets.get_preset(level.environment)
+	_build_timeline()
 	_bind_scene(scene)
 	apply_look(_base)
 
@@ -119,10 +124,20 @@ func _process(_delta: float) -> void:
 		if conductor == null or not conductor.playing:
 			return
 		beat = conductor.get_beat_position()
-	apply_look(look_at_beat(beat))
+	var look := look_at_beat(beat)
+	# Between shifts the look is the same dictionary every frame, so there is
+	# nothing to apply. It is still refreshed now and then so objects that
+	# appeared later (ramps, road edges) pick it up.
+	_idle_frames += 1
+	if is_same(look, current_look) and _idle_frames < REFRESH_FRAMES:
+		return
+	_idle_frames = 0
+	apply_look(look)
 
-## The look at a song beat. Pure: depends only on the shifts and the beat.
-func look_at_beat(beat: float) -> Dictionary:
+## Work out every shift's start, end and the looks on either side of it once.
+func _build_timeline() -> void:
+	_segs.clear()
+	_cursor = 0
 	var current := _base
 	for ev in _shifts:
 		var target := EnvironmentPresets.get_preset(String(ev.params.get("preset", "neon")))
@@ -134,12 +149,22 @@ func look_at_beat(beat: float) -> Dictionary:
 			end = ev.beat + tb
 		elif tb > 0.0 and mode == "gradual_before":
 			start = ev.beat - tb
-		if beat >= end:
-			current = target
-		elif beat > start:
-			return EnvironmentPresets.blend(current, target, (beat - start) / (end - start))
-		else:
-			break
+		_segs.append({"start": start, "end": end, "from": current, "to": target})
+		current = target
+
+## The look at a song beat. Pure: depends only on the shifts and the beat.
+func look_at_beat(beat: float) -> Dictionary:
+	# Resume from the last segment passed; the beat normally only moves forward.
+	if _cursor > 0 and beat < float(_segs[_cursor - 1]["end"]):
+		_cursor = 0
+	var current: Dictionary = _base if _cursor == 0 else _segs[_cursor - 1]["to"]
+	while _cursor < _segs.size() and beat >= float(_segs[_cursor]["end"]):
+		current = _segs[_cursor]["to"]
+		_cursor += 1
+	if _cursor < _segs.size():
+		var seg: Dictionary = _segs[_cursor]
+		if beat > float(seg["start"]):
+			return EnvironmentPresets.blend(current, seg["to"], (beat - float(seg["start"])) / (float(seg["end"]) - float(seg["start"])))
 	return current
 
 func apply_look(look: Dictionary) -> void:

@@ -76,9 +76,11 @@ func step(delta: float) -> void:
 		# Strongest wind decides the direction; strengths from overlapping
 		# zones add up.
 		var rate := 0.0
+		var full_rate := 0.0   # what the wind would add to an untucked rider
 		var best: LevelEvent = _active[0]
 		for ev in _active:
 			var strength := float(ev.params.get("strength", 0.5))
+			full_rate += strength
 			if tucking:
 				strength *= 1.0 - clampf(float(ev.params.get("tuck_reduction", 0.6)), 0.0, 1.0)
 			rate += strength
@@ -90,14 +92,24 @@ func step(delta: float) -> void:
 			pressure = maxf(0.0, pressure + (rate - TUCK_DRAIN) * delta)
 		else:
 			pressure += rate * delta
-		if pressure >= PUSH_THRESHOLD:
+		if pressure >= _threshold_for(best, full_rate):
 			pressure = 0.0
 			var dir := 1 if String(best.params.get("direction", "right")) == "right" else -1
 			if bike.push_lane(dir):
 				push_count += 1
 				pushed.emit(dir)
 	if not is_equal_approx(before, pressure):
-		pressure_changed.emit(clampf(pressure / PUSH_THRESHOLD, 0.0, 1.0))
+		pressure_changed.emit(clampf(pressure / (_threshold_for(_active[0], 1.0) if not _active.is_empty() else PUSH_THRESHOLD), 0.0, 1.0))
+
+## Pressure needed for a push. The bike now rides at a steady song-locked speed
+## (about 20 m/s), so a short zone lasts only a second or two. The threshold is
+## capped so an untucked rider is always shoved at least once, well before the
+## zone ends; a tucked rider still holds the lane because the tuck sheds
+## pressure faster than the wind adds it.
+func _threshold_for(ev: LevelEvent, full_rate: float) -> float:
+	var speed := maxf(bike.get_travel_speed(), 1.0)
+	var zone_seconds := maxf(ev.length, 1.0) / speed
+	return clampf(0.45 * zone_seconds * maxf(full_rate, 0.05), 0.25, PUSH_THRESHOLD)
 
 # Visual-only animation of the floor chevrons: they slide in the wind's push
 # direction and gently pulse. Never called from step(), so it cannot affect

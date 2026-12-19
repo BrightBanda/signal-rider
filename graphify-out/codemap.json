@@ -2,6 +2,10 @@
  "main_scene": "res://src/ui/menus/main_menu.tscn",
  "autoloads": [
   [
+   "GameLoader",
+   "res://src/core/game_loader.gd"
+  ],
+  [
    "FullscreenHotkey",
    "res://src/core/fullscreen_toggle.gd"
   ],
@@ -11,6 +15,32 @@
   ]
  ],
  "scripts": {
+  "src/audio/sfx_bank.gd": {
+   "class": "SfxBank",
+   "extends": "RefCounted",
+   "lines": 146,
+   "signals": [],
+   "funcs": [
+    "warm",
+    "get_stream",
+    "_synth",
+    "_gen",
+    "_to_pcm16"
+   ]
+  },
+  "src/audio/sfx_player.gd": {
+   "class": "SfxPlayer",
+   "extends": "Node",
+   "lines": 108,
+   "signals": [],
+   "funcs": [
+    "_ready",
+    "play",
+    "_wire",
+    "_on_note",
+    "_process"
+   ]
+  },
   "src/core/beat_chart.gd": {
    "class": "BeatChart",
    "extends": "RefCounted",
@@ -46,10 +76,32 @@
     "toggle"
    ]
   },
+  "src/core/game_loader.gd": {
+   "class": null,
+   "extends": "Node",
+   "lines": 196,
+   "signals": [
+    [
+     "finished",
+     ""
+    ]
+   ],
+   "funcs": [
+    "_ready",
+    "load_scene",
+    "reload_current",
+    "_run",
+    "_finish",
+    "_expects_level",
+    "assets_for_session",
+    "_add_unique",
+    "_resolve_audio"
+   ]
+  },
   "src/core/game_manager.gd": {
    "class": "GameManager",
    "extends": "Node",
-   "lines": 331,
+   "lines": 339,
    "signals": [
     [
      "game_over",
@@ -90,7 +142,7 @@
   "src/core/music_conductor.gd": {
    "class": "MusicConductor",
    "extends": "AudioStreamPlayer",
-   "lines": 369,
+   "lines": 370,
    "signals": [
     [
      "beat",
@@ -325,7 +377,7 @@
   "src/player/bike.gd": {
    "class": "Bike",
    "extends": "CharacterBody3D",
-   "lines": 633,
+   "lines": 635,
    "signals": [
     [
      "crashed",
@@ -406,7 +458,7 @@
   "src/player/pedal_input.gd": {
    "class": "PedalInput",
    "extends": "Node",
-   "lines": 112,
+   "lines": 114,
    "signals": [
     [
      "pedal_pressed",
@@ -599,7 +651,7 @@
   "src/ui/hud/hud.gd": {
    "class": "HUD",
    "extends": "CanvasLayer",
-   "lines": 332,
+   "lines": 334,
    "signals": [
     [
      "pause_requested",
@@ -650,15 +702,13 @@
   "src/ui/loading/loading_screen.gd": {
    "class": "LoadingScreen",
    "extends": "Control",
-   "lines": 95,
+   "lines": 48,
    "signals": [],
    "funcs": [
-    "go_to_scene",
     "_ready",
-    "_begin",
     "_process",
-    "_wait_for_scene",
-    "set_progress"
+    "set_status",
+    "set_fraction"
    ]
   },
   "src/ui/loading/loading_spinner.gd": {
@@ -674,7 +724,7 @@
   "src/ui/menus/game_over.gd": {
    "class": "GameOver",
    "extends": "Control",
-   "lines": 113,
+   "lines": 122,
    "signals": [
     [
      "retry_requested",
@@ -859,24 +909,14 @@
   "src/world/car_models.gd": {
    "class": "CarModels",
    "extends": "RefCounted",
-   "lines": 107,
+   "lines": 133,
    "signals": [],
    "funcs": [
     "has_model",
+    "model_path",
     "build",
     "_model_bounds",
     "add_headlights"
-   ]
-  },
-  "src/world/cart_model.gd": {
-   "class": "CartModel",
-   "extends": "RefCounted",
-   "lines": 73,
-   "signals": [],
-   "funcs": [
-    "build",
-    "_box",
-    "_mat"
    ]
   },
   "src/world/environment_presets.gd": {
@@ -892,7 +932,7 @@
   "src/world/environment_system.gd": {
    "class": "EnvironmentSystem",
    "extends": "Node",
-   "lines": 188,
+   "lines": 213,
    "signals": [
     [
      "look_changed",
@@ -905,6 +945,7 @@
     "_add_lane_lights",
     "handle",
     "_process",
+    "_build_timeline",
     "look_at_beat",
     "apply_look"
    ]
@@ -912,7 +953,7 @@
   "src/world/level_runtime.gd": {
    "class": "LevelRuntime",
    "extends": "Node",
-   "lines": 520,
+   "lines": 530,
    "signals": [
     [
      "event_started",
@@ -934,6 +975,7 @@
     "_init_vehicles",
     "_physics_process",
     "_current_beat",
+    "_build_schedule",
     "update",
     "start_distance",
     "_end_distance",
@@ -942,7 +984,6 @@
     "_log_event",
     "get_state",
     "_prepare_world",
-    "_spawn_if_near",
     "_lane_x",
     "_apply_speed_map",
     "_on_bike_crashed",
@@ -951,7 +992,6 @@
     "_spawn_obstacle",
     "_spawn_one_obstacle",
     "_spawn_car_wreck",
-    "_spawn_cart",
     "_spawn_caravan",
     "_spawn_rock",
     "_handle_obstacle"
@@ -1167,7 +1207,7 @@
   "src/world/vehicle_system.gd": {
    "class": "VehicleSystem",
    "extends": "Node",
-   "lines": 272,
+   "lines": 274,
    "signals": [
     [
      "vehicle_started",
@@ -1235,7 +1275,7 @@
   "src/world/wind_system.gd": {
    "class": "WindSystem",
    "extends": "Node",
-   "lines": 222,
+   "lines": 234,
    "signals": [
     [
      "wind_started",
@@ -1260,6 +1300,7 @@
     "handle",
     "_physics_process",
     "step",
+    "_threshold_for",
     "_process",
     "_show_marker",
     "_build_marker",
@@ -1270,7 +1311,7 @@
   "editor/chart_editor.gd": {
    "class": "ChartEditor",
    "extends": "Control",
-   "lines": 1213,
+   "lines": 1208,
    "signals": [],
    "funcs": [
     "_ready",
@@ -2434,6 +2475,97 @@
  },
  "connects": [
   [
+   "src/audio/sfx_player.gd",
+   "bike",
+   null,
+   "crashed",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "bike",
+   null,
+   "jumped",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "bike",
+   null,
+   "stunned",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "pedal",
+   null,
+   "pedal_pressed",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "judge",
+   null,
+   "note_resolved",
+   "_on_note"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "judge",
+   null,
+   "note_hold_started",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "judge",
+   null,
+   "tap_ignored",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "_signal_system",
+   "Node",
+   "near_miss",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "_signal_system",
+   "Node",
+   "picked_up",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "_signal_system",
+   "Node",
+   "fragment_collected",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "_signal_system",
+   "Node",
+   "died",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "runtime.wind",
+   null,
+   "wind_started",
+   "func"
+  ],
+  [
+   "src/audio/sfx_player.gd",
+   "runtime",
+   null,
+   "event_started",
+   "func"
+  ],
+  [
    "src/core/game_manager.gd",
    "hud",
    null,
@@ -2467,6 +2599,13 @@
    null,
    "stunned",
    "_on_bike_stunned"
+  ],
+  [
+   "src/core/game_manager.gd",
+   "GameLoader",
+   null,
+   "finished",
+   "func"
   ],
   [
    "src/core/game_manager.gd",
@@ -4108,6 +4247,23 @@
   ]
  ],
  "uses": {
+  "src/audio/sfx_player.gd": [
+   "Bike",
+   "LevelEvent",
+   "PedalInput",
+   "RhythmJudge",
+   "SettingsStore",
+   "SfxBank",
+   "SignalSystem"
+  ],
+  "src/core/game_loader.gd": [
+   "CarModels",
+   "LevelData",
+   "LevelPreview",
+   "LoadingScreen",
+   "SfxBank",
+   "VehicleSystem"
+  ],
   "src/core/game_manager.gd": [
    "Bike",
    "ChartData",
@@ -4120,11 +4276,9 @@
    "RhythmJudge",
    "RhythmRewards",
    "Scenery",
+   "SfxPlayer",
    "SignalSystem",
    "StylizedSky"
-  ],
-  "src/core/music_conductor.gd": [
-   "LoadingScreen"
   ],
   "src/core/rhythm_judge.gd": [
    "Bike",
@@ -4177,7 +4331,6 @@
   ],
   "src/ui/menus/main_menu.gd": [
    "LevelData",
-   "LoadingScreen",
    "SettingsStore"
   ],
   "src/ui/menus/settings_menu.gd": [
@@ -4210,7 +4363,6 @@
    "AnimalSystem",
    "Bike",
    "CarModels",
-   "CartModel",
    "EnvironmentSystem",
    "HUD",
    "LevelData",

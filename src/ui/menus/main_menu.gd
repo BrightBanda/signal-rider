@@ -174,7 +174,7 @@ func _on_level_selected(chart_path: String) -> void:
 	ProjectSettings.set_setting("signal_rider/selected_level", chart_path if is_level else "")
 	ProjectSettings.set_setting("signal_rider/selected_chart", "" if is_level else chart_path)
 
-	LoadingScreen.go_to_scene(get_tree(), "res://src/main.tscn", "Preparing track...")
+	GameLoader.load_scene("res://src/main.tscn", "Preparing track...", GameLoader.assets_for_session())
 
 func _on_level_select_back() -> void:
 	_level_select_instance = null

@@ -54,7 +54,7 @@ signal signal_spawned
 
 @export_group("Refills")
 @export_range(0.0, 100.0, 1.0) var near_miss_refill: float = 15.0
-@export_range(0.0, 100.0, 1.0) var pickup_refill: float = 10.0
+@export_range(0.0, 100.0, 1.0) var pickup_refill: float = 2.0
 
 @export_group("References")
 @export var bike_path: NodePath = ^"../Bike"
@@ -93,7 +93,7 @@ func _ready() -> void:
 		print("SIGNAL start=%.1f state=%s" % [signal_strength, get_state()])
 
 func _process(delta: float) -> void:
-	if not alive or not _drain_enabled:
+	if not alive or not _drain_enabled or GameLoader.holding:
 		return
 
 	if grace_remaining > 0.0:
@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 # Inputs
 # ---------------------------------------------------------------------------
 
-## Public refill used by signal-fragment pickups (+10% by default).
+## Public refill used by signal-fragment pickups (+2% by default).
 func collect_fragment() -> void:
 	if not alive:
 		return

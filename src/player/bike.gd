@@ -241,8 +241,8 @@ func _bind_button(action_name: String, button: JoyButton) -> void:
 
 func _input(event: InputEvent) -> void:
 	# Restart is handled here so it works even when the game is focused.
-	if event.is_action_pressed("restart"):
-		get_tree().reload_current_scene()
+	if event.is_action_pressed("restart") and not GameLoader.holding:
+		GameLoader.reload_current()
 
 # ---------------------------------------------------------------------------
 # Physics
@@ -304,6 +304,8 @@ func _process(delta: float) -> void:
 ## Input is edge-triggered so holding a direction does not skip lanes, but a
 ## new press may immediately retarget an in-progress lane change.
 func _update_lane_input() -> void:
+	if GameLoader.holding:
+		return   # the loading screen is still up
 	_update_tuck()
 	if _stun_remaining > 0.0:
 		return

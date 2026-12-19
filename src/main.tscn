@@ -59,7 +59,7 @@ light_color = Color(0.984314, 0.941176, 0.85098, 1)
 light_energy = 0.75
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 45.0
+directional_shadow_max_distance = 28.0
 
 [node name="Track" type="StaticBody3D" parent="." unique_id=2002]
 

@@ -835,12 +835,7 @@ func _launch_preview(already_saved: bool = false) -> void:
 	ProjectSettings.set_setting("signal_rider/preview_from_editor", true)
 
 	print("Previewing chart: %s" % _current_chart_path)
-	var scene_change_err = get_tree().change_scene_to_file("res://src/main.tscn")
-	if scene_change_err != OK:
-		_pending_preview = false
-		ProjectSettings.set_setting("signal_rider/preview_chart", "")
-		ProjectSettings.set_setting("signal_rider/preview_from_editor", false)
-		push_error("Failed to change to gameplay scene: %s" % scene_change_err)
+	GameLoader.load_scene("res://src/main.tscn", "Preparing preview...", GameLoader.assets_for_session())
 
 # ---------------------------------------------------------------------------
 # Audio Player Callbacks

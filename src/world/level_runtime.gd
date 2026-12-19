@@ -55,6 +55,15 @@ var scenery: Scenery = null
 
 var _world_events: Array[LevelEvent] = []   # sorted by distance
 var _music_events: Array[LevelEvent] = []   # sorted by beat
+
+# Schedule, worked out once in setup() so update() only touches what is due.
+var _start_at: PackedFloat64Array = PackedFloat64Array()   # per _world_events entry: start distance
+var _end_at: Dictionary = {}                # event id -> end distance
+var _spawn_order: Array[LevelEvent] = []    # physical events, nearest first
+var _spawn_idx: int = 0
+var _start_idx: int = 0
+var _music_idx: int = 0
+var _active: Array[LevelEvent] = []         # started, not yet ended
 var _state: Dictionary = {}                 # event id -> State
 var _spawned: Dictionary = {}               # event id -> Node3D
 var _end_reached: bool = false
@@ -89,6 +98,7 @@ func setup(p_level: LevelData, p_bike: Bike, p_conductor: MusicConductor, p_obst
 			_world_events.append(ev)
 	_world_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return start_distance(a) < start_distance(b))
 	_music_events.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return a.beat < b.beat)
+	_build_schedule()
 	_prepare_world()
 	if bike != null and conductor != null:
 		# The conductor's clip start is where the level's distance 0 is.
@@ -163,26 +173,57 @@ func _current_beat() -> float:
 		return -1.0
 	return conductor.get_beat_position()
 
-## Evaluate every event against the two clocks. Public so tests can drive it.
+## Work out when every event is due, once, so each frame only looks at the
+## next few events instead of re-checking all of them.
+func _build_schedule() -> void:
+	_start_at.resize(_world_events.size())
+	_end_at.clear()
+	_spawn_order.clear()
+	for i in _world_events.size():
+		var ev := _world_events[i]
+		_start_at[i] = start_distance(ev)
+		_end_at[ev.id] = _end_distance(ev)
+		if ev.type == "obstacle" or ev.type == "fragment":
+			_spawn_order.append(ev)
+	_spawn_order.sort_custom(func(a: LevelEvent, b: LevelEvent) -> bool: return a.distance < b.distance)
+	_spawn_idx = 0
+	_start_idx = 0
+	_music_idx = 0
+	_active.clear()
+
+## Advance the schedule against the two clocks. Public so tests can drive it.
 func update(track_pos: float, beat_pos: float) -> void:
-	for ev in _world_events:
-		if _state[ev.id] == State.DONE:
-			continue
-		_spawn_if_near(ev, track_pos)
-		if _state[ev.id] == State.PENDING and track_pos >= start_distance(ev):
-			_start(ev)
-		if _state[ev.id] == State.ACTIVE and track_pos >= _end_distance(ev):
-			_end(ev)
-		# Events are sorted by start, so once one is still pending and far
-		# ahead, later point events cannot be due yet - but zones may overlap,
-		# so keep scanning only while the lookahead window could matter.
-		if _state[ev.id] == State.PENDING and start_distance(ev) > track_pos + _lookahead:
+	# Physical things appear when they come within the lookahead.
+	while _spawn_idx < _spawn_order.size():
+		var ev := _spawn_order[_spawn_idx]
+		if ev.distance - track_pos > _lookahead:
 			break
+		_spawn_idx += 1
+		if _state[ev.id] != State.DONE and not _spawned.has(ev.id):
+			if ev.type == "fragment":
+				_spawn_fragments(ev)
+			else:
+				_spawn_obstacle(ev)
+	# Events start at their start distance...
+	while _start_idx < _world_events.size() and track_pos >= _start_at[_start_idx]:
+		var ev := _world_events[_start_idx]
+		_start_idx += 1
+		if _state[ev.id] == State.PENDING:
+			_start(ev)
+			_active.append(ev)
+	# ...and zones end at their end distance.
+	for i in range(_active.size() - 1, -1, -1):
+		var ev := _active[i]
+		if _state[ev.id] != State.ACTIVE:
+			_active.remove_at(i)
+		elif track_pos >= float(_end_at[ev.id]):
+			_end(ev)
+			_active.remove_at(i)
 	if beat_pos >= 0.0:
-		for ev in _music_events:
-			if _state[ev.id] == State.DONE:
-				continue
-			if _state[ev.id] == State.PENDING and beat_pos >= ev.beat:
+		while _music_idx < _music_events.size() and beat_pos >= _music_events[_music_idx].beat:
+			var ev := _music_events[_music_idx]
+			_music_idx += 1
+			if _state[ev.id] == State.PENDING:
 				_start(ev)
 				_end(ev)   # music events are instantaneous triggers
 	if not _end_reached and track_pos >= level.track_length:
@@ -266,15 +307,6 @@ func _prepare_world() -> void:
 		if m != null:
 			m.scale.z = span / 680.0
 			m.position.z = centre_z
-
-func _spawn_if_near(ev: LevelEvent, track_pos: float) -> void:
-	if (ev.type != "obstacle" and ev.type != "fragment") or _spawned.has(ev.id):
-		return
-	if ev.distance - track_pos <= _lookahead:
-		if ev.type == "fragment":
-			_spawn_fragments(ev)
-		else:
-			_spawn_obstacle(ev)
 
 func _lane_x(lane: int) -> float:
 	return bike.get_lane_center_x(lane) if bike != null else (lane - 1) * 3.4
@@ -391,9 +423,6 @@ func _spawn_one_obstacle(ev: LevelEvent) -> void:
 	if kind == "caravan":
 		_spawn_caravan(ev)
 		return
-	if kind == "cart":
-		_spawn_cart(ev)
-		return
 	if CarModels.has_model(kind):
 		_spawn_car_wreck(ev, kind)
 		return
@@ -433,25 +462,6 @@ func _spawn_car_wreck(ev: LevelEvent, kind: String) -> void:
 	var visual := car["node"] as Node3D
 	visual.position.y = -size.y * 0.5
 	visual.rotation.y = deg_to_rad(10.0) * (1.0 if ev.id % 2 == 0 else -1.0) + (PI if ev.id % 3 == 0 else 0.0)
-	body.add_child(visual)
-	NeonRim.apply_to(body)
-	obstacles_root.add_child(body)
-	body.global_position = Vector3(_lane_x(ev.lane), 0.5 + size.y * 0.5, -ev.distance)
-	_spawned[ev.id] = body
-
-## The hand cart: a modelled cart on a box collider the size of the old block.
-func _spawn_cart(ev: LevelEvent) -> void:
-	var size: Vector3 = OBSTACLE_SIZES["cart"]
-	var body := StaticBody3D.new()
-	body.name = "Level_cart_%d" % ev.id
-	var shape := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = size
-	shape.shape = bs
-	body.add_child(shape)
-	var visual := CartModel.build()
-	visual.position.y = -size.y * 0.5
-	visual.rotation.y = deg_to_rad(8.0) * (1.0 if ev.id % 2 == 0 else -1.0)
 	body.add_child(visual)
 	NeonRim.apply_to(body)
 	obstacles_root.add_child(body)

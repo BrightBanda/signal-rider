@@ -197,8 +197,8 @@
 		},
 		{
 			"distance": 572.0,
-			"id": 29,
-			"lane": 0,
+			"id": 28,
+			"lane": 2,
 			"params": {
 				"kind": "rock"
 			},
@@ -207,8 +207,8 @@
 		},
 		{
 			"distance": 572.0,
-			"id": 28,
-			"lane": 2,
+			"id": 29,
+			"lane": 0,
 			"params": {
 				"kind": "rock"
 			},
@@ -303,7 +303,7 @@
 			"id": 38,
 			"lane": 0,
 			"params": {
-				"count": 1,
+				"count": 1.0,
 				"kind": "broken_car",
 				"spacing": 14.0
 			},
@@ -315,7 +315,7 @@
 			"id": 42,
 			"lane": 1,
 			"params": {
-				"count": 1,
+				"count": 1.0,
 				"kind": "rock",
 				"spacing": 14.0
 			},
@@ -327,7 +327,7 @@
 			"id": 43,
 			"lane": 2,
 			"params": {
-				"count": 1,
+				"count": 1.0,
 				"kind": "broken_car",
 				"spacing": 14.0
 			},
@@ -339,7 +339,7 @@
 			"id": 45,
 			"lane": 0,
 			"params": {
-				"count": 1,
+				"count": 1.0,
 				"kind": "caravan",
 				"spacing": 14.0
 			},
@@ -351,7 +351,7 @@
 			"id": 46,
 			"lane": 2,
 			"params": {
-				"count": 1,
+				"count": 1.0,
 				"kind": "caravan",
 				"spacing": 14.0
 			},
@@ -385,12 +385,12 @@
 			"type": "oncoming_vehicle"
 		},
 		{
-			"distance": 975.0,
+			"distance": 966.0,
 			"id": 41,
-			"length": 43.0,
+			"length": 56.0,
 			"params": {
 				"direction": "right",
-				"strength": 0.5,
+				"strength": 0.8,
 				"tuck_reduction": 0.6
 			},
 			"trigger": "WORLD_DISTANCE",
@@ -401,7 +401,7 @@
 			"id": 40,
 			"lane": 0,
 			"params": {
-				"count": 8,
+				"count": 8.0,
 				"kind": "rock",
 				"spacing": 6.0
 			},
@@ -413,7 +413,7 @@
 			"id": 39,
 			"lane": 2,
 			"params": {
-				"count": 8,
+				"count": 8.0,
 				"kind": "rock",
 				"spacing": 6.0
 			},

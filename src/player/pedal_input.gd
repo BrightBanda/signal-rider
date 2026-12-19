@@ -47,6 +47,8 @@ func _ready() -> void:
 	add_to_group("pedal_input")
 
 func _input(event: InputEvent) -> void:
+	if GameLoader.holding:
+		return
 	# Immediate edge detection. This catches taps shorter than one physics
 	# frame and gives feedback the same frame as the key press.
 	if event.is_action_pressed("pedal"):
@@ -57,7 +59,7 @@ func _input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	# Poll the action state as well, so programmatic Input.action_press()
 	# (used by tests and AI) is detected even without real input events.
-	var pressed := Input.is_action_pressed("pedal")
+	var pressed := Input.is_action_pressed("pedal") and not GameLoader.holding
 	if pressed != held:
 		if pressed:
 			_on_press()

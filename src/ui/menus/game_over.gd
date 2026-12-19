@@ -58,8 +58,17 @@ func set_stats(stats: Dictionary) -> void:
 	stat_time.text = "Time: %s" % _format_time(time_sec)
 
 	var grade := _calculate_grade(accuracy, signal_collected, signal_total)
+	# S is earned by finishing the song; a run that ran out of signal tops out at A.
+	if grade == "S" and not bool(stats.get("completed", false)):
+		grade = "A"
 	grade_value.text = grade
 	grade_value.add_theme_color_override("font_color", _grade_color(grade))
+	if grade == "S":
+		# A gold, glowing S so the top rank stands out from the others.
+		grade_value.add_theme_font_size_override("font_size", 64)
+		grade_value.add_theme_color_override("font_outline_color", Color(1.0, 0.55, 0.1, 1.0))
+		grade_value.add_theme_constant_override("outline_size", 8)
+		$Center/Panel/Margin/Content/Subtitle.text = "Perfect Delivery"
 
 func _calculate_grade(accuracy: float, collected: int, total: int) -> String:
 	var signal_ratio := float(collected) / float(total) if total > 0 else 1.0

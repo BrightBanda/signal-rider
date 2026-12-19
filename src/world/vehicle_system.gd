@@ -168,7 +168,8 @@ func _make_truck(size: Vector3) -> Node3D:
 	for i in 4:
 		var wheel := MeshInstance3D.new()
 		var wm := CylinderMesh.new()
-		wm.radius = 0.45
+		wm.top_radius = 0.45
+		wm.bottom_radius = 0.45
 		wm.height = 0.3
 		wheel.mesh = wm
 		wheel.rotation.x = PI * 0.5
@@ -199,7 +200,8 @@ func _make_car(size: Vector3) -> Node3D:
 	for i in 4:
 		var wheel := MeshInstance3D.new()
 		var wm := CylinderMesh.new()
-		wm.radius = 0.3
+		wm.top_radius = 0.3
+		wm.bottom_radius = 0.3
 		wm.height = 0.2
 		wheel.mesh = wm
 		wheel.rotation.x = PI * 0.5

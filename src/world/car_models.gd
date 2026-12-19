@@ -16,18 +16,44 @@ const MODELS := {
 	"broken_car": {"path": "res://src/props/Broken Car by Quaternius - Y67erogmR9.glb", "length": 4.4},
 	"wrecked_car": {"path": "res://src/props/Wrecked Car by Google Data Arts Team - tOUw0DE3V2.glb", "length": 4.8},
 	"caravan": {"path": "res://src/props/Caravan by Poly by Google - 77t77GQMubf.glb", "length": 6.2},
+	# No path: the first .glb in src/props whose name contains the keyword is used
+	# once you add one. Until then these kinds keep their plain built-in look.
+	"truck": {"keyword": "truck", "length": 8.5},
+	"cart": {"keyword": "cart", "length": 3.2},
 }
 
 static var _bounds: Dictionary = {}
 
 static func has_model(key: String) -> bool:
-	return MODELS.has(key)
+	return MODELS.has(key) and model_path(key) != ""
+
+static var _found: Dictionary = {}
+
+## The model file for a key: its fixed path, or the first file in src/props
+## matching its keyword.
+static func model_path(key: String) -> String:
+	if not MODELS.has(key):
+		return ""
+	var def: Dictionary = MODELS[key]
+	if def.has("path"):
+		return String(def["path"])
+	if _found.has(key):
+		return String(_found[key])
+	var hit := ""
+	var dir := DirAccess.open("res://src/props")
+	if dir != null:
+		for f in dir.get_files():
+			if f.to_lower().ends_with(".glb") and f.to_lower().contains(String(def["keyword"])):
+				hit = "res://src/props/" + f
+				break
+	_found[key] = hit
+	return hit
 
 ## {"node": Node3D, "size": Vector3} or {} when the model is missing.
 static func build(key: String) -> Dictionary:
 	if not MODELS.has(key):
 		return {}
-	var packed := load(String(MODELS[key]["path"])) as PackedScene
+	var packed := load(model_path(key)) as PackedScene
 	if packed == null:
 		return {}
 	var model := packed.instantiate() as Node3D
